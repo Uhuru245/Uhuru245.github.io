@@ -383,8 +383,8 @@
       bind() { $('invF').onsubmit = async ev => { ev.preventDefault(); const d = formData(ev.target); $('ie').textContent = ''; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || '')) return ($('ie').textContent = 'Give a valid email address.');
         await busy(ev.submitter, async () => { const r = await sb.rpc('invite_member', { a: S.agency.agency_id, p_email: d.email, p_role: d.role }); if (r.error) return ($('ie').textContent = friendly(r.error));
           const link = C.appUrl + '#/invite/' + r.data, agName = (S.brand && S.brand.display_name) || S.agency.trading_name;
-          const msg = 'Hi, I have invited you to join ' + agName + ' on MRET RENT OS as ' + ROLE[d.role] + '. Accept here (valid for 7 days): ' + link;
-          $('invOut').innerHTML = '<div class="notice ok" style="margin-top:12px"><b>Invitation ready for ' + esc(d.email) + '.</b> Send them this personal link. It works once, for that email address, for 7 days.<div class="row" style="margin-top:10px"><input class="inp" id="invL" readonly value="' + esc(link) + '" style="flex:1;min-width:220px"><button class="btn sm" id="cpL">Copy link</button><a class="btn sm" href="mailto:' + encodeURIComponent(d.email) + '?subject=' + encodeURIComponent('Join ' + agName + ' on MRET RENT OS') + '&body=' + encodeURIComponent(msg) + '">Email it</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp it</a></div></div>';
+          const base = 'Hi, I have invited you to join ' + agName + ' on MRET RENT OS as ' + ROLE[d.role] + '. Accept here (valid for 7 days): ' + link, msg = base + '\n\n' + emailSig(agName), msgW = base + '\n\n' + waSig(agName);
+          $('invOut').innerHTML = '<div class="notice ok" style="margin-top:12px"><b>Invitation ready for ' + esc(d.email) + '.</b> Send them this personal link. It works once, for that email address, for 7 days.<div class="row" style="margin-top:10px"><input class="inp" id="invL" readonly value="' + esc(link) + '" style="flex:1;min-width:220px"><button class="btn sm" id="cpL">Copy link</button><a class="btn sm" href="mailto:' + encodeURIComponent(d.email) + '?subject=' + encodeURIComponent('Join ' + agName + ' on MRET RENT OS') + '&body=' + encodeURIComponent(msg) + '">Email it</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msgW) + '">WhatsApp it</a></div></div>';
           $('cpL').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch (e) { $('invL').select(); } };
           ev.target.reset(); if (after) after(); }); }; } };
   }
@@ -549,11 +549,39 @@
     const t = { landlords: 'Landlords', tenants: 'Tenants', leases: 'Leases', invoices: 'Invoices and payments' }[which] || 'Coming next';
     shell('soon/' + which, t, '<div class="card"><p>This module is in the next build phase of MRET RENT OS. It will use the properties you capture now, so nothing needs to be redone.</p><p class="small muted">Order of delivery: landlords, tenants, leases and mandates with rental invoicing; then payments, reconciliation, landlord statements and arrears; then maintenance, documents and automation.</p></div>');
   }
+  /* ---------- sending details: messages a person sends are signed as them, from their own email or WhatsApp ---------- */
+  function sender(agencyName, prof) {
+    const p = prof || S.profile || {}, email = (S.user && S.user.email) || '';
+    const name = [p.first_name, p.surname].filter(Boolean).join(' ') || email.split('@')[0], first = p.first_name || name.split(' ')[0];
+    const ag = agencyName != null ? agencyName : ((S.brand && S.brand.display_name) || (S.agency && S.agency.trading_name) || '');
+    return { name, first, ag, title: p.job_title || '', mobile: p.mobile || '', email, signoff: p.email_signoff || 'Kind regards', signature: p.signature || '', wa: p.whatsapp_signoff || '' };
+  }
+  function emailSig(agencyName, prof) { const s = sender(agencyName, prof); return [s.signoff, s.name, s.title, s.ag, s.mobile ? 'Mobile: ' + s.mobile : '', s.email ? 'Email: ' + s.email : ''].filter(Boolean).join('\n') + (s.signature ? '\n' + s.signature : ''); }
+  function waSig(agencyName, prof) { const s = sender(agencyName, prof); return s.wa || [s.first, s.ag].filter(Boolean).join(', '); }
+  function senderCard() {
+    const p = S.profile || {}, ta = (n, v, rows, max) => '<textarea class="inp" name="' + n + '" rows="' + rows + '" maxlength="' + max + '">' + esc(v || '') + '</textarea>';
+    return '<form id="sdf" class="card grid" novalidate style="margin-top:16px"><h3>Sending details</h3><p class="small ink2">Rent reminders and team invitations open in your own email or WhatsApp, signed as you, so replies come straight to you. Your name and mobile come from Your details.</p>'
+      + '<div class="grid g2">' + field('Job title', inp('job_title', p.job_title, ' maxlength="80" placeholder="Rental Manager"')) + field('Email sign-off', inp('email_signoff', p.email_signoff, ' maxlength="60" placeholder="Kind regards"')) + '</div>'
+      + field('Extra signature lines <span class="hint">up to 4</span>', ta('signature', p.signature, 3, 300)) + field('WhatsApp sign-off <span class="hint">up to 3 lines</span>', ta('whatsapp_signoff', p.whatsapp_signoff, 2, 200))
+      + '<div class="grid g2"><div><p class="small muted" style="margin:0 0 4px">Email preview</p><pre id="sdE" class="small" style="white-space:pre-wrap;font:inherit;margin:0;padding:10px;border:1px dashed var(--line, #8885);border-radius:10px"></pre></div><div><p class="small muted" style="margin:0 0 4px">WhatsApp preview</p><pre id="sdW" class="small" style="white-space:pre-wrap;font:inherit;margin:0;padding:10px;border:1px dashed var(--line, #8885);border-radius:10px"></pre></div></div>'
+      + '<div class="row"><button class="btn primary">Save sending details</button><p class="err" id="sde"></p></div></form>';
+  }
+  function bindSender() {
+    const f = $('sdf'); if (!f) return;
+    const lines = (v, n) => String(v || '').replace(/\r/g, '').split('\n').map(l => l.trimEnd()).slice(0, n).join('\n').trim();
+    const cur = () => { const d = formData(f); return Object.assign({}, S.profile || {}, { job_title: d.job_title, email_signoff: d.email_signoff, signature: lines(f.signature.value, 4) || null, whatsapp_signoff: lines(f.whatsapp_signoff.value, 3) || null }); };
+    const upd = () => { const p = cur(); $('sdE').textContent = emailSig(null, p); $('sdW').textContent = waSig(null, p); };
+    f.addEventListener('input', upd); upd();
+    f.onsubmit = async ev => { ev.preventDefault(); $('sde').textContent = ''; const p = cur(), d = { job_title: p.job_title, email_signoff: p.email_signoff, signature: p.signature, whatsapp_signoff: p.whatsapp_signoff };
+      if (/[<>]/.test((d.job_title || '') + (d.email_signoff || ''))) return ($('sde').textContent = 'Leave out < and > in the title and sign-off.');
+      await busy(ev.submitter, async () => { const r = await sb.from('user_profiles').update(d).eq('id', S.user.id); if (r.error) return ($('sde').textContent = friendly(r.error)); S.profile = Object.assign(S.profile || {}, d); toast('Sending details saved'); }); };
+  }
   async function vAccount() {
     await loadAll(); const p = S.profile || {}; const f = S.factors.filter(x => x.status === 'verified');
     shell('account', 'Account and security', '<div class="grid g2" style="align-items:start"><form id="pf" class="card grid" novalidate><h3>Your details</h3>' + field('First name', inp('first_name', p.first_name, ' maxlength="80"')) + field('Surname', inp('surname', p.surname, ' maxlength="80"')) + field('Mobile', inp('mobile', p.mobile, ' maxlength="13"')) + '<p class="small muted">Email: ' + esc(S.user.email) + '</p><div class="row"><button class="btn primary">Save</button><p class="err" id="e"></p></div></form>'
-      + '<div class="card"><h3>Two-step sign-in</h3><p class="small ink2">Use an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password) for a second code when you sign in. Required for MRET administrators, recommended for agency owners.</p>' + (f.length ? '<p><span class="chip ok">On</span> since ' + fmtD(f[0].created_at) + '</p><button class="btn danger" id="mfaOff">Turn off</button>' : '<button class="btn primary" id="mfaOn">Set up</button>') + '<div id="mfaBox"></div></div></div>');
-    $('pf').onsubmit = async ev => { ev.preventDefault(); const d = formData(ev.target); if (d.mobile) d.mobile = d.mobile.replace(/[\s-]/g, ''); if (d.mobile && !/^(\+27|0)[0-9]{9}$/.test(d.mobile)) return ($('e').textContent = 'Give a South African mobile number.'); await busy(ev.submitter, async () => { const r = await sb.from('user_profiles').update(d).eq('id', S.user.id); if (r.error) return ($('e').textContent = friendly(r.error)); toast('Saved'); }); };
+      + '<div class="card"><h3>Two-step sign-in</h3><p class="small ink2">Use an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password) for a second code when you sign in. Required for MRET administrators, recommended for agency owners.</p>' + (f.length ? '<p><span class="chip ok">On</span> since ' + fmtD(f[0].created_at) + '</p><button class="btn danger" id="mfaOff">Turn off</button>' : '<button class="btn primary" id="mfaOn">Set up</button>') + '<div id="mfaBox"></div></div></div>' + (S.agencies && S.agencies.length ? senderCard() : ''));
+    $('pf').onsubmit = async ev => { ev.preventDefault(); const d = formData(ev.target); if (d.mobile) d.mobile = d.mobile.replace(/[\s-]/g, ''); if (d.mobile && !/^(\+27|0)[0-9]{9}$/.test(d.mobile)) return ($('e').textContent = 'Give a South African mobile number.'); await busy(ev.submitter, async () => { const r = await sb.from('user_profiles').update(d).eq('id', S.user.id); if (r.error) return ($('e').textContent = friendly(r.error)); S.profile = Object.assign(S.profile || {}, d); toast('Saved'); if ($('sdf')) $('sdf').dispatchEvent(new Event('input')); }); };
+    bindSender();
     if ($('mfaOn')) $('mfaOn').onclick = () => mfaEnrol($('mfaBox'), () => render());
     if ($('mfaOff')) $('mfaOff').onclick = async () => { if (S.aal.currentLevel !== 'aal2') return mfaChallenge($('mfaBox'), () => render()); if (!confirm('Turn off two-step sign-in?')) return; const r = await sb.auth.mfa.unenroll({ factorId: f[0].id }); if (r.error) return toast(friendly(r.error)); toast('Two-step sign-in is off'); render(); };
   }
@@ -658,7 +686,7 @@
       return go('#/dashboard');
     } catch (e) { shell('', 'Something went wrong', '<div class="notice bad">' + esc(friendly(e)) + '</div><p><a href="#/dashboard">Back to the dashboard</a></p>'); }
   }
-  window.RentOS = { sb, S, C, $, esc, R, R0, N, fmtD, fmtDT, daysTo, shell, kpi, field, inp, formData, busy, toast, friendly, can, writable, go, render: () => render(), loadAll, authShell: (t, b, f) => authShell(t, b, f), PROVINCES: null };
+  window.RentOS = { sb, S, C, $, esc, sender, emailSig, waSig, R, R0, N, fmtD, fmtDT, daysTo, shell, kpi, field, inp, formData, busy, toast, friendly, can, writable, go, render: () => render(), loadAll, authShell: (t, b, f) => authShell(t, b, f), PROVINCES: null };
   let booted = false;
   async function boot() {
     const qs = new URLSearchParams(location.search);
