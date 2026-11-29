@@ -1211,8 +1211,8 @@ function helpDraft(a, asg) {
   else if (over.length) lines.push('I see ' + (over.length === 1 ? '"' + over[0].title + '" is' : over.length + ' Tech Race challenges are') + ' waiting for you. No stress, let us get you moving again.');
   else if (days == null) lines.push('I noticed you have not started the Tech Race yet. It takes about 15 minutes to get going and I am happy to walk you through it.');
   else lines.push('I have not seen you on the Tech Race for ' + days + ' days. Is anything getting in the way? I am happy to help.');
-  const s = S.data && S.data.settings || {};
-  lines.push(s.checkin_url ? 'Book a 15-minute Tech Check-In with me here: ' + s.checkin_url : 'Reply with a time that suits you and I will sit with you for 15 minutes.');
+  const bu = bookUrl();
+  lines.push(bu ? 'Book a 15-minute Tech Check-In with me here: ' + bu : 'Reply with a time that suits you and I will sit with you for 15 minutes.');
   lines.push('The race is here: https://www.mret.co.za/tech-race/');
   return lines.join('\n\n');
 }
@@ -1225,6 +1225,9 @@ async function ctLoad(force) { if (!S.ct || force || Date.now() - S.ct.at > 6000
 const daysAgo = iso => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
 const agoTxt = iso => { const d = daysAgo(iso); return d == null ? 'Never' : d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago'; };
 const myFirst = () => (S.me && S.me.name || '').split(' ')[0] || 'Your MCTT';
+/* each sender's own details (name, signature, reply address, WhatsApp sign-off, booking link and templates) come from the server with the contact list */
+const sender = () => (S.ct && S.ct.sender) || { from: S.me && S.me.name || 'You', email: S.me && S.me.email || '', whatsapp_signoff: myFirst() + '\nMCTT, KW Edge', booking_url: '', templates: '', saved: false };
+const bookUrl = () => sender().booking_url || '';
 const TPL = {
   checkin: ['Check in', 'Checking in on your Tech Race', 'Hi {first},\n\nJust checking in on your Tech Race. How is it going, and is there anything I can help you with this week?\n\nThe race is here: https://www.mret.co.za/tech-race/'],
   help: ['Offer help', 'Your Tech Race: can I help?', 'Hi {first},\n\nI am setting aside time this week to help anyone who is stuck on the Tech Race. It usually takes less than 15 minutes to get going again.\n\n{book}\n\nThe race is here: https://www.mret.co.za/tech-race/'],
@@ -1233,25 +1236,28 @@ const TPL = {
   booking: ['Book a check-in', 'Book a 15-minute Tech Check-In', 'Hi {first},\n\nI have opened slots for a 15-minute Tech Check-In this week. We can work through anything on MAPP, KW Command or KW Homes together.\n\n{book}'],
   blank: ['Write my own', '', 'Hi {first},\n\n']
 };
-const fill = (t, a) => { const s = S.data && S.data.settings || {}; return t.replace(/\{book\}/g, s.checkin_url ? 'Book a time that suits you: ' + s.checkin_url : 'Reply with a time that suits you.').replace(/\{first\}/g, (String(a && a.name || '').split(' ')[0]) || 'there'); };
+const myTpl = () => { let m = {}; try { m = JSON.parse(sender().templates || '{}') || {}; } catch (e) {} const o = {}; Object.keys(TPL).forEach(k => { o[k] = m[k] ? [TPL[k][0], m[k][0], m[k][1], true] : TPL[k]; }); return o; };
+const fill = (t, a) => { const bu = bookUrl(); return t.replace(/\{book\}/g, bu ? 'Book a time that suits you: ' + bu : 'Reply with a time that suits you.').replace(/\{first\}/g, (String(a && a.name || '').split(' ')[0]) || 'there'); };
 async function composeDlg(ids, tplKey) {
   const ov = S.ov || await getOv(), ct = await ctLoad().catch(() => ({ phones: {}, last: {}, mailMode: 'live' }));
   const people = ids.map(id => ov.agents.find(a => a.id === id)).filter(Boolean); if (!people.length) return toast('Choose at least one agent.');
-  let key = tplKey || 'checkin', body = TPL[key][2], subject = TPL[key][1];
+  const T = myTpl(), sd = sender();
+  let key = tplKey || 'checkin', body = T[key][2], subject = T[key][1];
   if (key === 'help' && people.length === 1) { try { const j = await api('trAgent', { id: people[0].id }); body = helpDraft(j.agent, j.assignments).replace('Hi ' + (String(people[0].name).split(' ')[0]), 'Hi {first}'); } catch (e) {} }
   const phoneOf = a => waNum(ct.phones && ct.phones[a.id]), withWa = people.filter(phoneOf);
   const names = people.length <= 3 ? people.map(a => a.name).join(', ') : people.slice(0, 3).map(a => a.name).join(', ') + ' and ' + (people.length - 3) + ' more';
   dlg(people.length === 1 ? 'Message ' + people[0].name : 'Message ' + people.length + ' agents',
-    '<p class="small muted" style="margin-top:0">To: <b>' + esc(names) + '</b>. ' + (people.length > 1 ? '{first} becomes each person\'s first name. ' : '') + 'Emails go from the Tech Race with your signature' + (ct.mailMode === 'test' ? ' (<b>test mode is on</b>, so they come to you instead)' : '') + '. WhatsApp opens on your phone or computer for you to press send.</p>'
-    + '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">' + Object.keys(TPL).map(k => '<button type="button" class="btn sm' + (k === key ? ' dark' : '') + '" data-tpl="' + k + '">' + TPL[k][0] + '</button>').join('') + '</div>'
+    '<p class="small muted" style="margin-top:0">To: <b>' + esc(names) + '</b>. ' + (people.length > 1 ? '{first} becomes each person\'s first name. ' : '') + 'Emails go out as <b>' + esc(sd.from || '') + '</b> with your signature, and replies come to <b>' + esc(sd.email || '') + '</b>' + (ct.mailMode === 'test' ? ' (<b>test mode is on</b>, so they come to the race organiser instead)' : '') + '. WhatsApp opens on your phone or computer for you to press send, and ends with your sign-off.</p>'
+    + '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">' + Object.keys(T).map(k => '<button type="button" class="btn sm' + (k === key ? ' dark' : '') + '" data-tpl="' + k + '">' + T[k][0] + (T[k][3] ? ' (yours)' : '') + '</button>').join('') + '</div>'
     + '<label class="f">Email subject<input type="text" id="cSub" maxlength="140" value="' + esc(subject) + '"></label><label class="f" style="margin-top:10px">Message<textarea id="cMsg" rows="9">' + esc(body) + '</textarea></label>'
     + '<p class="small muted" id="cInfo" style="margin-bottom:0">' + (withWa.length ? withWa.length + ' of ' + people.length + ' have a mobile number for WhatsApp.' : 'No mobile numbers on file for WhatsApp, so use email.') + '</p>',
-    '<button class="btn" data-close>Close</button><button class="btn" id="cLog">Log a call or meeting</button>' + (withWa.length ? '<button class="btn" id="cWa">WhatsApp' + (withWa.length > 1 ? ' one by one' : '') + '</button>' : '') + '<button class="btn red" id="cMail">Send email' + (people.length > 1 ? ' to ' + people.length : '') + '</button>', () => {
-      document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const k = b.dataset.tpl; $('cSub').value = TPL[k][1]; $('cMsg').value = TPL[k][2]; document.querySelectorAll('[data-tpl]').forEach(x => x.classList.toggle('dark', x === b)); });
+    '<button class="btn" data-close>Close</button><button class="btn" id="cTpl" title="Keep this wording as your own version of the template">Save as my template</button><button class="btn" id="cLog">Log a call or meeting</button>' + (withWa.length ? '<button class="btn" id="cWa">WhatsApp' + (withWa.length > 1 ? ' one by one' : '') + '</button>' : '') + '<button class="btn red" id="cMail">Send email' + (people.length > 1 ? ' to ' + people.length : '') + '</button>', () => {
+      document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const k = b.dataset.tpl; key = k; $('cSub').value = T[k][1]; $('cMsg').value = T[k][2]; document.querySelectorAll('[data-tpl]').forEach(x => x.classList.toggle('dark', x === b)); });
+      $('cTpl').onclick = async () => { const b = $('cTpl'); b.disabled = true; try { const r = await api('trSenderSave', { template: { key, subject: $('cSub').value, body: $('cMsg').value } }); if (S.ct) S.ct.sender = r.sender; T[key] = [TPL[key][0], $('cSub').value, $('cMsg').value, true]; const tb = document.querySelector('[data-tpl="' + key + '"]'); if (tb) tb.textContent = TPL[key][0] + ' (yours)'; toast('Saved as your ' + TPL[key][0] + ' template'); } catch (e) { toast(e.message); } b.disabled = false; };
       $('cMail').onclick = async () => {
         const sub = $('cSub').value.trim(), msg = fill($('cMsg').value, { name: '{first}' }).replace(/\{first\}/g, '{first}');
         if (!sub) return toast('Add an email subject.'); const b = $('cMail'); b.disabled = true; b.textContent = 'Sending...';
-        try { const r = await api('trContactEmail', { users: people.map(a => a.id), subject: sub, body: msg }); $('dlg').close(); S.ct = null; toast(r.mode === 'test' ? 'Test mode: ' + r.sent + ' email' + (r.sent === 1 ? '' : 's') + ' sent to you instead' : r.sent + ' email' + (r.sent === 1 ? '' : 's') + ' sent and logged'); if (S.view === 'comms') render(); }
+        try { const r = await api('trContactEmail', { users: people.map(a => a.id), subject: sub, body: msg }); $('dlg').close(); S.ct = null; toast(r.mode === 'test' ? 'Test mode: ' + r.sent + ' email' + (r.sent === 1 ? '' : 's') + ' sent to the race organiser instead' : r.sent + ' email' + (r.sent === 1 ? '' : 's') + ' sent as ' + (r.from || 'you') + ' and logged'); if (S.view === 'comms') render(); }
         catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Send email'; }
       };
       const wa = $('cWa'); if (wa) wa.onclick = () => waQueue(withWa, $('cMsg').value, phoneOf);
@@ -1262,7 +1268,7 @@ function waQueue(list, tpl, phoneOf) {
   let i = 0, logged = 0;
   const step = () => {
     if (i >= list.length) { $('dlg').close(); S.ct = null; toast(logged + ' WhatsApp message' + (logged === 1 ? '' : 's') + ' logged'); if (S.view === 'comms') render(); return; }
-    const a = list[i], text = fill(tpl, a) + '\n\n' + myFirst() + '\nMCTT, KW Edge';
+    const a = list[i], so = sender().whatsapp_signoff, text = fill(tpl, a) + (so ? '\n\n' + so : '');
     dlg('WhatsApp ' + (list.length > 1 ? (i + 1) + ' of ' + list.length : a.name), '<p style="margin-top:0"><b>' + esc(a.name) + '</b> · ' + esc((S.ct && S.ct.phones[a.id]) || '') + '</p><div class="small" style="white-space:pre-wrap;background:var(--card-2);border:1px solid var(--line);padding:12px;max-height:240px;overflow:auto">' + esc(text) + '</div><p class="small muted">1. Press Open WhatsApp and send it there. 2. Come back and press Sent so it is logged.</p>',
       '<button class="btn" id="wSkip">' + (i + 1 < list.length ? 'Skip' : 'Done') + '</button><button class="btn" id="wOpen">Open WhatsApp</button><button class="btn red" id="wSent">Sent, log it' + (i + 1 < list.length ? ' and next' : '') + '</button>', () => {
         $('wOpen').onclick = () => window.open('https://wa.me/' + phoneOf(a) + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
@@ -1292,7 +1298,8 @@ VIEWS.comms = async () => {
   const recent = (ct.log || []).slice(0, 12).map(c => { const a = ov.agents.find(x => x.id === c.user_id); return '<li><b>' + esc(a ? a.name : 'Someone') + '</b> · ' + esc(CH_LABEL[c.channel] || c.channel) + (c.subject ? ': ' + esc(c.subject) : '') + ' <span class="small muted">' + fmtDT(c.at) + '</span></li>'; }).join('');
   return '<div class="ph"><div><h1>Messages</h1><p>WhatsApp and email your agents in a few clicks, and see who you have not spoken to. Everything you send or log is recorded here.</p></div></div>'
     + '<div class="rc">' + kp('Not spoken to in 14 days', stale.length, 'including never', 'stale') + kp('Never contacted', never.length, 'since the race started', 'never') + kp('Need help', helpNo.length, 'and not contacted in 7 days', 'help') + kp('Spoken to this week', week.length, 'of ' + live.length + ' agents', 'all') + '</div>'
-    + (ct.mailMode === 'test' ? '<div class="alert warn">Email test mode is on, so emails come to you instead of the agents. Switch it off in Settings and security.</div>' : '')
+    + (ct.mailMode === 'test' ? '<div class="alert warn">Email test mode is on, so emails go to the race organiser instead of the agents.' + (has('platform') ? ' Switch it off in Settings and security.' : '') + '</div>' : '')
+    + senderCard(ct.sender)
     + '<div class="card"><div class="row" style="flex-wrap:wrap;margin-bottom:12px"><div class="seg">' + [['stale', 'Not in 14 days'], ['never', 'Never'], ['help', 'Need help'], ['all', 'Everyone']].map(([k, l]) => '<button data-show="' + k + '" aria-pressed="' + (f.show === k) + '">' + l + '</button>').join('') + '</div><input type="text" id="cQ" placeholder="Search name or email" value="' + esc(f.q) + '" style="width:auto;flex:1;min-width:180px;min-height:38px"></div>'
     + '<div class="row" style="flex-wrap:wrap;margin-bottom:10px"><label class="check small"><input type="checkbox" id="pickAll"> Select all ' + list.length + '</label><span style="flex:1"></span><button class="btn sm red" id="bMsg" disabled>Message selected</button><button class="btn sm" id="bLog" disabled>Log for selected</button></div>'
     + (rows ? '<div class="tablebox"><table><thead><tr><th></th><th>Agent</th><th>Last spoken to</th><th class="num">Send</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : empty(f.show === 'stale' ? 'Everyone has been contacted in the last 14 days.' : 'Nobody here.')) + '</div>'
@@ -1306,11 +1313,41 @@ VIEWS.comms.after = () => {
   document.querySelectorAll('[data-show]').forEach(b => b.onclick = () => { S.cf.show = b.dataset.show; render(); });
   const q = $('cQ'); q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { S.cf.q = q.value; render(); }, 300); };
   $('bMsg').onclick = () => composeDlg(picked(), 'checkin');
+  const bs = $('bSender'); if (bs) bs.onclick = senderDlg;
   $('bLog').onclick = () => logDlg(picked().map(id => S.ov.agents.find(a => a.id === id)).filter(Boolean));
   document.querySelectorAll('[data-em]').forEach(b => b.onclick = () => composeDlg([b.dataset.em], S.ov.agents.find(a => a.id === b.dataset.em).needsHelp ? 'help' : 'checkin'));
   document.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => { const a = S.ov.agents.find(x => x.id === b.dataset.wa); composeDlg([a.id], a.needsHelp ? 'help' : 'checkin'); });
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => logDlg([S.ov.agents.find(a => a.id === b.dataset.lg)]));
 };
+
+function senderCard(sd) {
+  if (!sd) return '';
+  const wa = esc(sd.whatsapp_signoff || '').replace(/\n/g, ' · ');
+  return '<div class="card"><div class="row" style="flex-wrap:wrap;align-items:flex-start;gap:12px"><div style="flex:1;min-width:240px"><h2 style="margin-bottom:6px">Your sending details</h2>'
+    + '<p class="small" style="margin:0">Emails go out as <b>' + esc(sd.from || '') + '</b> with your signature. Replies come to <b>' + esc(sd.email || '') + '</b>.</p>'
+    + '<p class="small muted" style="margin:4px 0 0">WhatsApp messages end with: ' + (wa || 'nothing') + '</p>'
+    + (sd.classic ? '<p class="small muted" style="margin:4px 0 0">You are using the race organiser signature from Settings. Edit to use a personal one for your messages.</p>' : !sd.saved ? '<p class="small" style="margin:6px 0 0;color:var(--red-ink)">Add your title, mobile, booking link and signature so agents know it is you.</p>' : '')
+    + '</div><button class="btn' + (sd.saved || sd.classic ? '' : ' red') + '" id="bSender">' + (sd.saved ? 'Edit my sending details' : 'Set up my sending details') + '</button></div></div>';
+}
+async function senderDlg() {
+  let j; try { j = await api('trSender'); } catch (e) { return toast(e.message); }
+  const f = (k, l, attrs) => '<label class="f">' + l + '<input type="text" data-sd="' + k + '" value="' + esc(j.sender[k] || '') + '"' + (attrs || '') + '></label>';
+  const ta = (k, l, rows, hint) => '<label class="f">' + l + (hint ? ' <span class="hint">' + hint + '</span>' : '') + '<textarea data-sd="' + k + '" rows="' + rows + '">' + esc(j.sender[k] || '') + '</textarea></label>';
+  const show = html => { const fr = $('sdPrev'); if (fr) fr.srcdoc = '<!doctype html><meta charset="utf-8"><body style="margin:12px;background:#fff">' + html; };
+  dlg('Your sending details', '<p class="small muted" style="margin-top:0">Agents see these on every email and WhatsApp you send from Messages. Replies always come to your sign-in email, <b>' + esc(j.sender.email) + '</b>.</p>'
+    + '<div class="grid g2">' + f('display_name', 'Your name as agents see it', ' maxlength="80"') + f('title', 'Title', ' maxlength="80" placeholder="For example: MCTT, Team Leader"') + f('office', 'Office', ' maxlength="80"') + f('phone', 'Mobile', ' maxlength="30" inputmode="tel"') + f('booking_url', 'Booking link', ' maxlength="300" inputmode="url" placeholder="https://"') + f('email_signoff', 'Email sign-off', ' maxlength="40" placeholder="Kind regards"') + '</div>'
+    + '<div class="grid g2" style="margin-top:10px">' + ta('signature', 'Extra signature lines', 3, 'optional, up to 8 lines') + ta('whatsapp_signoff', 'WhatsApp sign-off', 3, 'up to 4 lines') + '</div>'
+    + '<p class="small" style="margin:14px 0 6px"><b>Preview</b> <span class="muted">of an email to an agent</span></p><iframe id="sdPrev" title="Email preview" sandbox="" style="width:100%;height:260px;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe><p class="err" id="sdE"></p>',
+    '<button class="btn" data-close>Close</button><button class="btn red" id="sdSave">Save</button>', () => {
+      show(j.html);
+      $('sdSave').onclick = async () => {
+        const profile = {}; document.querySelectorAll('[data-sd]').forEach(x => { profile[x.dataset.sd] = x.value; });
+        const b = $('sdSave'); b.disabled = true; $('sdE').textContent = '';
+        try { const r = await api('trSenderSave', { profile }); if (S.ct) S.ct.sender = r.sender; show(r.html); toast('Saved. Your messages now go out as ' + r.sender.from); if (S.view === 'comms') render(); else b.disabled = false; }
+        catch (e) { $('sdE').textContent = e.message; b.disabled = false; }
+      };
+    });
+}
 
 async function getOv() { S.ov = await api('trOverview'); return S.ov; }
 const pctBar = p => '<div class="bar" style="min-width:80px"><i style="width:' + p + '%"></i></div>';
@@ -1476,7 +1513,7 @@ VIEWS.platform = async () => {
   const c = await api('trContent'), s = c.settings, o = S.ov || await getOv();
   const inp = (k, l, t) => '<label class="f">' + l + '<input type="' + (t || 'text') + '" data-set="' + k + '" value="' + esc(s[k]) + '"></label>';
   return '<div class="ph"><div><h1>Settings and security</h1><p>Platform administrator only.</p></div><div class="row"><button class="btn" id="bk">Back up now</button><button class="btn" id="au">Audit log</button></div></div>'
-    + '<div class="card"><h2>Your signature</h2><p class="small muted" style="margin-top:0">Used on every email, every verification sign-off and every certificate.</p><div class="grid g2">' + inp('signer_name', 'Name') + inp('signer_title', 'Title') + inp('signer_office', 'Office') + inp('signer_email', 'Email', 'email') + inp('signer_website', 'Website', 'url') + inp('signer_focus', 'Focus line') + inp('signer_tools', 'Tools line') + inp('signer_booking', 'One-on-one booking link', 'url') + inp('signer_support', 'Tech support link', 'url') + inp('signer_tagline', 'Closing line') + inp('signature_banner', 'Signature banner image', 'url') + '</div><div class="row" style="flex-wrap:wrap;margin-top:12px"><label class="btn">Upload handwritten signature (PNG)<input type="file" id="sigHand" accept="image/png" hidden></label><button class="btn" id="sigPrev">Preview email signature</button></div><p class="small muted">' + (s.signature_hand ? 'Handwritten signature uploaded.' : 'No handwritten signature yet: certificates show your name in a script style until you upload one.') + '</p></div>'
+    + '<div class="card"><h2>Race organiser signature</h2><p class="small muted" style="margin-top:0">Used on invitations, race results, verification sign-offs and certificates. Messages each person sends to agents use their own sending details on the Messages page.</p><div class="grid g2">' + inp('signer_name', 'Name') + inp('signer_title', 'Title') + inp('signer_office', 'Office') + inp('signer_email', 'Email', 'email') + inp('signer_website', 'Website', 'url') + inp('signer_focus', 'Focus line') + inp('signer_tools', 'Tools line') + inp('signer_booking', 'One-on-one booking link', 'url') + inp('signer_support', 'Tech support link', 'url') + inp('signer_tagline', 'Closing line') + inp('signature_banner', 'Signature banner image', 'url') + '</div><div class="row" style="flex-wrap:wrap;margin-top:12px"><label class="btn">Upload handwritten signature (PNG)<input type="file" id="sigHand" accept="image/png" hidden></label><button class="btn" id="sigPrev">Preview email signature</button></div><p class="small muted">' + (s.signature_hand ? 'Handwritten signature uploaded.' : 'No handwritten signature yet: certificates show your name in a script style until you upload one.') + '</p></div>'
     + '<div class="card"><h2>Email</h2><label class="f">Mode<select data-set="mail_mode"><option value="test"' + (s.mail_mode === 'test' ? ' selected' : '') + '>Test: every email goes to you, marked [TEST - TECH RACE]</option><option value="live"' + (s.mail_mode === 'live' ? ' selected' : '') + '>Live: emails go to agents</option></select></label></div>'
     + '<div class="card"><h2>Points rules</h2><div class="grid g4">' + inp('rule_lesson', 'Complete learning material', 'number') + inp('rule_check', 'Pass knowledge check', 'number') + inp('rule_submit', 'Submit practical assignment', 'number') + inp('rule_verify', 'MCTT verifies (default)', 'number') + inp('rule_attend', 'Attend training', 'number') + inp('rule_ontime', 'On-time bonus', 'number') + inp('rule_advanced', 'Advanced challenge', 'number') + inp('lesson_xp_week_cap', 'Weekly lesson XP limit', 'number') + inp('check_pass_pct', 'Knowledge check pass %', 'number') + '</div></div>'
     + '<div class="card"><h2>Booking and support links</h2><div class="grid g2">' + inp('support_url', 'Tech support ticket link', 'url') + inp('checkin_url', 'Tuesday Tech Check-In booking link', 'url') + inp('monday_link', 'Monday training joining link', 'url') + inp('monday_training', 'Monday training description') + inp('buddy_info', 'Lead Generation Buddy description') + inp('app_url', 'App address', 'url') + '</div><button class="btn red" id="saveSet" style="margin-top:12px">Save settings</button></div>'
