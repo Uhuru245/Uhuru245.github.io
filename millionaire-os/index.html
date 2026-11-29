@@ -3459,6 +3459,7 @@ VIEWS.settings = () => {
     + '<div>' + btn('Save settings', 'saveset', 'primary') + '</div>'
     + card('Category rules', 'Applied when importing bank statements', '<div class="list">' + (rules || '<p class="note">No rules yet.</p>') + '</div>', btn('Add rule', 'add:rules', 'sm')) : '')
     + (S.demo ? '' : card('Notifications', 'Emails never contain amounts or descriptions.', '<div class="stack">' + nt('billing', 'Billing and subscription notices (required)', true) + nt('security', 'Security alerts (required)', true) + nt('invitations', 'Household invitations') + nt('reminders', 'Reminder the day before debit orders go off (dates and counts only)') + '</div><div style="margin-top:10px">' + btn('Save notification choices', 'sa:notify', 'sm') + '</div>')
+    + (S.demo ? '' : senderCard())
     + card('Security', 'Signed in as ' + esc(A.user.email), '<div class="toolbar">' + btn('Change password', 'sa:password', 'sm') + btn('Sign out', 'signout', 'sm') + '</div><p class="note" style="margin-top:8px">Your password and keys never leave this device. If you lose both your password and your recovery code, your data cannot be recovered by anyone.</p>')
     + card('Your data', 'Records are encrypted in this browser before they are stored. The operator can see your email, plan, workspace names and record counts, but not the records.', '<div class="toolbar">' + btn('Download everything (JSON)', 'export', 'sm') + btn('Delete my account', 'sa:deleteacct', 'sm danger') + '</div><p class="note" style="margin-top:8px">Privacy policy, terms and refund policy: drafts pending legal review.</p>'));
 };
@@ -3470,6 +3471,7 @@ document.addEventListener('click', async e => {
   const act = b ? b.dataset.sa : a.dataset.act.slice(3), [k, x, y] = act.split(':');
   try {
     if (k === 'invite') return inviteDlg();
+    if (k === 'sender') return senderDlg();
     if (k === 'approve') return approveDlg(x);
     if (k === 'remove') return removeDlg(x);
     if (k === 'leave') return removeDlg(A.user.id, true);
@@ -3497,9 +3499,30 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'wsSel') { const v = e.target.value; if (v === '__new') { e.target.value = A.ws.id; return newWorkspaceDlg(); } afterLoadDone = {}; billingCache = null; await openWorkspace(v); }
 });
 async function reloadMembers() { const mem = await mpost('mosMembers', { ws: A.ws.id }); A.members = mem; S.members = mem.members.map(m => ({ id: m.userId, name: m.name || m.email.split('@')[0], email: m.email, role: m.userId, wsRole: m.role, status: m.status, pub: m.pub, sharing: m.sharing, me: m.me })); render(); }
+/* ---------- sending details: emails a person causes go out under their own name, replies to their own email ---------- */
+function mySender() { const u = A.user || {}, sd = u.sender || {}; return { name: sd.name || u.name || String(u.email || '').split('@')[0], from: sd.from || ((u.name || 'You') + ' via Millionaire OS'), email: sd.email || u.email || '', signoff: sd.signoff || 'Kind regards', signature: sd.signature || '', saved: !!sd.saved }; }
+function senderLine() { const sd = mySender(); return '<p class="note" id="ivFrom">Emails go out as <b>' + esc(sd.from) + '</b>; replies come to <b>' + esc(sd.email) + '</b>. <button type="button" class="btn link sm" data-sa="sender">Change my sending details</button></p>'; }
+function senderPreview(sd) { return (sd.signoff || 'Kind regards') + '\n' + (sd.name || '') + (sd.signature ? '\n' + sd.signature : ''); }
+function senderCard() {
+  const sd = mySender();
+  return card('My sending details', 'Invitations and other emails you cause go out under your name, and replies come straight to you.', '<div class="list"><div class="row"><span>Shown as<small>' + esc(sd.from) + '</small></span></div><div class="row"><span>Replies come to<small>' + esc(sd.email) + ' (your sign-in email)</small></span></div></div><pre class="note" id="sdShow" style="white-space:pre-wrap;font:inherit;margin:10px 0 0;padding:10px;border:1px dashed var(--line-2);border-radius:10px">' + esc(senderPreview(sd)) + '</pre><div style="margin-top:10px"><button type="button" class="btn sm" data-sa="sender" id="bSender">' + (sd.saved ? 'Edit my sending details' : 'Set up my sending details') + '</button></div>');
+}
+function senderDlg() {
+  const sd = mySender();
+  openDlg('My sending details', '<p class="note">Codes, billing and security emails still come from Millionaire OS. Emails you cause, such as invitations, go out as you, and replies come to your sign-in email. Nothing here ever includes your financial figures.</p><div class="form"><label>Your name as people see it<input id="sdName" maxlength="60" value="' + esc(sd.name) + '"></label><label>Sign-off<input id="sdOff" maxlength="60" value="' + esc(sd.signoff) + '"></label><label style="grid-column:1/-1">Signature lines (up to 4)<textarea id="sdSig" rows="3" maxlength="300">' + esc(sd.signature) + '</textarea></label></div><p class="note" style="margin:8px 0 4px">Preview</p><pre id="sdPrev" style="white-space:pre-wrap;font:inherit;margin:0;padding:10px;border:1px dashed var(--line-2);border-radius:10px"></pre><p class="note">Replies come to <b>' + esc(sd.email) + '</b>. To use another address, sign in with it.</p>',
+    '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="sdSave">Save</button>', () => {
+      const upd = () => { $('sdPrev').textContent = senderPreview({ name: $('sdName').value.trim(), signoff: $('sdOff').value.trim(), signature: $('sdSig').value.split('\n').slice(0, 4).join('\n') }); };
+      ['sdName', 'sdOff', 'sdSig'].forEach(id => $(id).addEventListener('input', upd)); upd();
+      $('sdSave').onclick = async () => {
+        $('dlgErr').textContent = '';
+        try { const j = await mpost('mosSenderSave', { profile: { name: $('sdName').value, signoff: $('sdOff').value, signature: $('sdSig').value } }); A.user.sender = j.sender; closeDlg(); toast('Saved. Emails now go out as ' + j.sender.from); render(); }
+        catch (er) { $('dlgErr').textContent = er.message; }
+      };
+    });
+}
 function inviteDlg() {
-  openDlg('Invite someone', '<p class="note">They sign up or sign in with this email and enter the code. Joining shares nothing from their own records until they choose.</p><div class="form"><label>Email<input id="ivEmail" type="email"></label><label>Role<select id="ivRole">' + ['adult', 'limited', 'readonly'].concat(A.role === 'owner' ? ['coowner'] : []).map(r => '<option value="' + r + '">' + ROLE_LABEL[r] + '</option>').join('') + '</select></label></div><p class="note"><b>Adult:</b> adds and edits shared records. <b>Limited:</b> only their own records. <b>Read-only:</b> views what is shared. <b>Co-owner:</b> also manages members. Children usually do not need logins: add them as dependants.</p>', '<button class="btn" data-close>Cancel</button><button class="btn primary" id="ivGo">Send invitation</button>');
-  $('ivGo').onclick = async () => { try { const j = await mpost('mosInvite', { ws: A.ws.id, email: $('ivEmail').value, role: $('ivRole').value }); await reloadMembers(); showCode('Invitation sent', j.code, 'We emailed the code. You can also give it to them in person. It expires in 7 days.'); } catch (e) { $('dlgErr').textContent = e.message; } };
+  openDlg('Invite someone', '<p class="note">They sign up or sign in with this email and enter the code. Joining shares nothing from their own records until they choose.</p><div class="form"><label>Email<input id="ivEmail" type="email"></label><label>Role<select id="ivRole">' + ['adult', 'limited', 'readonly'].concat(A.role === 'owner' ? ['coowner'] : []).map(r => '<option value="' + r + '">' + ROLE_LABEL[r] + '</option>').join('') + '</select></label></div><label style="grid-column:1/-1">Personal message (optional)<textarea id="ivNote" rows="3" maxlength="600" placeholder="Hi, this is the budget we spoke about."></textarea></label>' + senderLine() + '<p class="note"><b>Adult:</b> adds and edits shared records. <b>Limited:</b> only their own records. <b>Read-only:</b> views what is shared. <b>Co-owner:</b> also manages members. Children usually do not need logins: add them as dependants.</p>', '<button class="btn" data-close>Cancel</button><button class="btn primary" id="ivGo">Send invitation</button>');
+  $('ivGo').onclick = async () => { try { const j = await mpost('mosInvite', { ws: A.ws.id, email: $('ivEmail').value, role: $('ivRole').value, note: $('ivNote').value }); await reloadMembers(); showCode('Invitation sent', j.code, 'We emailed the code as ' + (j.from || 'you') + ', with replies to ' + (j.replyTo || 'you') + '. You can also give it to them in person. It expires in 7 days.'); } catch (e) { $('dlgErr').textContent = e.message; } };
 }
 async function approveDlg(userId) {
   const m = A.members.members.find(x => x.userId === userId), fp = await MCrypto.fingerprint(m.pub);
