@@ -1311,7 +1311,7 @@ function logDlg(people) {
 VIEWS.comms = async () => {
   if (!isAdmin()) return '<div class="alert info">Only the MCTT can send messages.</div>';
   const [ov, ct] = await Promise.all([getOv(), ctLoad(true)]), f = S.cf || (S.cf = { show: 'stale', q: '' });
-  const live = ov.agents.filter(a => a.status !== 'suspended');
+  const live = ov.agents.filter(a => a.status !== 'suspended' && a.status !== 'left');
   const last = a => ct.last[a.id], d = a => daysAgo(last(a) && last(a).at);
   const never = live.filter(a => !last(a)), stale = live.filter(a => d(a) == null || d(a) >= 14), week = live.filter(a => d(a) != null && d(a) < 7), helpNo = live.filter(a => a.needsHelp && (d(a) == null || d(a) >= 7));
   let list = f.show === 'stale' ? stale : f.show === 'never' ? never : f.show === 'help' ? live.filter(a => a.needsHelp) : live;
@@ -1377,17 +1377,19 @@ async function getOv() { S.ov = await api('trOverview'); return S.ov; }
 const pctBar = p => '<div class="bar" style="min-width:80px"><i style="width:' + p + '%"></i></div>';
 VIEWS.centre = async () => {
   const o = await getOv(), k = o.kpis, f = S.filters;
-  let list = o.agents.filter(a => (!f.team || a.team_id === f.team) && (!f.cohort || a.cohort_id === f.cohort) && (!f.status || (f.status === 'help' ? a.needsHelp : f.status === 'inactive' ? a.inactive : a.status === f.status)) && (!f.q || (a.name + ' ' + a.email).toLowerCase().includes(f.q.toLowerCase())));
+  const rs = !o.readOnly ? await api('trRoster', {}).catch(() => null) : null; S.rs = rs;
+  let list = o.agents.filter(a => (f.status === 'left' ? a.status === 'left' : a.status !== 'left') && (!f.team || a.team_id === f.team) && (!f.cohort || a.cohort_id === f.cohort) && (!f.status || (f.status === 'help' ? a.needsHelp : f.status === 'inactive' ? a.inactive : a.status === f.status)) && (!f.q || (a.name + ' ' + a.email).toLowerCase().includes(f.q.toLowerCase())));
   const kp = (l, v, s) => '<div class="kpi"><div class="l">' + l + '</div><div class="v num">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
   const opt = (arr, sel, blank) => '<option value="">' + blank + '</option>' + arr.map(x => '<option value="' + esc(x.id) + '"' + (sel === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
-  return '<div class="ph"><div><h1>Race control</h1><p>' + (o.readOnly ? 'Read-only view for market centre leadership.' : 'Every agent\'s status, who needs help, and what is waiting for you.') + '</p></div><div class="row no-print">' + (o.readOnly ? '' : '<button class="btn" id="imp">Import roster</button><button class="btn red" id="inv">Invite agent</button>') + '<button class="btn" id="csv">Export CSV</button><button class="btn" onclick="window.print()">Print</button></div></div>'
+  return '<div class="ph"><div><h1>Race control</h1><p>' + (o.readOnly ? 'Read-only view for market centre leadership.' : 'Every agent\'s status, who needs help, and what is waiting for you.') + '</p></div><div class="row no-print">' + (o.readOnly ? '' : '<button class="btn" id="imp">Sync with MAPP</button><button class="btn red" id="inv">Invite agent</button>') + '<button class="btn" id="csv">Export CSV</button><button class="btn" onclick="window.print()">Print</button></div></div>'
     + (() => { const bd = o.board || [], ld = bd[0], cl = bd.filter(r => r.lastWeekRank && r.lastWeekRank > r.rank).map(r => ({ r, g: r.lastWeekRank - r.rank })).sort((a, b) => b.g - a.g || a.r.rank - b.r.rank)[0];
         return '<div class="rc"><div class="kpi"><div class="l">Race leader this week</div><div class="v nm">' + (ld ? esc(ld.name) : 'No points yet') + '</div><div class="s">' + (ld ? ld.xp + ' XP since Monday' : '') + '</div></div>' + kp('Active competitors', k.participating7, 'earned or learned in the last 7 days') + kp('Verified competitors', k.completed, 'finished onboarding, all milestones verified') + '<div class="kpi"><div class="l">Biggest climber</div><div class="v nm">' + (cl ? esc(cl.r.name) : 'No climbers yet') + '</div><div class="s">' + (cl ? '<span class="khup">&#9650; ' + cl.g + '</span> from P' + cl.r.lastWeekRank + ' to P' + cl.r.rank + ' vs last week' : 'Compared with last week\'s final positions') + '</div></div></div>'
           + podHtml(bd.slice(0, 3).map(r => ({ id: r.id, rank: r.rank, tied: r.tied, name: r.name, score: r.xp, unit: 'XP this week', mv: mvHtml(r.rank, r.lastWeekRank || null, true) }))); })()
     + '<div class="grid g4" style="margin-bottom:12px">' + kp('Enrolled', k.enrolled, k.pendingJoin ? k.pendingJoin + ' waiting for approval' : '') + kp('Active last 7 days', k.participating7, 'of ' + k.active + ' active') + kp('Onboarding complete', k.completed, 'average ' + k.completionPct + '% verified') + kp('Awaiting your review', k.awaiting, '') + kp('Overdue tasks', k.overdue, '') + kp('Need assistance', k.needHelp, 'overdue, inactive or changes requested') + Object.values(o.byTrack).map(t => kp(esc(t.name), t.pct + '%', t.verified + ' of ' + t.total + ' verified')).join('') + '</div>'
+    + (rs ? rosterCard(rs) : '')
     + (!o.readOnly && o.agents.some(a => a.status === 'roster') ? '<div class="alert info no-print"><b>' + o.agents.filter(a => a.status === 'roster').length + ' agents imported but not yet invited.</b> Nobody has been emailed. <button class="btn sm red" id="sendInv" style="margin-left:8px">Send invitations</button></div>' : (!o.readOnly && o.agents.some(a => a.status === 'invited') ? '<div class="alert info no-print"><b>' + o.agents.filter(a => a.status === 'invited').length + ' agents invited but not yet joined.</b> <button class="btn sm" id="sendInv" style="margin-left:8px">Resend invitations</button></div>' : ''))
     + (o.agents.some(a => a.needsHelp) ? '<div class="alert warn no-print" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px"><b>' + o.agents.filter(a => a.needsHelp).length + ' agent' + (o.agents.filter(a => a.needsHelp).length === 1 ? ' needs' : 's need') + ' help.</b> Press Help next to a name, or open Messages to see everyone you have not spoken to.</span><button class="btn sm" id="helpAll">Message all of them</button></div>' : '')
-    + '<div class="card"><h2>Agents</h2><div class="filters no-print"><input type="text" id="fQ" placeholder="Search name or email" value="' + esc(f.q || '') + '"><select id="fTeam">' + opt(o.teams, f.team, 'All teams') + '</select><select id="fCohort">' + opt(o.cohorts, f.cohort, 'All cohorts') + '</select><select id="fStatus"><option value="">All statuses</option>' + [['active', 'Active'], ['roster', 'Not yet invited'], ['pending', 'Waiting for approval'], ['invited', 'Invited'], ['help', 'Needs assistance'], ['inactive', 'Inactive 7+ days'], ['suspended', 'Suspended']].map(x => '<option value="' + x[0] + '"' + (f.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>'
+    + '<div class="card"><h2>Agents</h2><div class="filters no-print"><input type="text" id="fQ" placeholder="Search name or email" value="' + esc(f.q || '') + '"><select id="fTeam">' + opt(o.teams, f.team, 'All teams') + '</select><select id="fCohort">' + opt(o.cohorts, f.cohort, 'All cohorts') + '</select><select id="fStatus"><option value="">All statuses</option>' + [['active', 'Active'], ['roster', 'Not yet invited'], ['pending', 'Waiting for approval'], ['invited', 'Invited'], ['help', 'Needs assistance'], ['inactive', 'Inactive 7+ days'], ['suspended', 'Suspended'], ['left', 'Left KW Edge']].map(x => '<option value="' + x[0] + '"' + (f.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>'
     + '<div class="tablebox"><table><thead><tr><th>Agent</th><th>Status</th><th>Onboarding</th><th>XP</th><th>Overdue</th><th>Review</th><th>Last active</th></tr></thead><tbody>' + (list.map(a => '<tr class="click" data-agent="' + a.id + '"><td><b>' + esc(a.name) + '</b>' + (a.needsHelp ? ' <span class="tag needs_improvement">help</span> <button class="btn sm red no-print" data-help="' + a.id + '" style="margin-left:6px;min-height:28px">Help</button>' : '') + '<div class="small muted">' + esc(a.email) + (a.team ? ' · ' + esc(a.team) : '') + '</div></td><td>' + esc(a.status) + '</td><td>' + pctBar(a.pct) + '<span class="small">' + a.verified + '/' + a.verifiedTotal + '</span></td><td class="num">' + a.xp + '<div class="small muted">' + esc(a.level) + '</div></td><td class="num">' + (a.overdue || '') + '</td><td class="num">' + (a.pending || '') + '</td><td class="small">' + (a.lastActive ? fmtD(a.lastActive) : 'never') + '</td></tr>').join('') || '<tr><td colspan="7">' + empty('No agents match.') + '</td></tr>') + '</tbody></table></div></div>'
     + '<div class="card"><h2>This week\'s race</h2>' + (o.board.length ? '<table><thead><tr><th>#</th><th>Agent</th><th>XP this week</th><th>Last week</th></tr></thead><tbody>' + o.board.map(r => '<tr><td>' + (r.tied ? '=' : '') + r.rank + '</td><td>' + esc(r.name) + '</td><td class="num">' + r.xp + '</td><td class="small">' + (r.lastWeekRank ? '#' + r.lastWeekRank + (r.lastWeekRank > r.rank ? ' &uarr;' : r.lastWeekRank < r.rank ? ' &darr;' : '') : 'new') + '</td></tr>').join('') + '</tbody></table>' : empty('No points yet this week.')) + '</div>';
 };
@@ -1398,7 +1400,8 @@ VIEWS.centre.after = () => {
   document.querySelectorAll('[data-help]').forEach(b => b.onclick = e => { e.stopPropagation(); helpDlg(b.dataset.help); });
   const hb = $('helpAll'); if (hb) hb.onclick = helpAllDlg;
   const inv = $('inv'); if (inv) inv.onclick = inviteDlg;
-  const imp = $('imp'); if (imp) imp.onclick = importDlg;
+  const imp = $('imp'); if (imp) imp.onclick = rosterSyncDlg;
+  rosterCardAfter();
   const si = $('sendInv'); if (si) si.onclick = sendInvDlg;
   $('csv').onclick = async () => { const j = await api('trExport'); const b = new Blob(['﻿' + j.csv], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'tech-race-progress-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); };
 };
@@ -1434,6 +1437,45 @@ function parseCsv(text) {
     else if (ch === '"' && f === '') q = true; else if (ch === ',' || ch === ';') { row.push(f); f = ''; } else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (ch !== '\r') f += ch; }
   if (f !== '' || row.length) { row.push(f); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim()));
+}
+/* ---------- MAPP roster sync: who is at KW Edge comes from the MAPP Associate Report (Active). Runs every weekday by itself;
+   new agents are invited automatically, and anyone MAPP no longer lists waits here for the MCTT to confirm. ---------- */
+function rosterCard(rs) {
+  const L = rs.last, P = rs.pending || [], left = rs.left || [];
+  const when = L ? new Date(L.at).toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Johannesburg' }) : '';
+  let h = '<div class="card no-print" id="rosterCard"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px"><div><h2 style="margin:0 0 4px">Agents from MAPP</h2><p class="small muted" style="margin:0">'
+    + (L ? 'Last sync ' + esc(when) + ': ' + L.total + ' active associates in MAPP' + (L.added.length ? '. New: ' + esc(L.added.join(', ')) + (L.invited.length ? ' (invited)' : '') : '. No new agents') + (L.held && L.held.length ? '. Waiting for you to invite: ' + esc(L.held.join(', ')) : '') + (L.returned && L.returned.length ? '. Back at KW Edge: ' + esc(L.returned.join(', ')) : '') + '.' : 'Not synced yet. The sync runs every weekday morning from the MAPP Associate Report.')
+    + '</p>' + (L && L.warning ? '<p class="small" style="margin:6px 0 0;color:var(--amber,#c58a00)">' + esc(L.warning) + '</p>' : '') + '</div><button class="btn sm" id="rsNow">Sync with MAPP</button></div>';
+  if (P.length) h += '<div class="alert warn" style="margin:12px 0 0"><b>' + P.length + ' agent' + (P.length === 1 ? ' is' : 's are') + ' no longer listed as Active in MAPP.</b> Nothing changes until you decide. Mark as left: they can no longer sign in and drop off boards, races and emails; their history is kept and they come back automatically if MAPP lists them again.</div>'
+    + '<div class="tablebox"><table><thead><tr><th>Agent</th><th>Missing from MAPP since</th><th></th></tr></thead><tbody>' + P.map(x => '<tr><td><b>' + esc(x.name) + '</b><div class="small muted">' + esc(x.email) + ' · ' + esc(x.status) + '</div></td><td class="small">' + fmtD(x.since) + '</td><td style="white-space:nowrap"><button class="btn sm red" data-rleft="' + x.id + '">Mark as left</button> <button class="btn sm" data-rkeep="' + x.id + '">Still here</button></td></tr>').join('') + '</tbody></table></div>';
+  if (left.length) h += '<details style="margin-top:10px"><summary class="small" style="cursor:pointer">' + left.length + ' agent' + (left.length === 1 ? '' : 's') + ' marked as left</summary><div class="tablebox"><table><tbody>' + left.map(x => '<tr><td>' + esc(x.name) + '<div class="small muted">' + esc(x.email) + (x.since ? ' · left ' + fmtD(x.since) : '') + '</div></td><td style="text-align:right"><button class="btn sm" data-rrestore="' + x.id + '">Restore</button></td></tr>').join('') + '</tbody></table></div></details>';
+  return h + '</div>';
+}
+function rosterCardAfter() {
+  const n = $('rsNow'); if (n) n.onclick = rosterSyncDlg;
+  const act = async (id, action, btn) => { btn.disabled = true; try { await api('trRosterDecide', { id, action }); S.ov = null; toast(action === 'left' ? 'Marked as left' : action === 'keep' ? 'Kept on the Tech Race' : 'Restored'); render(); } catch (e) { toast(e.message); btn.disabled = false; } };
+  document.querySelectorAll('[data-rleft]').forEach(b => b.onclick = () => act(b.dataset.rleft, 'left', b));
+  document.querySelectorAll('[data-rkeep]').forEach(b => b.onclick = () => act(b.dataset.rkeep, 'keep', b));
+  document.querySelectorAll('[data-rrestore]').forEach(b => b.onclick = () => act(b.dataset.rrestore, 'restore', b));
+}
+function rosterRows(rows) { return rows.map(r => ({ name: r.name, email: r.email, mobile: r.mobile, team: r.team, kw_join_date: r.kw_join_date, roles: r.roles || r.role || 'Agent', status: r.status || 'Active' })); }
+/** Used by the weekday scheduled sync: rows read from the MAPP Associate Report (Active, all pages). */
+window.trRosterSyncNow = async function (rows, source) { const r = await api('trRosterSync', { rows: rosterRows(rows || []), complete: true, source: source || 'MAPP Associate Report (scheduled)' }); S.ov = null; return { total: r.total, invited: r.invited, held: r.held, returned: r.returned, missing: r.missing.map(x => x.name + (x.note ? ' (' + x.note + ')' : '')), updated: r.updated.length, warning: r.warning }; };
+function rosterSyncDlg() {
+  let rows = null;
+  const list = (t, a) => a.length ? '<p class="small" style="margin:6px 0"><b>' + t + ':</b> ' + esc(a.join(', ')) + '</p>' : '';
+  dlg('Sync with MAPP', '<p class="small" style="margin-top:0">This runs by itself every weekday morning. To run it now: in MAPP open <b>Reports > Associate Report</b>, keep Status on <b>Active</b>, press <b>Export CSV</b>, and choose that file. You see what will change before anything happens. New agents are invited by email; anyone missing from MAPP is only flagged for you.</p><input type="file" id="rsFile" accept=".csv,text/csv"><div id="rsPrev" style="margin-top:12px"></div>', '<button class="btn" data-close>Cancel</button><button class="btn red" id="rsGo" disabled>Sync now</button>', () => {
+    $('rsFile').onchange = async () => {
+      $('rsPrev').textContent = 'Checking...'; $('rsGo').disabled = true;
+      try {
+        rows = rosterRows(rosterFrom(parseCsv(await $('rsFile').files[0].text())));
+        const r = await api('trRosterSync', { rows, complete: true, dry: true });
+        $('rsPrev').innerHTML = '<div class="alert info">' + r.total + ' active associates in the file.</div>' + list('Will be invited', r.invited) + list('Will wait for you to invite (more than 15 new)', r.held) + list('Back at KW Edge, will be restored', r.returned) + list('Details updated', r.updated) + list('No longer in MAPP, will be flagged for you', r.missing.map(x => x.name + (x.note ? ' (' + x.note + ')' : ''))) + (r.warning ? '<p class="alert warn">' + esc(r.warning) + '</p>' : '') + (!r.invited.length && !r.held.length && !r.returned.length && !r.updated.length && !r.missing.length ? '<p class="small">Everything already matches MAPP.</p>' : '');
+        $('rsGo').disabled = false;
+      } catch (e) { $('rsPrev').innerHTML = '<p class="alert bad">' + esc(e.message) + '</p>'; }
+    };
+    $('rsGo').onclick = async () => { $('rsGo').disabled = true; try { const r = await api('trRosterSync', { rows, complete: true, source: 'MAPP Associate Report (file)' }); $('dlg').close(); S.ov = null; toast('Synced: ' + r.invited.length + ' invited, ' + r.missing.length + ' flagged'); render(); } catch (e) { $('rsPrev').innerHTML = '<p class="alert bad">' + esc(e.message) + '</p>'; $('rsGo').disabled = false; } };
+  });
 }
 function rosterFrom(rows) {
   const h = rows[0].map(x => x.toLowerCase().replace(/^\ufeff/, '').trim()), col = re => h.findIndex(x => re.test(x));
