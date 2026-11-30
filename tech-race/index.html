@@ -569,7 +569,7 @@ async function render() {
   const wait = setTimeout(() => { if (render.n === mine) m.innerHTML = '<div class="loading" role="status"><span class="spin" aria-hidden="true"></span>Loading...</div>'; }, 180);
   try { const html = await V(); clearTimeout(wait); if (render.n !== mine) return; m.innerHTML = html; if (V.after) V.after(); } catch (e) { clearTimeout(wait); if (render.n === mine && e.code !== 'signin') m.innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; }
 }
-async function refresh() { S.data = await api('trMe'); S.me = S.data.me; }
+async function refresh() { S.data = await api('trMe'); S.me = S.data.me; if (S.data.renew) { S.token = S.data.renew; store.set('tr.token', S.token); accRemember(); } }
 /* Show/hide eye on every password field (sign in, register, invitation, reset, change password). */
 const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 5.4-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
@@ -1459,6 +1459,18 @@ function rosterCardAfter() {
   document.querySelectorAll('[data-rrestore]').forEach(b => b.onclick = () => act(b.dataset.rrestore, 'restore', b));
 }
 function rosterRows(rows) { return rows.map(r => ({ name: r.name, email: r.email, mobile: r.mobile, team: r.team, kw_join_date: r.kw_join_date, roles: r.roles || r.role || 'Agent', status: r.status || 'Active' })); }
+/** For the weekday scheduled sync: a single-use 30-minute key, taken with the organiser sign-in on this device (even while the agent view is open).
+    Also keeps that organiser sign-in fresh. Returns { ok, key } or { ok: false, message }. */
+window.trRosterKeyNow = async function () {
+  const post = (body) => fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
+  const cands = (isAdmin() && S.token ? [{ token: S.token, cur: true }] : []).concat(ACC.list().filter(a => a.role === 'Organiser' && a.token !== S.token));
+  for (const c of cands) {
+    const me = await post({ a: 'trMe', token: c.token }).catch(() => null); if (!me || !me.ok) continue;
+    let tok = c.token; if (me.renew) { tok = me.renew; if (c.cur) { S.token = tok; store.set('tr.token', tok); } ACC.save(ACC.list().map(a => a.token === c.token ? Object.assign({}, a, { token: tok }) : a)); }
+    const k = await post({ a: 'trRosterKey', token: tok }).catch(() => null); if (k && k.ok) return { ok: true, key: k.key };
+  }
+  return { ok: false, message: 'The organiser account is not signed in on this device. Sign in to the Tech Race as the organiser in this Chrome.' };
+};
 /** Used by the weekday scheduled sync: rows read from the MAPP Associate Report (Active, all pages). */
 window.trRosterSyncNow = async function (rows, source) { const r = await api('trRosterSync', { rows: rosterRows(rows || []), complete: true, source: source || 'MAPP Associate Report (scheduled)' }); S.ov = null; return { total: r.total, invited: r.invited, held: r.held, returned: r.returned, missing: r.missing.map(x => x.name + (x.note ? ' (' + x.note + ')' : '')), updated: r.updated.length, warning: r.warning }; };
 function rosterSyncDlg() {
