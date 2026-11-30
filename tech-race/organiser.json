@@ -1,7 +1,7 @@
 {
  "name": "Uhuru Matlhaji",
- "updated": "2026-11-23T08:45:56Z",
- "note": "Organiser figures from MAPP KWHomes Analytics exports. Shown on the race as the MCTT pace car: never ranked, so agents keep their positions and prizes.",
+ "updated": "2026-11-30T06:38:41Z",
+ "note": "Organiser figures from MAPP KWHomes Analytics exports, shown only to the MCTT.",
  "periods": [
   {
    "from": "2026-10-01",
@@ -56,6 +56,20 @@
     "vcard": 42,
     "leads": 2,
     "whatsapp": 0,
+    "finance": 2
+   }
+  },
+  {
+   "from": "2026-11-01",
+   "to": "2026-11-27",
+   "data": {
+    "site": 75,
+    "visitors": 270,
+    "pages": 623,
+    "listings": 396,
+    "vcard": 59,
+    "leads": 2,
+    "whatsapp": 1,
     "finance": 2
    }
   },
@@ -127,6 +141,34 @@
     "leads": 1,
     "whatsapp": 0,
     "finance": 2
+   }
+  },
+  {
+   "from": "2026-11-23",
+   "to": "2026-11-25",
+   "data": {
+    "site": 24,
+    "visitors": 91,
+    "pages": 188,
+    "listings": 116,
+    "vcard": 10,
+    "leads": 0,
+    "whatsapp": 0,
+    "finance": 0
+   }
+  },
+  {
+   "from": "2026-11-23",
+   "to": "2026-11-27",
+   "data": {
+    "site": 35,
+    "visitors": 122,
+    "pages": 258,
+    "listings": 163,
+    "vcard": 17,
+    "leads": 0,
+    "whatsapp": 1,
+    "finance": 0
    }
   }
  ]
