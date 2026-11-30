@@ -201,6 +201,9 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--card-2); }
 .mv.up { color: var(--pos); } .mv.down { color: var(--neg); } .mv.same { color: var(--ink-3); } .mv.new { color: var(--blue); letter-spacing: .1em; }
 .tele { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; color: var(--ink-3); }
 .tele span b { color: var(--ink-2); font-variant-numeric: tabular-nums; font-weight: 700; }
+.tele span i { font-style: normal; font-weight: 700; color: var(--red, #e10600); margin-left: 3px; font-variant-numeric: tabular-nums; }
+.tele span.z { opacity: .55; }
+.khlegend { font-size: 12px; color: var(--ink-3); margin: -4px 0 10px; }
 .podium { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 
 /* podium for P1 to P3 */
@@ -1088,7 +1091,13 @@ VIEWS.homes = async () => {
     const Q = await khPrev(k.scope, P, d), prevList = Q ? (Q.standings[k.race] || []) : null, prevRank = {};
     if (prevList) prevList.forEach(x => { prevRank[keyOf(x)] = x.rank; });
     const mv = x => mvHtml(x.rank, prevRank[keyOf(x)], !!prevList);
-    const tele = x => x.detail ? '<div class="tele">' + d.metrics.filter(m => x.detail[m[0]]).map(m => '<span><b>' + Number(x.detail[m[0]]).toLocaleString('en-ZA') + '</b> ' + esc(m[1]) + '</span>').join('') + '</div>' : '';
+    // Actual figures for every agent (taken from the overall standings, which carry all eight numbers) and, in the overall race,
+    // the points each figure earns: in each metric first place earns N points and every place below one point less (ties share).
+    const ov = P.standings.overall || [], ovN = ov.length, detOf = {}, ptsOf = {};
+    ov.forEach(x => { detOf[keyOf(x)] = x.detail || {}; ptsOf[keyOf(x)] = {}; });
+    d.metrics.forEach(m => { const s = ov.slice().sort((a, b) => ((b.detail || {})[m[0]] || 0) - ((a.detail || {})[m[0]] || 0)); let pv = null, pos = 0; s.forEach((x, i) => { const v = (x.detail || {})[m[0]] || 0; if (pv === null || v !== pv) pos = i + 1; pv = v; ptsOf[keyOf(x)][m[0]] = ovN + 1 - pos; }); });
+    const tele = x => { const det = x.detail || detOf[keyOf(x)]; if (!det) return ''; const pts = ptsOf[keyOf(x)] || {}, showPts = k.race === 'overall';
+      return '<div class="tele">' + d.metrics.map(m => { const v = Number(det[m[0]] || 0); return '<span' + (v ? '' : ' class="z"') + '><b>' + v.toLocaleString('en-ZA') + '</b> ' + esc(m[1]) + (showPts && pts[m[0]] != null ? '<i>+' + pts[m[0]] + '</i>' : '') + '</span>'; }).join('') + '</div>'; };
     const rowsA = khList.slice(0, 50).map(x => '<li class="' + (x.rank <= 3 ? 'r' + x.rank : '') + (x.user_id === d.me ? ' me' : '') + '"><span class="rk">' + x.rank + '</span><span class="av">' + esc(initials(x.name)) + '</span><div><b>' + esc(x.name) + '</b>' + tele(x) + '</div><span class="xp num">' + khScore(x).toLocaleString('en-ZA') + '<span class="small muted" style="font:500 12px var(--sans)"> ' + khUnit[k.race] + '</span>' + mv(x) + '</span></li>');
     const pace = await khPace(P, k.race);
     if (pace && pace.pos <= rowsA.length + 1) rowsA.splice(pace.pos - 1, 0, khPaceRow(pace, d.metrics));
@@ -1103,7 +1112,7 @@ VIEWS.homes = async () => {
     const view = k.view === 'circuit' && khN >= 2 ? 'circuit' : 'list';
     const vt = khN >= 2 ? '<div class="seg" role="group" aria-label="Display" style="margin-left:auto"><button data-khview="list" aria-pressed="' + (view === 'list') + '">Standings</button><button data-khview="circuit" aria-pressed="' + (view === 'circuit') + '">Circuit</button></div>' : '';
     const body = view === 'circuit' ? khCircuit(khList.slice(0, 10), khScore, d.me, k.race === 'overall' ? 'pts' : khUnit[k.race], pace && Object.assign({ race: k.race }, pace)) : (rows ? '<ol class="lb">' + rows + '</ol>' : empty('No activity yet.'));
-    board = rc + '<div class="row" style="flex-wrap:wrap;align-items:flex-end">' + tabs + vt + '</div><p class="small muted">' + (k.race === 'overall' ? 'Each agent is ranked on agent site views, visitors, page views, listing views, vCard views, leads, WhatsApp and KW Finance clicks. In each one, first place earns the most points and every place below earns one point less. The highest total wins.' : 'Most ' + khUnit[k.race] + ' wins.') + ' ' + fmtD(P.from) + ' to ' + fmtD(P.to) + (P.final ? ', final.' : ', so far.') + '</p>' + (view === 'list' ? pod : '') + '<div class="card">' + body + '</div>';
+    board = rc + '<div class="row" style="flex-wrap:wrap;align-items:flex-end">' + tabs + vt + '</div><p class="small muted">' + (k.race === 'overall' ? 'Each agent is ranked on agent site views, visitors, page views, listing views, vCard views, leads, WhatsApp and KW Finance clicks. In each one, first place earns the most points and every place below earns one point less. The highest total wins.' : 'Most ' + khUnit[k.race] + ' wins.') + ' ' + fmtD(P.from) + ' to ' + fmtD(P.to) + (P.final ? ', final.' : ', so far.') + '</p>' + (view === 'list' ? '<p class="khlegend">Under each name: the agent\'s actual KW Homes figures' + (k.race === 'overall' ? ', and in red the points each figure earns. The points add up to the total on the right.' : '. The figure for this race is the score on the right.') + '</p>' : '') + (view === 'list' ? pod : '') + '<div class="card">' + body + '</div>';
   }
   if (rolled) board = khNewPeriod(k.scope) + (P ? '<h2 style="margin:22px 0 8px">' + (k.scope === 'month' ? 'Last month: ' + esc(khMonthName(P.key)) : 'Last week: ' + fmtD(P.from) + ' to ' + fmtD(P.to)) + (P.final ? ', final result' : ', latest standings') + '</h2>' : '') + board;
   const mine = d.badges.filter(b => b.user_id === d.me);
