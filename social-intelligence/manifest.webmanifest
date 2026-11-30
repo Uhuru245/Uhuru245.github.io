@@ -1,0 +1,2 @@
+{ "name": "MRET Social Intelligence", "short_name": "Social OS", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#141518", "theme_color": "#b40101",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

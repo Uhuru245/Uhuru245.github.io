@@ -1,0 +1,114 @@
+// MRET Social Intelligence: Google Calendar agent.
+// Runs on Google's servers as the calendar owner (no computer or browser needed). Every 10 minutes it asks the Social Intelligence
+// server for calendar changes, writes them to the dedicated calendar "KW Edge | Social Media Growth" (creating it once), and reports
+// back each event id. Existing events are updated in place, never duplicated. It touches no other calendar's events: other calendars
+// are only read for clashes on items that need you (recording sessions, reviews, meetings).
+//
+// Setup (once): Project Settings > Script Properties > add SI_KEY = the connection key shown in the app (Google Calendar Sync).
+// Then run setup() once and approve the permissions Google asks for. That's all.
+var SI_URL = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/si-calendar';
+
+function key_() { var k = PropertiesService.getScriptProperties().getProperty('SI_KEY'); if (!k) throw new Error('Add SI_KEY in Project Settings > Script Properties (the key from the app, Google Calendar Sync).'); return k; }
+function call_(body) {
+  body.key = key_();
+  var r = UrlFetchApp.fetch(SI_URL, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
+  var j = JSON.parse(r.getContentText() || '{}');
+  if (r.getResponseCode() >= 300 || j.error) throw new Error('Server: ' + (j.message || j.error || r.getResponseCode()));
+  return j;
+}
+function calendar_(name, id) {
+  var cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (!cal) { var list = CalendarApp.getCalendarsByName(name); cal = list.length ? list[0] : null; }
+  if (!cal) { cal = CalendarApp.createCalendar(name, { color: CalendarApp.Color.RED, summary: 'Publishing plan and production schedule from MRET Social Intelligence. Changed automatically when the evidence supports a better time.' }); }
+  return cal;
+}
+function fmtTime_(iso, tz) { return Utilities.formatDate(new Date(iso), tz, 'EEE d MMM HH:mm'); }
+function describe_(o, tz, app) {
+  var L = [];
+  if (o.platform) L.push('Platform: ' + o.platform.charAt(0).toUpperCase() + o.platform.slice(1));
+  L.push('Time: ' + fmtTime_(o.start, tz) + ' SAST');
+  if (o.format) L.push('Format: ' + o.format);
+  if (o.pillar) L.push('Pillar: ' + o.pillar);
+  if (o.campaign) L.push('Campaign: ' + o.campaign);
+  if (o.objective) L.push('Objective: ' + o.objective);
+  if (o.topic) L.push('Topic: ' + o.topic);
+  if (o.hook) L.push('Hook: ' + o.hook);
+  if (o.caption) L.push('Caption: ' + o.caption);
+  if (o.cta) L.push('Call to action: ' + o.cta);
+  if (o.reason) L.push('Why this time: ' + o.reason);
+  if (o.confidence) L.push('Confidence: ' + o.confidence + (o.confidence === 'experimental' ? ' (unverified starting time)' : ''));
+  if (o.assigned) L.push('Assigned to: ' + o.assigned);
+  L.push('Status: ' + o.status + (o.locked ? ' (locked: never moved automatically)' : ''));
+  if (o.last_change && o.last_change.old_at) L.push('Last change: ' + fmtTime_(o.last_change.old_at, tz) + ' to ' + fmtTime_(o.last_change.new_at, tz) + '. ' + (o.last_change.reason || ''));
+  L.push('', 'Open: ' + app + '#/calendar?item=' + o.id, 'mret-si:' + o.id);
+  return L.join('\n');
+}
+function title_(o) {
+  var icon = { post: '', reel: '', story: '', recording: 'Record | ', editing: 'Edit | ', approval: 'Approve | ', review: '', strategy: '', creation: 'Create | ', campaign: 'Campaign | ' }[o.kind] || '';
+  var t = icon + o.title; if (o.status === 'published') t = '[Published] ' + t; if (o.confidence === 'experimental' && (o.kind === 'post' || o.kind === 'reel' || o.kind === 'story')) t += ' (test time)';
+  return t;
+}
+/** Main job: runs every 10 minutes. */
+function syncCalendar() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    for (var round = 0; round < 6; round++) {
+      var j = call_({ action: 'take' }), ops = j.ops || [];
+      if (!ops.length) break;
+      var tz = j.timezone || 'Africa/Johannesburg', cal = calendar_(j.calendar, j.calendar_id), results = [];
+      var reminders = (j.reminders || [1440, 60, 15]).slice(0, 5);
+      ops.forEach(function (o) {
+        try {
+          var ev = o.event_id ? cal.getEventById(o.event_id) : null;
+          if (o.op === 'delete') { if (ev) ev.deleteEvent(); results.push({ op_id: o.op_id, ok: true }); return; }
+          var start = new Date(o.start), end = new Date(start.getTime() + (o.minutes || 30) * 60000);
+          if (!ev) {
+            // safety net against duplicates: look for an event of ours with the same item id around that day
+            var found = cal.getEvents(new Date(start.getTime() - 40 * 864e5), new Date(start.getTime() + 40 * 864e5), { search: 'mret-si:' + o.id });
+            ev = found.length ? found[0] : null;
+          }
+          if (!ev) ev = cal.createEvent(title_(o), start, end, { description: describe_(o, tz, j.app) });
+          else { ev.setTitle(title_(o)); ev.setTime(start, end); ev.setDescription(describe_(o, tz, j.app)); }
+          ev.removeAllReminders(); if (o.status !== 'published') reminders.forEach(function (m) { ev.addPopupReminder(m); });
+          ev.setColor(o.kind === 'reel' || o.kind === 'post' || o.kind === 'story' ? (o.platform === 'instagram' ? CalendarApp.EventColor.MAUVE : CalendarApp.EventColor.BLUE) : CalendarApp.EventColor.GRAY);
+          var conflict = null;
+          if (o.needs_me) {
+            // read-only check of your other calendars for clashes
+            CalendarApp.getAllCalendars().forEach(function (c) {
+              if (conflict || c.getId() === cal.getId() || !c.isSelected()) return;
+              c.getEvents(start, end).forEach(function (x) { if (!conflict && !x.isAllDayEvent() && x.getMyStatus() !== CalendarApp.GuestStatus.NO) conflict = x.getTitle(); });
+            });
+          }
+          results.push({ op_id: o.op_id, ok: true, event_id: ev.getId(), calendar_id: cal.getId(), start: start.toISOString(), conflict: conflict });
+        } catch (e) { results.push({ op_id: o.op_id, ok: false, error: String(e && e.message || e).slice(0, 400) }); }
+      });
+      call_({ action: 'done', results: results });
+    }
+    emailReports_();
+  } catch (e) {
+    try { call_({ action: 'error', message: String(e && e.message || e) }); } catch (x) {}
+    throw e;
+  } finally { lock.releaseLock(); }
+}
+/** Weekly and monthly reports go to you (the calendar owner) by email. */
+function emailReports_() {
+  var j = call_({ action: 'reports' }), me = Session.getEffectiveUser().getEmail();
+  (j.reports || []).forEach(function (r) {
+    var d = r.data || {}, k = d.kpis || {}, lines = [];
+    lines.push((r.kind === 'weekly' ? 'Weekly' : 'Monthly') + ' social report for ' + (j.organisation || '') + ': ' + r.from + ' to ' + r.to, '');
+    (k.platforms || []).forEach(function (p) { var c = p.cur || {}, pr = p.prev || {}; lines.push(p.platform.toUpperCase() + ': followers ' + (p.followers == null ? 'n/a' : p.followers) + ', reach ' + (c.reach == null ? 'n/a' : c.reach) + ' (previous ' + (pr.reach == null ? 'n/a' : pr.reach) + '), engagement ' + (c.engagement == null ? 'n/a' : c.engagement) + ', posts ' + p.posts); });
+    if (d.execution) lines.push('', 'Calendar execution: ' + (d.execution.published || 0) + ' of ' + (d.execution.planned || 0) + ' planned posts published' + (d.execution.rate != null ? ' (' + d.execution.rate + '%)' : '') + '.');
+    if ((d.actions || []).length) { lines.push('', 'Actions:'); d.actions.forEach(function (a, i) { lines.push((i + 1) + '. ' + a.title + ': ' + a.why); }); }
+    if ((d.limitations || []).length) { lines.push('', 'Data limitations:'); d.limitations.forEach(function (l) { lines.push('- ' + l); }); }
+    lines.push('', 'Full report: https://www.mret.co.za/social-intelligence/#/reports');
+    MailApp.sendEmail(me, (r.kind === 'weekly' ? 'Weekly' : 'Monthly') + ' social report: ' + r.from + ' to ' + r.to, lines.join('\n'), { name: 'MRET Social Intelligence' });
+  });
+}
+/** Run once: checks the key, creates the calendar and the 10-minute trigger. */
+function setup() {
+  key_();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncCalendar') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('syncCalendar').timeBased().everyMinutes(10).create();
+  syncCalendar();
+  return 'Connected. The calendar updates every 10 minutes.';
+}
