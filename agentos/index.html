@@ -13,7 +13,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--brand:#ff4d4d;--brand-soft:#3a1616;--ink:#f2f2f3;--muted:#a3a5ad;--line:#2e2f34;--bg:#121214;--card:#1b1b1e;--good:#4cc283;--good-soft:#16301f;--warn:#e2a74a;--warn-soft:#33270f;--bad:#ff6b6b;color-scheme:dark}}
 :root[data-theme=dark]{--brand:#ff4d4d;--brand-soft:#3a1616;--ink:#f2f2f3;--muted:#a3a5ad;--line:#2e2f34;--bg:#121214;--card:#1b1b1e;--good:#4cc283;--good-soft:#16301f;--warn:#e2a74a;--warn-soft:#33270f;--bad:#ff6b6b;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
-header{background:#1d1d1f;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid #b40101}
+header{background:#1d1d1f;color:#fff;padding:14px 16px;border-bottom:3px solid #b40101}
 .hd{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{font-weight:700;letter-spacing:.02em;font-size:17px}.logo b{color:#ff5a5a}.tag{color:#c9c9ce;font-size:12px}
 .sp{flex:1}.acc{display:flex;gap:8px;align-items:center;font-size:13px}.acc select,.btn{font:inherit;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 10px;cursor:pointer}
@@ -42,12 +42,23 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}select.mini{font:i
 .lbl{display:none;color:var(--muted);font-size:11.5px}
 @media (max-width:760px){.trow{grid-template-columns:1fr 1fr}.trow>div:nth-child(2){grid-column:1/-1}.trow.head{display:none}.lbl{display:block}}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:200px;flex:1}
+.tabs{position:sticky;top:0;z-index:4;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;padding:0 max(16px,calc((100% - 1048px)/2));scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--muted);padding:12px 12px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--brand)}
+.ask{display:flex;gap:8px;margin-top:12px}.ask input,.ask textarea,.form input,.form select,.form textarea{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);width:100%}
+.ask input{flex:1}.answer{white-space:pre-wrap;line-height:1.6;margin-top:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.form label{font-size:12.5px;color:var(--muted);display:grid;gap:4px}.form .wide{grid-column:1/-1}
+.opp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}.opp.p1{border-left:4px solid var(--brand)}.opp.p2{border-left:4px solid var(--warn)}.opp.p3{border-left:4px solid var(--line)}
+.opp h3{font-size:14.5px;margin:0 0 4px}.opp .ev{font-size:12.5px;color:var(--muted)}.opp .act{font-size:13.5px;margin:6px 0 8px}
+.stock{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}.st-card{border:1px solid var(--line);border-radius:12px;padding:12px}.st-card .pr{font-size:18px;font-weight:700}
+.score{font-size:44px;font-weight:700;line-height:1}.part{display:grid;grid-template-columns:1fr 60px;gap:8px;align-items:center;font-size:13px;margin-top:6px}
+.tk{border-top:1px solid var(--line);padding:12px 0}.tk:first-child{border-top:0}.ev-list{font-size:12.5px;color:var(--muted);margin:6px 0 0;padding-left:16px}
 footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
 @media (max-width:560px){.kpi{font-size:24px}h1{font-size:19px}.tag{display:none}}
 </style>
 </head>
 <body>
 <header><div class="hd"><div><div class="logo">KW Edge <b>ONE</b></div><div class="tag">Learn. List. Produce. Scale.</div></div><span class="sp"></span><div class="acc" id="acc"></div></div></header>
+<nav id="tabs" class="tabs" hidden></nav>
 <main id="app"><div class="center muted">Loading your Home...</div></main>
 <footer>KW Edge ONE is powered by MRET AgentOS. Production figures are read from MAPP (verified rows only); race figures from the KW Edge Tech Race. Level and eligibility are a preview while management confirms the rules.</footer>
 <script>
@@ -86,13 +97,15 @@ async function load() {
   $('app').innerHTML = '<div class="center muted">Loading your Home...</div>';
   const j = await call({ action: 'home' });
   if (!j.ok) return j.error === 'signin' ? signin('Your Tech Race sign-in has expired. Sign in again, then come back.') : ($('app').innerHTML = '<div class="center"><h1>Not available yet</h1><p class="muted">' + esc(j.message || 'Please try again shortly.') + '</p></div>');
-  S.home = j; if (j.person.organiser) return team(); render(j);
+  S.home = j; tabs(); go(S.view && VIEWS_OK().includes(S.view) ? S.view : (j.person.organiser ? 'team' : 'home'));
 }
-function levelCard(p) {
+function levelCard(p, h) {
   if (!p) return '<div class="card"><h2>Career level</h2><p class="empty">We could not match you to your MAPP record yet, so your level is not shown. Your MCTT can link it for you.</p></div>';
-  const k = p.level.key, idx = LEVELS.findIndex(l => l[0] === k), name = (LEVELS[idx] || [, k])[1];
-  return '<div class="card"><h2>Career level <span class="pill warn">Preview</span></h2><div class="kpi">' + esc(name) + ' <small>level ' + (idx + 1) + ' of 8</small></div><div class="level">' + LEVELS.map((l, i) => '<i class="' + (i <= idx ? 'on' : '') + '" title="' + esc(l[1]) + '"></i>').join('') + '</div>'
-    + '<p class="small muted" style="margin:0 0 6px">Based on: ' + esc(p.level.basis) + '.</p><p style="margin:0">' + esc(NEXT[k] || 'Next level criteria are being set by management.') + '</p></div>';
+  const L = h && h.level, total = (h && h.levels && h.levels.length) || 8, idx = L ? L.level - 1 : LEVELS.findIndex(l => l[0] === p.level.key), name = L ? L.name : (LEVELS[idx] || [, p.level.key])[1];
+  const nx = L && L.next, nextTxt = !nx ? 'You are at the top level.' : nx.configured ? 'Next: ' + nx.name + '. ' + nx.description : nx.needs ? 'Next: ' + nx.name + '. Needs ' + nx.needs + '.' : 'Next: ' + nx.name + '. Criteria are being set by management.';
+  return '<div class="card"><h2>Career level <span class="pill warn">Preview</span></h2><div class="kpi">' + esc(name) + ' <small>level ' + (idx + 1) + ' of ' + total + '</small></div><div class="level">' + Array.from({ length: total }, (_, i) => '<i class="' + (i <= idx ? 'on' : '') + '"></i>').join('') + '</div>'
+    + '<p class="small muted" style="margin:0 0 6px">Based on: ' + esc(p.level.basis) + '.</p><p style="margin:0 0 8px">' + esc(nextTxt) + '</p>'
+    + (L && L.benefits && L.benefits.length ? '<div class="small muted">Unlocked: ' + L.benefits.map(esc).join(', ') + '</div>' : '') + allowanceRow(h && h.allowance) + '</div>';
 }
 function eligCard(p) {
   if (!p) return '';
@@ -142,10 +155,12 @@ function render(j) {
   const p = j.production, first = String(j.person.name || '').split(' ')[0];
   const linkNote = j.link && j.link.status !== 'auto' && j.link.status !== 'confirmed' ? '<div class="note">We could not match you to your MAPP record automatically' + (j.link.status === 'ambiguous' ? ' (more than one possible match)' : '') + ', so production figures are hidden. Your MCTT can link it in a minute.</div>' : '';
   $('app').innerHTML = '<h1>Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening') + ', ' + esc(first) + '</h1><div class="muted small">Your KW Edge business today' + (j.link && j.link.associate ? ' · MAPP record: ' + esc(j.link.associate) : '') + '</div>' + linkNote
-    + '<div class="grid">' + levelCard(p) + eligCard(p) + capCard(p) + listCard(p) + raceCard(j.techrace) + khCard(j.kwhomes, j.person.organiser) + attentionCard(p) + '</div>'
-    + '<div class="card" style="margin-top:14px"><h2>Coming to KW Edge ONE</h2><div class="small muted">These are being built and are not switched on yet.</div><div class="soon"><span>Ask AI (Edge Concierge)</span><span>Document library</span><span>Task requests</span><span>Office stock and buyer matching</span><span>Production and Listings races</span><span>WhatsApp assistant</span></div></div>'
+    + '<form class="ask" id="askHome"><input id="askHomeQ" maxlength="1500" placeholder="Ask ' + esc(j.tenant.assistant || 'Edge Concierge') + ' anything about your business"><button class="btn primary">Ask</button></form>'
+    + '<div class="grid">' + priorities(j) + levelCard(p, j) + eligCard(p) + scoreCard(j.score) + capCard(p) + listCard(p) + stockCard(j.new_stock) + raceCard(j.techrace) + khCard(j.kwhomes, j.person.organiser) + attentionCard(p) + '</div>'
+    + '<div class="card" style="margin-top:14px"><h2>Coming to KW Edge ONE</h2><div class="small muted">These are being built and are not switched on yet.</div><div class="soon"><span>Document library (Google Drive)</span><span>Production and Listings races</span><span>WhatsApp assistant</span><span>Agent Academy</span><span>Transactions from MAPP</span></div></div>'
     + (false ? '<div class="card" style="margin-top:14px" id="people"><h2>People and MAPP matches <span class="pill brand">Organisers</span></h2><p class="small muted" style="margin:0 0 10px">Links each Tech Race agent to their MAPP record so their Home shows the right figures. Matching is by name; check anything not matched.</p><button class="btn primary" id="matchAll">Match everyone</button> <span id="mStat" class="small muted"></span><div id="mList"></div></div>' : '');
   if ($('matchAll')) $('matchAll').onclick = () => people('people');
+  wireHome();
 }
 function organiserToken() { return S.home && S.home.person.organiser ? S.tok : null; }
 async function people(action, extra) {
@@ -200,6 +215,142 @@ function drawTeam() {
     const q2 = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     const lines = [head].concat(S.team.rows.map(r => [r.name, ST[r.status], r.good.join('; '), r.up.join('; '), r.bad.join('; '), r.techrace.status, r.techrace.xp, r.techrace.pct, r.techrace.idle_days, r.kwhomes.last, r.kwhomes.prev, r.mapp && r.mapp.new_month, r.mapp && r.mapp.active, r.mapp && r.mapp.stale, r.mapp && r.mapp.cap_gain_30])).map(r => r.map(q2).join(','));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })); a.download = 'kw-edge-team-' + S.team.today + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); };
+}
+
+/* ---------- navigation ---------- */
+const AGENT_TABS = [['home', 'Home'], ['ask', 'Ask AI'], ['stock', 'Office stock'], ['buyers', 'My buyers'], ['tasks', 'Tasks'], ['plan', 'Business plan']];
+const ORG_TABS = [['team', 'Team'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
+const VIEWS_OK = () => (S.home && S.home.person.organiser ? ORG_TABS : AGENT_TABS).map(t => t[0]);
+function tabs() { const t = S.home.person.organiser ? ORG_TABS : AGENT_TABS; const n = $('tabs'); n.hidden = false; n.innerHTML = t.map(([k, l]) => '<button data-tab="' + k + '">' + l + '</button>').join(''); n.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab)); }
+function go(v) { S.view = v; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === v ? 'page' : 'false')); window.scrollTo(0, 0);
+  ({ home: () => render(S.home), team, ask: askView, stock: stockView, buyers: buyersView, tasks: () => tasksView('mine'), queue: () => tasksView('queue'), plan: planView, integrations: integrationsView }[v] || (() => render(S.home)))(); }
+const busy = msg => { $('app').innerHTML = '<div class="center muted">' + esc(msg || 'Loading...') + '</div>'; };
+const fail = j => '<div class="note">' + esc(j.message || 'That did not work. Please try again.') + '</div>';
+
+/* ---------- Home additions: priorities, score, new stock ---------- */
+function priorities(j) {
+  const ops = j.opportunities || [];
+  return '<div class="card" style="grid-column:1/-1"><h2>Today\'s priorities</h2>' + (ops.length ? ops.slice(0, 6).map(o => '<div class="opp p' + o.priority + '"><h3>' + esc(o.title) + '</h3><div class="ev">Evidence: ' + esc(o.evidence) + '</div><div class="act">' + esc(o.action) + '</div>'
+    + (o.go && o.go !== 'home' ? (o.go === 'techrace' ? '<a class="btn primary" href="/tech-race/">Open the Tech Race</a> ' : '<button class="btn primary" data-go="' + o.go + '">' + (o.go === 'tasks' ? 'Ask for help' : o.go === 'buyers' ? 'See the matches' : 'Open') + '</button> ') : '')
+    + '<button class="btn" data-done="' + esc(o.key) + '">Done</button> <button class="btn" data-dismiss="' + esc(o.key) + '" data-until="' + esc(o.review) + '">Not now</button></div>').join('') : '<p class="empty">Nothing urgent from your records today.</p>') + '</div>';
+}
+function scoreCard(sc) {
+  if (!sc || sc.score == null) return '';
+  return '<div class="card"><h2>Agent intelligence score</h2><div class="score">' + sc.score + '<small class="muted" style="font-size:14px"> / 100</small></div>'
+    + sc.parts.map(x => '<div class="part"><div>' + esc(x.label) + '<div class="small muted">' + esc(x.basis) + '</div></div><b style="text-align:right">' + (x.value == null ? '<span class="muted">n/a</span>' : Math.round(x.value * 100)) + '</b></div>').join('')
+    + '<p class="small muted" style="margin:10px 0 0">' + esc(sc.method) + '</p></div>';
+}
+function stockCard(ns) {
+  if (!ns) return '';
+  return '<div class="card"><h2>New office stock <span class="pill">' + ns.count_7_days + ' in 7 days</span></h2>' + (ns.latest.length ? ns.latest.map(x => '<div class="row"><span>' + esc(x.suburb || x.ref) + '<div class="small muted">' + esc(x.type) + ' · ' + esc(x.agent) + '</div></span><b>' + (x.price ? R(x.price) : '') + '</b></div>').join('') : '<p class="empty">No new office listings this week.</p>') + '<p style="margin:10px 0 0"><button class="btn" data-go="stock">All office stock</button></p></div>';
+}
+function allowanceRow(a) { return a ? '<div class="row"><span>Human-assisted tasks this month</span><b>' + a.left + ' of ' + a.allowance + ' left</b></div>' + (a.from_eligibility ? '<p class="small muted" style="margin:4px 0 0">Unlocked by qualifying for Concierge this month.</p>' : '') : ''; }
+function wireHome() {
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('[data-done],[data-dismiss]').forEach(b => b.onclick = async () => { b.disabled = true; await call({ action: 'opp', key: b.dataset.done || b.dataset.dismiss, status: b.dataset.done ? 'done' : 'dismissed', until: b.dataset.until }); S.home.opportunities = S.home.opportunities.filter(o => o.key !== (b.dataset.done || b.dataset.dismiss)); render(S.home); });
+  if ($('askHome')) $('askHome').onsubmit = e => { e.preventDefault(); S.pendingQ = $('askHomeQ').value; go('ask'); };
+}
+
+/* ---------- Ask AI ---------- */
+function askView() {
+  const a = S.home.tenant.assistant || 'Edge Concierge';
+  $('app').innerHTML = '<h1>Ask ' + esc(a) + '</h1><div class="muted small">Answers use your own MAPP, Tech Race and KW Homes records. For legal, compliance or tax questions it will point you to the right person.</div>'
+    + '<div class="card" style="margin-top:14px"><form class="ask" id="askF"><input id="askQ" maxlength="1500" placeholder="For example: what should I focus on this week to qualify for Concierge?" required><button class="btn primary">Ask</button></form><div id="askOut"></div></div>'
+    + '<div class="card" style="margin-top:14px"><h2>Try asking</h2>' + ['What should I focus on this week?', 'Which of my listings need a price review?', 'How close am I to capping?', 'Give me a script to ask past clients for referrals.'].map(q => '<button class="btn" style="margin:4px 4px 0 0" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>';
+  const ask = async q => { $('askOut').innerHTML = '<p class="muted small">Thinking...</p>'; const j = await call({ action: 'concierge', question: q }); $('askOut').innerHTML = j.ok ? '<div class="answer">' + esc(j.answer) + '</div><p class="small muted">Based on: ' + esc((j.sources || []).join('; ')) + '</p>' : fail(j); };
+  $('askF').onsubmit = e => { e.preventDefault(); ask($('askQ').value); };
+  document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('askQ').value = b.dataset.q; ask(b.dataset.q); });
+  if (S.pendingQ) { $('askQ').value = S.pendingQ; ask(S.pendingQ); S.pendingQ = null; }
+}
+
+/* ---------- Office stock ---------- */
+async function stockView(f) {
+  S.sf = Object.assign(S.sf || { page: 0 }, f || {}); busy('Loading office stock...');
+  const j = await call(Object.assign({ action: 'stock' }, S.sf)); if (!j.ok) { $('app').innerHTML = fail(j); return; }
+  const opt = (list, v) => '<option value="">All</option>' + list.map(x => '<option' + (x.v === v ? ' selected' : '') + ' value="' + esc(x.v) + '">' + esc(x.v) + ' (' + x.n + ')</option>').join('');
+  $('app').innerHTML = '<h1>Office stock</h1><div class="muted small">' + j.office_total + ' active and under-offer listings across the office. ' + esc(j.source) + '</div>'
+    + '<div class="card" style="margin-top:14px"><form class="form" id="sF"><label>Search<input name="q" value="' + esc(S.sf.q || '') + '" placeholder="Suburb, type, agent or ref"></label><label>Suburb<select name="suburb">' + opt(j.suburbs, S.sf.suburb) + '</select></label><label>Type<select name="type">' + opt(j.types, S.sf.type) + '</select></label>'
+    + '<label>Min price (R)<input name="min" inputmode="numeric" value="' + esc(S.sf.min || '') + '"></label><label>Max price (R)<input name="max" inputmode="numeric" value="' + esc(S.sf.max || '') + '"></label><label>Sort<select name="sort"><option value="">Newest first</option><option value="price_asc"' + (S.sf.sort === 'price_asc' ? ' selected' : '') + '>Price low to high</option><option value="price_desc"' + (S.sf.sort === 'price_desc' ? ' selected' : '') + '>Price high to low</option></select></label>'
+    + '<div class="wide"><button class="btn primary">Search</button> <span class="small muted">' + j.total + ' found</span></div></form>'
+    + '<div class="stock">' + (j.rows.map(x => '<div class="st-card"><div class="pr">' + (x.price ? R(x.price) : 'Price not given') + '</div><div><b>' + esc(x.suburb || 'Suburb not given') + '</b></div><div class="small muted">' + esc(x.type) + ' · ' + esc(x.ref) + '</div><div class="small" style="margin-top:6px">' + esc(x.agent) + (x.own ? ' <span class="pill">yours</span>' : '') + '</div><div class="small muted">' + (x.status === 'under_offer' ? 'Under offer' : 'Active') + (x.days != null ? ' · ' + x.days + ' days' : '') + '</div></div>').join('') || '<p class="empty">No listings match.</p>') + '</div>'
+    + '<div style="margin-top:12px">' + (j.page > 0 ? '<button class="btn" id="prev">Previous</button> ' : '') + ((j.page + 1) * j.size < j.total ? '<button class="btn" id="next">Next</button>' : '') + '</div></div>';
+  $('sF').onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); d.page = 0; stockView(d); };
+  if ($('prev')) $('prev').onclick = () => stockView({ page: j.page - 1 }); if ($('next')) $('next').onclick = () => stockView({ page: j.page + 1 });
+}
+
+/* ---------- My buyers ---------- */
+async function buyersView(j) {
+  if (!j) { busy('Loading your buyers...'); j = await call({ action: 'buyers' }); }
+  if (!j.ok) { $('app').innerHTML = fail(j); return; }
+  $('app').innerHTML = '<h1>My buyers</h1><div class="muted small">Register what your buyers want and see matching office stock. Keep names and contact details in your CRM; use a short reference here.</div>'
+    + '<div class="card" style="margin-top:14px"><h2>Add a buyer</h2><form class="form" id="bF"><label class="wide">Reference<input name="label" maxlength="60" required placeholder="e.g. Buyer A, young family"></label><label>Min price (R)<input name="min_price" inputmode="numeric"></label><label>Max price (R)<input name="max_price" inputmode="numeric"></label>'
+    + '<label>Suburbs (comma separated)<input name="suburbs" placeholder="Faerie Glen, Moreleta Park"></label><label>Property types (comma separated)<input name="property_types" placeholder="House, Townhouse"></label><label class="wide">Notes<input name="notes" maxlength="500"></label><div class="wide"><button class="btn primary">Save buyer</button> <span id="bMsg" class="small"></span></div></form></div>'
+    + (j.buyers.length ? j.buyers.map(br => '<div class="card" style="margin-top:14px"><h2>' + esc(br.label) + ' <span class="pill">' + br.matches.length + ' match' + (br.matches.length === 1 ? '' : 'es') + '</span></h2><div class="small muted">' + [br.min_price || br.max_price ? (br.min_price ? R(br.min_price) : 'any') + ' to ' + (br.max_price ? R(br.max_price) : 'any') : '', (br.suburbs || []).join(', '), (br.property_types || []).join(', ')].filter(Boolean).map(esc).join(' · ') + '</div>'
+      + (br.matches.length ? '<div class="tablebox"><table><thead><tr><th>Match</th><th>Suburb</th><th>Type</th><th class="r">Price</th><th>Listing agent</th><th>Why</th></tr></thead><tbody>' + br.matches.map(m => '<tr><td>' + m.score + '%</td><td>' + esc(m.suburb) + '</td><td>' + esc(m.type) + '</td><td class="r">' + (m.price ? R(m.price) : '') + '</td><td>' + esc(m.agent) + '</td><td class="small">' + esc(m.why.join(', ')) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="empty">No active office listing matches yet. You will see it on your Home when one does.</p>')
+      + '<p style="margin:10px 0 0"><button class="btn" data-rm="' + br.id + '">Remove buyer</button></p></div>').join('') : '<p class="empty" style="margin-top:14px">No buyers yet.</p>');
+  $('bF').onsubmit = async e => { e.preventDefault(); $('bMsg').textContent = 'Saving...'; const r = await call({ action: 'buyers', op: 'save', req: Object.fromEntries(new FormData(e.target)) }); if (!r.ok) { $('bMsg').textContent = r.message || 'Not saved.'; return; } buyersView(r); };
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => buyersView(await call({ action: 'buyers', op: 'remove', id: b.dataset.rm })));
+}
+
+/* ---------- Tasks (agent) and Task queue (organiser) ---------- */
+const CAT = { tech_support: 'Tech support', marketing: 'Marketing', listing_admin: 'Listing admin', documents: 'Documents', transaction: 'Transaction', training: 'Training', other: 'Other' };
+const TST = { new: 'New', in_progress: 'In progress', waiting_on_agent: 'Waiting on agent', done: 'Done', cancelled: 'Cancelled' };
+async function tasksView(scope, j) {
+  if (!j) { busy('Loading tasks...'); j = await call({ action: 'tasks', scope }); }
+  if (!j.ok) { $('app').innerHTML = fail(j); return; }
+  const q = scope === 'queue', a = j.allowance, st = j.stats;
+  const list = j.tasks.map(t => '<div class="tk"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(t.ref) + ' · ' + esc(t.title) + '</b><span class="pill' + (t.status === 'done' ? ' good' : t.status === 'new' ? ' brand' : '') + '">' + TST[t.status] + '</span></div>'
+    + '<div class="small muted">' + (q ? esc(t.requester_name) + ' · ' : '') + CAT[t.category] + ' · ' + esc(t.department) + ' · ' + t.priority + ' priority · ' + D(t.created_at.slice(0, 10)) + (t.assigned_to ? ' · with ' + esc(t.assigned_to) : '') + (t.due_date ? ' · due ' + D(t.due_date) : '') + '</div>'
+    + (t.details ? '<div class="small" style="margin-top:6px;white-space:pre-wrap">' + esc(t.details) + '</div>' : '')
+    + (t.events.length > 1 ? '<ul class="ev-list">' + t.events.slice(1).map(e => '<li>' + D(e.at.slice(0, 10)) + ' ' + esc(e.by_name) + ': ' + esc(e.kind === 'status' ? 'status ' + e.note : e.note) + '</li>').join('') + '</ul>' : '')
+    + (q ? '<div class="form" style="margin-top:8px"><label>Status<select data-st="' + t.id + '">' + Object.keys(TST).map(k => '<option value="' + k + '"' + (k === t.status ? ' selected' : '') + '>' + TST[k] + '</option>').join('') + '</select></label><label>Assigned to<input data-as="' + t.id + '" value="' + esc(t.assigned_to || '') + '"></label><label>Due<input type="date" data-du="' + t.id + '" value="' + esc(t.due_date || '') + '"></label><label class="wide">Note to the agent<input data-no="' + t.id + '" maxlength="500"></label><div class="wide"><button class="btn primary" data-save="' + t.id + '">Update</button></div></div>'
+      : (t.status === 'done' && !t.rating ? '<div style="margin-top:8px" class="small">Rate this help: ' + [1, 2, 3, 4, 5].map(n => '<button class="btn" data-rate="' + t.id + '" data-n="' + n + '">' + n + '</button>').join(' ') + '</div>' : t.rating ? '<div class="small muted">You rated ' + t.rating + ' of 5</div>' : '')
+        + (!['done', 'cancelled'].includes(t.status) ? '<div style="margin-top:8px"><button class="btn" data-cancel="' + t.id + '">Cancel request</button></div>' : '')) + '</div>').join('');
+  $('app').innerHTML = '<h1>' + (q ? 'Task queue' : 'Tasks') + '</h1><div class="muted small">' + (q ? 'Every request from agents. Update the status and leave a note; agents see it on their Tasks page.' : 'Ask the office for help. Tech support and training requests are always available; other requests use your monthly allowance.') + '</div>'
+    + '<div class="grid">' + (q ? '' : '<div class="card"><h2>New request</h2><form class="form" id="tF"><label>Type<select name="category">' + Object.keys(CAT).map(k => '<option value="' + k + '">' + CAT[k] + '</option>').join('') + '</select></label><label>Priority<select name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></label><label class="wide">What do you need?<input name="title" maxlength="140" required></label><label class="wide">Details<textarea name="details" rows="3" maxlength="4000"></textarea></label><div class="wide"><button class="btn primary">Send request</button> <span id="tMsg" class="small"></span></div></form></div>')
+    + '<div class="card"><h2>' + (q ? 'Workload' : 'Your requests') + '</h2><div class="row"><span>Open</span><b>' + st.open + '</b></div><div class="row"><span>Overdue</span><b>' + st.overdue + '</b></div><div class="row"><span>Done</span><b>' + st.done + '</b></div><div class="row"><span>Average time to done</span><b>' + (st.avg_hours_to_done == null ? 'n/a' : st.avg_hours_to_done + ' h') + '</b></div><div class="row"><span>Average rating</span><b>' + (st.avg_rating == null ? 'n/a' : st.avg_rating + ' of 5') + '</b></div>' + (q ? '' : allowanceRow(a)) + '</div></div>'
+    + '<div class="card" style="margin-top:14px">' + (list || '<p class="empty">No requests yet.</p>') + '</div>';
+  if ($('tF')) $('tF').onsubmit = async e => { e.preventDefault(); $('tMsg').textContent = 'Sending...'; const r = await call(Object.assign({ action: 'tasks', op: 'create' }, Object.fromEntries(new FormData(e.target)))); if (!r.ok) { $('tMsg').textContent = r.message || 'Not sent.'; return; } tasksView(scope); };
+  document.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => { const id = b.dataset.save; tasksView(scope, await call({ action: 'tasks', scope, op: 'update', id, status: document.querySelector('[data-st="' + id + '"]').value, assigned_to: document.querySelector('[data-as="' + id + '"]').value, due_date: document.querySelector('[data-du="' + id + '"]').value, note: document.querySelector('[data-no="' + id + '"]').value })); });
+  document.querySelectorAll('[data-rate]').forEach(b => b.onclick = async () => tasksView(scope, await call({ action: 'tasks', op: 'update', id: b.dataset.rate, rating: +b.dataset.n })));
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => tasksView(scope, await call({ action: 'tasks', op: 'update', id: b.dataset.cancel, status: 'cancelled' })));
+}
+
+/* ---------- Business plan (income planning) ---------- */
+const PLAN_DEF = { income_goal: 600000, avg_price: 1600000, commission_pct: 7.5, keep_pct: 100, pc_fee_pct: 0, royalty_pct: 8, split_pct: 30, cap_amount: 140000, tax_pct: 20, expenses_month: 5000, listing_to_sale_pct: 60, appointment_to_listing_pct: 50, lead_to_appointment_pct: 10, working_days: 20 };
+function planCalc(i, k) {
+  const vat = 1.15, gciDeal = i.avg_price * i.commission_pct / 100 / vat * i.keep_pct / 100;
+  const net = G => { const afterPc = G * (1 - i.pc_fee_pct / 100), afterRoy = afterPc * (1 - i.royalty_pct / 100), split = Math.min(afterRoy * i.split_pct / 100, i.cap_amount); const before = afterRoy - split - i.expenses_month * 12; return { afterRoy, split, before, after: before * (1 - i.tax_pct / 100) }; };
+  let lo = 0, hi = 1e9; for (let n = 0; n < 80; n++) { const m = (lo + hi) / 2; if (net(m).after < i.income_goal) lo = m; else hi = m; }
+  const G = hi, deals = gciDeal > 0 ? G / gciDeal : null, r = x => x * k;
+  const listings = deals == null ? null : deals / (r(i.listing_to_sale_pct) / 100), appts = listings == null ? null : listings / (r(i.appointment_to_listing_pct) / 100), leads = appts == null ? null : appts / (r(i.lead_to_appointment_pct) / 100);
+  return { G, gciDeal, deals, listings, appts, leads, n: net(G) };
+}
+async function planView() {
+  busy('Loading your plan...'); const j = await call({ action: 'plan' }); const i = Object.assign({}, PLAN_DEF, (j.plan && j.plan.inputs) || {});
+  const F = [['income_goal', 'Income you want after tax, per year (R)'], ['avg_price', 'Average property price (R)'], ['commission_pct', 'Commission rate incl. VAT (%)'], ['keep_pct', 'Share of the commission you keep on a typical deal (%)'], ['pc_fee_pct', 'PC fee (%, 0 if not on PC)'], ['royalty_pct', 'Royalty (%)'], ['split_pct', 'Market Centre split (%)'], ['cap_amount', 'Annual cap (R)'], ['tax_pct', 'Tax estimate (%)'], ['expenses_month', 'Business expenses per month (R)'], ['listing_to_sale_pct', 'Listings that sell (%)'], ['appointment_to_listing_pct', 'Appointments that become listings (%)'], ['lead_to_appointment_pct', 'Leads that become appointments (%)'], ['working_days', 'Working days per month']];
+  const draw = () => {
+    const sc = [['Conservative', 0.8], ['Expected', 1], ['Optimistic', 1.2]].map(([l, k]) => [l, planCalc(i, k)]), e = sc[1][1], p = S.home.production;
+    $('out').innerHTML = '<div class="tablebox"><table><thead><tr><th></th>' + sc.map(x => '<th class="r">' + x[0] + '</th>').join('') + '</tr></thead><tbody>'
+      + [['Deals a year', 'deals', 1], ['Deals a month', 'deals', 1 / 12], ['Listings a year', 'listings', 1], ['Listings a month', 'listings', 1 / 12], ['Listing appointments a month', 'appts', 1 / 12], ['Leads a month', 'leads', 1 / 12]].map(([l, kk, f]) => '<tr><td>' + l + '</td>' + sc.map(x => '<td class="r">' + (x[1][kk] == null ? 'n/a' : (Math.ceil(x[1][kk] * f * 10) / 10).toFixed(1)) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table></div><div class="row"><span>GCI needed (excl. VAT)</span><b>' + R(e.G) + '</b></div><div class="row"><span>Your GCI on an average deal (excl. VAT)</span><b>' + R(e.gciDeal) + '</b></div><div class="row"><span>Market Centre split paid (up to the cap)</span><b>' + R(e.n.split) + '</b></div><div class="row"><span>Net business income before tax</span><b>' + R(e.n.before) + '</b></div><div class="row"><span>After the ' + i.tax_pct + '% tax estimate</span><b>' + R(e.n.after) + '</b></div>'
+      + '<p class="small muted" style="margin:10px 0 0">Order of costs: VAT, then PC fee, then royalty, then the Market Centre split until the cap, then expenses and the tax estimate. Conservative and optimistic change the conversion rates by 20%. This is a planning estimate, not a forecast or financial advice.' + (p && p.cap ? ' Your MAPP cap figure: ' + R(p.cap.achieved) + ' of ' + R(p.cap.amount) + ' paid.' : '') + '</p>';
+  };
+  $('app').innerHTML = '<h1>Business plan</h1><div class="muted small">Work back from the income you want to the deals, listings, appointments and leads it takes. Change any number; save to keep it.</div>'
+    + '<div class="grid"><div class="card"><form class="form" id="pF">' + F.map(([k, l]) => '<label>' + l + '<input name="' + k + '" inputmode="decimal" value="' + esc(i[k]) + '"></label>').join('') + '<div class="wide"><button class="btn primary">Save plan</button> <span id="pMsg" class="small muted">' + (j.plan ? 'Saved ' + D(j.plan.updated_at.slice(0, 10)) : 'Not saved yet') + '</span></div></form></div><div class="card"><h2>What it takes</h2><div id="out"></div></div></div>';
+  $('pF').oninput = e => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= 0) { i[e.target.name] = v; draw(); } };
+  $('pF').onsubmit = async e => { e.preventDefault(); $('pMsg').textContent = 'Saving...'; const r = await call({ action: 'plan', op: 'save', inputs: i }); $('pMsg').textContent = r.ok ? 'Saved' : (r.message || 'Not saved'); };
+  draw();
+}
+
+/* ---------- Integrations (organiser) ---------- */
+async function integrationsView() {
+  busy('Checking integrations...'); const j = await call({ action: 'integrations' }); if (!j.ok) { $('app').innerHTML = fail(j); return; }
+  const lab = { connected: ['good', 'Connected'], connected_with_errors: ['warn', 'Connected with errors'], configuration_required: ['', 'Configuration required'], awaiting_credentials: ['warn', 'Awaiting credentials'], awaiting_authorisation: ['warn', 'Awaiting authorisation'], disconnected: ['brand', 'Disconnected'] };
+  const f = j.freshness;
+  $('app').innerHTML = '<h1>Integrations</h1><div class="muted small">What AgentOS is connected to right now. Nothing pending is shown as working.</div>'
+    + '<div class="card" style="margin-top:14px">' + j.integrations.map(x => '<div class="tk"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(x.name) + '</b><span class="pill ' + lab[x.status][0] + '">' + lab[x.status][1] + '</span></div><div class="small muted">' + esc(x.detail) + '</div></div>').join('') + '</div>'
+    + '<div class="card" style="margin-top:14px"><h2>Data freshness</h2><div class="row"><span>Latest MAPP listing row</span><b>' + (f.listings_last_row ? D(f.listings_last_row.slice(0, 10)) : 'n/a') + '</b></div><div class="row"><span>Latest cap snapshot</span><b>' + (f.cap_last_snapshot ? D(f.cap_last_snapshot) : 'n/a') + '</b></div><div class="row"><span>Tech Race copy in AgentOS</span><b>' + (f.techrace_copy ? D(f.techrace_copy.copied_at.slice(0, 10)) + (f.techrace_copy.verification ? ', verified' : '') : 'none') + '</b></div><div class="row"><span>AI questions in 30 days</span><b>' + f.ai_calls_30_days + '</b></div></div>';
 }
 load();
 </script>
