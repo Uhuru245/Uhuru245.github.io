@@ -34,6 +34,14 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left
 .center{max-width:520px;margin:60px auto;text-align:center}.empty{color:var(--muted);font-size:13.5px}
 .soon{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.soon span{border:1px dashed var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--muted)}
 details summary{cursor:pointer;font-weight:600;font-size:14px}select.mini{font:inherit;font-size:13px;max-width:200px;border:1px solid var(--line);border-radius:6px;padding:4px;background:var(--card);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.chip{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;cursor:pointer;min-width:120px;text-align:left;font:inherit;color:var(--ink)}.chip b{display:block;font-size:24px;line-height:1.1}.chip.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.st{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}.st.performing{background:var(--good-soft);color:var(--good)}.st.improving{background:#e6effb;color:#1f5fae}.st.steady{background:var(--line);color:var(--muted)}.st.slipping{background:var(--brand-soft);color:var(--brand)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .st.improving{background:#16253a;color:#8ab8f0}}
+.trow{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(200px,2fr) repeat(3,minmax(110px,1fr));gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start;font-size:13.5px}.trow.head{font-size:12px;color:var(--muted);font-weight:600;border-top:0;padding-top:0}
+.why{margin:0;padding-left:16px}.why li{margin:1px 0}.why .g{color:var(--good)}.why .u{color:#1f5fae}.why .b{color:var(--brand)}
+.lbl{display:none;color:var(--muted);font-size:11.5px}
+@media (max-width:760px){.trow{grid-template-columns:1fr 1fr}.trow>div:nth-child(2){grid-column:1/-1}.trow.head{display:none}.lbl{display:block}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:200px;flex:1}
 footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
 @media (max-width:560px){.kpi{font-size:24px}h1{font-size:19px}.tag{display:none}}
 </style>
@@ -48,8 +56,9 @@ const KEY = 'sb_publishable_TC9uOwsCDXiwnKte9YVDCw_0XYFt1IL';
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } } };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const R = n => n == null ? 'n/a' : 'R ' + Math.round(Number(n)).toLocaleString('en-ZA').replace(/,/g, ' ');
-const N = n => n == null ? 'n/a' : Number(n).toLocaleString('en-ZA').replace(/,/g, ' ');
+const grp = v => { const n = Math.round(Number(v)), s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (n < 0 ? '-' : '') + s; };
+const R = n => n == null ? 'n/a' : 'R ' + grp(n);
+const N = n => n == null ? 'n/a' : grp(n);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const D = iso => iso ? Number(iso.slice(8, 10)) + ' ' + MON[Number(iso.slice(5, 7)) - 1] + ' ' + iso.slice(0, 4) : '';
 const LEVELS = [['starter', 'Starter'], ['stock_builder', 'Stock Builder'], ['producer', 'Producer'], ['super_producer', 'Super Producer'], ['capper', 'Capper'], ['elite_capper', 'Elite Capper'], ['mrea', 'Millionaire Real Estate Agent'], ['millionaire', 'Millionaire']];
@@ -77,7 +86,7 @@ async function load() {
   $('app').innerHTML = '<div class="center muted">Loading your Home...</div>';
   const j = await call({ action: 'home' });
   if (!j.ok) return j.error === 'signin' ? signin('Your Tech Race sign-in has expired. Sign in again, then come back.') : ($('app').innerHTML = '<div class="center"><h1>Not available yet</h1><p class="muted">' + esc(j.message || 'Please try again shortly.') + '</p></div>');
-  S.home = j; render(j);
+  S.home = j; if (j.person.organiser) return team(); render(j);
 }
 function levelCard(p) {
   if (!p) return '<div class="card"><h2>Career level</h2><p class="empty">We could not match you to your MAPP record yet, so your level is not shown. Your MCTT can link it for you.</p></div>';
@@ -135,10 +144,10 @@ function render(j) {
   $('app').innerHTML = '<h1>Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening') + ', ' + esc(first) + '</h1><div class="muted small">Your KW Edge business today' + (j.link && j.link.associate ? ' · MAPP record: ' + esc(j.link.associate) : '') + '</div>' + linkNote
     + '<div class="grid">' + levelCard(p) + eligCard(p) + capCard(p) + listCard(p) + raceCard(j.techrace) + khCard(j.kwhomes, j.person.organiser) + attentionCard(p) + '</div>'
     + '<div class="card" style="margin-top:14px"><h2>Coming to KW Edge ONE</h2><div class="small muted">These are being built and are not switched on yet.</div><div class="soon"><span>Ask AI (Edge Concierge)</span><span>Document library</span><span>Task requests</span><span>Office stock and buyer matching</span><span>Production and Listings races</span><span>WhatsApp assistant</span></div></div>'
-    + (j.person.organiser || organiserToken() ? '<div class="card" style="margin-top:14px" id="people"><h2>People and MAPP matches <span class="pill brand">Organisers</span></h2><p class="small muted" style="margin:0 0 10px">Links each Tech Race agent to their MAPP record so their Home shows the right figures. Matching is by name; check anything not matched.</p><button class="btn primary" id="matchAll">Match everyone</button> <span id="mStat" class="small muted"></span><div id="mList"></div></div>' : '');
+    + (false ? '<div class="card" style="margin-top:14px" id="people"><h2>People and MAPP matches <span class="pill brand">Organisers</span></h2><p class="small muted" style="margin:0 0 10px">Links each Tech Race agent to their MAPP record so their Home shows the right figures. Matching is by name; check anything not matched.</p><button class="btn primary" id="matchAll">Match everyone</button> <span id="mStat" class="small muted"></span><div id="mList"></div></div>' : '');
   if ($('matchAll')) $('matchAll').onclick = () => people('people');
 }
-function organiserToken() { if (S.home && S.home.person.organiser) return S.tok; const a = S.accounts.find(x => x && x.role === 'Organiser' && x.token); return a ? a.token : null; }
+function organiserToken() { return S.home && S.home.person.organiser ? S.tok : null; }
 async function people(action, extra) {
   const tok = organiserToken(); if (!tok) return;
   $('matchAll').disabled = true; $('mStat').textContent = action === 'people' ? 'Matching every agent, this takes about 20 seconds...' : 'Saving...';
@@ -153,6 +162,44 @@ async function people(action, extra) {
     + '<details style="margin-top:12px"><summary>Matched (' + done.length + ')</summary><div class="tablebox"><table><thead><tr><th>Tech Race</th><th>MAPP</th><th>How</th></tr></thead><tbody>' + done.map(x => '<tr><td>' + esc(x.display_name) + '</td><td>' + esc(x.associate_name) + '</td><td>' + esc(x.match_method === 'manual' ? 'confirmed by hand' : x.match_method === 'name' ? 'same name' : 'first and last name') + '</td></tr>').join('') + '</tbody></table></div></details>';
   document.querySelectorAll('[data-link]').forEach(b => b.onclick = () => { const v = document.querySelector('[data-pick="' + b.dataset.link + '"]').value; if (!v) { $('mStat').textContent = 'Choose the MAPP record first.'; return; } people('link', { techrace_user_id: b.dataset.link, associate_id: v, status: 'confirmed' }); });
   document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => people('link', { techrace_user_id: b.dataset.skip, status: 'not_an_agent' }));
+}
+
+/* ---------- Organiser: the whole team at a glance ---------- */
+const ST = { performing: 'Performing', improving: 'Improving', steady: 'Steady', slipping: 'Slipping' };
+const ST_HELP = { performing: 'Concierge listings this month, a deal paid in the last 30 days, capped, or KW Homes top 5.', improving: 'Moving up: KW Homes places gained, more listings than at this point last month, or active on the Tech Race this week.', steady: 'No strong signal either way.', slipping: 'Two or more warning signs: inactive on the Tech Race, no new listing in 30 days, off or down the KW Homes board, overdue challenges.' };
+async function team() {
+  $('app').innerHTML = '<h1>KW Edge team</h1><div class="muted small">Reading the Tech Race, KW Homes and MAPP for every agent. This takes about 20 seconds...</div>';
+  const j = await call({ action: 'team' });
+  if (!j.ok) { $('app').innerHTML = '<div class="center"><h1>Team view not available</h1><p class="muted">' + esc(j.message || 'Please try again.') + '</p></div>'; return; }
+  S.team = j; S.filter = S.filter || ''; S.q = S.q || ''; drawTeam();
+}
+function moveTxt(k) { if (k.last == null) return k.now ? 'P' + k.now + ' this week' : 'not on board'; let t = 'P' + k.last; if (k.prev != null && k.prev !== k.last) t += k.prev > k.last ? ' <span style="color:var(--good)">up ' + (k.prev - k.last) + '</span>' : ' <span style="color:var(--brand)">down ' + (k.last - k.prev) + '</span>'; return t; }
+function drawTeam() {
+  const j = S.team, c = j.counts, q = S.q.toLowerCase();
+  const rows = j.rows.filter(r => (!S.filter || r.status === S.filter) && (!q || r.name.toLowerCase().includes(q)));
+  const chip = k => '<button class="chip' + (S.filter === k ? ' on' : '') + '" data-f="' + k + '" title="' + esc(ST_HELP[k]) + '"><span class="st ' + k + '">' + ST[k] + '</span><b>' + c[k] + '</b></button>';
+  const wl = j.weeks.last, wp = j.weeks.prev;
+  const body = rows.map(r => {
+    const m = r.mapp, t = r.techrace, why = r.good.map(x => '<li class="g">' + esc(x) + '</li>').join('') + r.up.map(x => '<li class="u">' + esc(x) + '</li>').join('') + r.bad.map(x => '<li class="b">' + esc(x) + '</li>').join('');
+    return '<div class="trow"><div><b>' + esc(r.name) + '</b><div style="margin-top:4px"><span class="st ' + r.status + '">' + ST[r.status] + '</span></div></div><div><ul class="why">' + (why || '<li class="muted">No signals yet</li>') + '</ul></div>'
+      + '<div><span class="lbl">Tech Race</span>' + (t.status === 'active' ? N(t.xp) + ' XP · ' + (t.pct == null ? '' : t.pct + '% onboarded') + '<div class="small muted">' + (t.idle_days == null ? 'never active' : t.idle_days === 0 ? 'active today' : 'last active ' + t.idle_days + ' days ago') + '</div>' : '<span class="muted">' + esc(t.status === 'roster' ? 'not joined' : t.status) + '</span>') + '</div>'
+      + '<div><span class="lbl">KW Homes</span>' + moveTxt(r.kwhomes) + '</div>'
+      + '<div><span class="lbl">MAPP</span>' + (m ? m.new_month + ' new this month<div class="small muted">' + N(m.active) + ' active' + (m.stale ? ', ' + m.stale + ' over 90 days' : '') + (m.cap_gain_30 > 0 ? '<br>cap +' + R(m.cap_gain_30) + ' in 30 days' : '') + '</div>' : '<span class="muted">not matched</span>') + '</div></div>';
+  }).join('');
+  $('app').innerHTML = '<h1>KW Edge team</h1><div class="muted small">Everyone at a glance: who is performing, improving or slipping, and why. Tech Race, KW Homes' + (wl ? ' (last full week ' + D(wl.from) + ' to ' + D(wl.to) + (wp ? ', compared with the week before' : '') + ')' : '') + ' and MAPP, read ' + new Date(j.generated_at).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' }) + '.</div>'
+    + '<div class="chips">' + ['performing', 'improving', 'steady', 'slipping'].map(chip).join('') + '<button class="chip' + (!S.filter ? ' on' : '') + '" data-f=""><span class="st steady">Everyone</span><b>' + j.rows.length + '</b></button></div>'
+    + '<div class="card"><div class="tools"><input id="q" placeholder="Search a name" value="' + esc(S.q) + '"><button class="btn" id="csv">Download CSV</button><button class="btn" id="reload">Refresh</button></div>'
+    + '<p class="small muted" style="margin:8px 0 0">' + esc(S.filter ? ST_HELP[S.filter] : 'Click a box to filter. Hover a box to see how it is decided. Signals are computed from records, never guessed; missing data shows as missing.') + '</p>'
+    + '<div class="trow head" style="margin-top:12px"><div>Agent</div><div>Why</div><div>Tech Race</div><div>KW Homes</div><div>MAPP</div></div>' + (body || '<p class="empty">Nobody in this group.</p>') + '</div>'
+    + (j.not_on_race.length ? '<div class="card" style="margin-top:14px"><h2>In MAPP but not on the Tech Race (' + j.not_on_race.length + ')</h2><div class="tablebox"><table><thead><tr><th>Name</th><th class="r">Active listings</th><th class="r">New this month</th></tr></thead><tbody>' + j.not_on_race.map(a => '<tr><td>' + esc(a.name) + '</td><td class="r">' + N(a.active) + '</td><td class="r">' + N(a.new_month) + '</td></tr>').join('') + '</tbody></table></div></div>' : '')
+    + '<div class="card" style="margin-top:14px" id="people"><h2>People and MAPP matches</h2><p class="small muted" style="margin:0 0 10px">Links each Tech Race agent to their MAPP record. Run it after new agents join.</p><button class="btn primary" id="matchAll">Match everyone</button> <span id="mStat" class="small muted"></span><div id="mList"></div></div>';
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { S.filter = b.dataset.f; drawTeam(); });
+  $('q').oninput = e => { S.q = e.target.value; const pos = e.target.selectionStart; drawTeam(); const i = $('q'); i.focus(); i.setSelectionRange(pos, pos); };
+  $('reload').onclick = team; $('matchAll').onclick = () => people('people');
+  $('csv').onclick = () => { const head = ['Agent', 'Status', 'Performing signals', 'Improving signals', 'Warning signs', 'Tech Race status', 'XP', 'Onboarding %', 'Days since active', 'KW Homes last week', 'KW Homes week before', 'New listings this month', 'Active listings', 'Over 90 days', 'Cap gain 30 days'];
+    const q2 = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const lines = [head].concat(S.team.rows.map(r => [r.name, ST[r.status], r.good.join('; '), r.up.join('; '), r.bad.join('; '), r.techrace.status, r.techrace.xp, r.techrace.pct, r.techrace.idle_days, r.kwhomes.last, r.kwhomes.prev, r.mapp && r.mapp.new_month, r.mapp && r.mapp.active, r.mapp && r.mapp.stale, r.mapp && r.mapp.cap_gain_30])).map(r => r.map(q2).join(','));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })); a.download = 'kw-edge-team-' + S.team.today + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); };
 }
 load();
 </script>
