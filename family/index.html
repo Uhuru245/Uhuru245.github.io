@@ -1078,7 +1078,7 @@ function hbars(rows) { /* rows: [label, value, max, sub] */
 
 /* ---------- navigation ---------- */
 const NAV = [
-  ['overview', 'Overview'], ['transactions', 'Transactions'], ['income', 'Income'], ['expenses', 'Expenses'], ['bills', 'Bills & Debit Orders'], ['budget', 'Budget'],
+  ['overview', 'Overview'], ['paysplit', 'Pay Split'], ['transactions', 'Transactions'], ['income', 'Income'], ['expenses', 'Expenses'], ['bills', 'Bills & Debit Orders'], ['budget', 'Budget'],
   ['vehicles', 'Vehicles & Petrol'], ['family', 'Kiana & Family'], ['goals', 'Savings Goals'], ['debt', 'Debt'], ['assets', 'Assets'], ['networth', 'Net Worth'],
   ['roadmap', 'Millionaire Roadmap'], ['simulator', 'Scenario Simulator'], ['insights', 'Financial Insights'], ['reports', 'Reports'], ['settings', 'Settings']
 ];
@@ -1128,7 +1128,7 @@ VIEWS.overview = () => {
   const warn = S.c.forecast.warnings.slice(0, 3);
   const fc = warn.length ? '<div class="alert high"><h3>Forecast: an account may run short</h3>' + warn.map(w => '<div class="small">' + dShort(w.date) + ': ' + esc(w.label) + ' (' + R(w.amountCents) + ') from ' + esc(accName(w.accountId)) + ' leaves ' + R(-w.shortfallCents) + '</div>').join('') + '</div>' : '';
   const plan = card('Monthly plan', 'Planned income and outgoings ' + tag('planned'), '<div class="list"><div class="row"><span>Planned income</span><span class="r">' + R(cf.incomeCents) + '</span></div><div class="row"><span>Debit orders and bills</span><span class="r">-' + R(cf.billsCents) + '</span></div><div class="row"><span>Variable budget</span><span class="r">-' + R(cf.variableBudgetCents) + '</span></div><div class="row"><span>Other debt minimums</span><span class="r">-' + R(cf.debtMinimumsCents) + '</span></div><div class="row"><span>Savings goals</span><span class="r">-' + R(cf.goalContributionsCents) + '</span></div><div class="row"><b>Not yet allocated</b><b class="r ' + (cf.plannedSurplusCents < 0 ? 'neg' : '') + '">' + R(cf.plannedSurplusCents) + '</b></div></div>' + (cf.savingsRatePct != null ? '<p class="note" style="margin-top:8px">Planned savings rate before goals: ' + pctStr(cf.savingsRatePct) + '</p>' : ''));
-  return (s.onboarded ? '' : '<div class="alert info"><h3>Finish setting up</h3><div class="small">A few more details make the figures accurate.</div><div>' + btn('Continue setup', 'onboard', 'primary sm') + '</div></div>') + fc + hero + k + '<div class="split">' + advice + '<div class="stack">' + upcoming + plan + '</div></div>';
+  return (s.onboarded ? '' : '<div class="alert info"><h3>Finish setting up</h3><div class="small">A few more details make the figures accurate.</div><div>' + btn('Continue setup', 'onboard', 'primary sm') + '</div></div>') + fc + hero + k + '<div class="split">' + advice + '<div class="stack">' + psOverviewCard() + upcoming + plan + '</div></div>';
 };
 function onboardingCard() {
   return card('Welcome to your family money home', 'Start with what you know today. Everything can be edited later.', '<ol class="small" style="margin:0 0 12px;padding-left:18px;line-height:1.9"><li>Your household and ' + esc(childName()) + '</li><li>Both incomes, as take-home pay</li><li>Bank accounts and today\'s balances</li><li>Debts and debit orders</li></ol>' + btn('Start setup', 'onboard', 'primary'));
@@ -1338,6 +1338,120 @@ VIEWS.bills.after = () => {
 EDIT.bills = r => editor({ col: 'bills', title: r.id ? 'Edit debit order' : 'Add debit order', rec: Object.assign({ frequency: 'monthly', dayOfMonth: 1, essential: true, active: true, owner: 'shared', startDate: FC.monthStart(FC.monthKey(today())) }, r), fields: [['provider', 'Provider', 'text'], ['amountCents', 'Amount (R)', 'money'], ['category', 'Category', 'select', { list: () => CATS().map(c => [c[3], c[0]]), blank: 'Choose' }], ['subcategory', 'Subcategory', 'select', { list: [] }], ['frequency', 'Frequency', 'select', { list: FREQ }], ['dayOfMonth', 'Day of month', 'num'], ['accountId', 'From account', 'select', { list: () => accOpts(), blank: 'Choose' }], ['owner', 'Whose', 'select', { list: owners }], ['startDate', 'First payment', 'date'], ['endDate', 'Last payment (optional)', 'date'], ['annualIncreasePct', 'Yearly increase %', 'pct'], ['increaseFrom', 'Increase takes effect', 'date'], ['debtId', 'Pays a debt', 'select', { list: () => S.data.debts.map(d => [d.id, d.name]), blank: 'No' }], ['reference', 'Reference / policy number (last digits only)', 'text'], ['essential', 'Essential', 'check'], ['active', 'Active', 'check']],
   onOpen: () => { const c = $('f_category'), sc = $('f_subcategory'); sc.innerHTML = subOpts(c.value, r.subcategory); c.onchange = () => { sc.innerHTML = subOpts(c.value); }; } });
 
+/* ---------- Pay Split: one salary, three pots (Personal, Business, Kiana) ----------
+   Stored as one record in the existing 'scenarios' sheet (kind 'paysplit'), so no server change is needed. */
+const PS_CATS_ALL = () => CATS().map(c => c[3]);
+function psDefault() {
+  const kiGoal = (S.data.goals || []).find(g => g.kind === 'education' && g.active !== false) || null;
+  return { kind: 'paysplit', name: 'Pay split', incomeCents: 2100000, whose: 'me', debtIn: 'personal', pots: [
+    { key: 'personal', name: 'Personal', cents: 700000, accountId: '', cats: ['Housing', 'Groceries and food', 'Transport', 'Health', 'Insurance', 'Communication', 'Personal', 'Lifestyle', 'Giving', 'Debt costs', 'Other'] },
+    { key: 'business', name: 'Business', cents: 700000, accountId: '', cats: ['Business'] },
+    { key: 'kiana', name: childName(), cents: 700000, accountId: '', cats: ['Kiana'], saveCents: 300000, goalId: kiGoal ? kiGoal.id : '' }
+  ] };
+}
+function psPlan() { const r = (S.data.scenarios || []).find(x => x.kind === 'paysplit'); return r ? r : null; }
+function psMine(t, p) { if (p.whose === 'all') return true; const o = t.owner || 'shared', mine = !S.me || o === S.me.role; return p.whose === 'me' ? mine : (mine || o === 'shared'); }
+function psCalc(p, mk) {
+  const txns = FC.monthTxns(S.data, mk), potOf = {}, out = {};
+  p.pots.forEach(x => { (x.cats || []).forEach(c => { potOf[c] = x.key; }); out[x.key] = { spent: 0, saved: 0, byCat: {}, n: 0 }; });
+  const salaryAcc = (S.data.incomes || []).find(i => i.active !== false && i.owner === (S.me && S.me.role))?.accountId || '';
+  let income = 0; const loose = {};
+  txns.forEach(t => {
+    if (t.kind === 'income') { if (p.whose === 'all' || (t.owner || 'shared') === (S.me && S.me.role) || !t.owner) income += t.amountCents | 0; return; }
+    if (t.kind === 'expense' || (t.kind === 'debt_payment' && p.debtIn)) {
+      const k = t.kind === 'debt_payment' ? p.debtIn : potOf[t.category];
+      if (k === 'personal' && !psMine(t, p)) return; // only the Personal pot follows 'whose'; Business and Kiana costs count whoever paid
+      if (!k || !out[k]) { if (!psMine(t, p)) return; const c = t.category || 'Other'; loose[c] = (loose[c] || 0) + (t.amountCents | 0); return; }
+      out[k].spent += t.amountCents | 0; out[k].n++; const c = t.kind === 'debt_payment' ? 'Debt repayments' : (t.subcategory || catLabel(t.category)); out[k].byCat[c] = (out[k].byCat[c] || 0) + (t.amountCents | 0); return;
+    }
+    if (t.kind === 'transfer' || t.kind === 'investment') {
+      p.pots.forEach(x => { if (x.saveCents && ((x.goalId && t.goalId === x.goalId) || (x.saveAccountId && t.toAccountId === x.saveAccountId))) out[x.key].saved += t.amountCents | 0; });
+    }
+  });
+  return { out, income, loose, salaryAcc };
+}
+VIEWS.paysplit = () => {
+  const saved = psPlan(), p = saved || psDefault(), mk = S.month, c = psCalc(p, mk), tot = p.pots.reduce((a, x) => a + (x.cents | 0), 0), gap = (p.incomeCents | 0) - tot;
+  const intro = saved ? '' : '<div class="alert info"><h3>Your pay split is ready to save</h3><div class="small">' + R(p.incomeCents) + ' a month split into three pots: ' + p.pots.map(x => esc(x.name) + ' ' + R(x.cents)).join(', ') + '. ' + esc(childName()) + '\'s pot is ' + R(p.pots[2].cents - p.pots[2].saveCents) + ' for monthly costs and ' + R(p.pots[2].saveCents) + ' saved. Check it, change anything, then save.</div><div>' + btn('Review and save', 'psedit', 'primary sm') + '</div></div>';
+  const kp = '<div class="grid g3">' + kpi('Take-home pay', R(p.incomeCents), c.income ? R(c.income) + ' received in ' + mName(mk).split(' ')[0] : 'Not recorded yet for ' + mName(mk).split(' ')[0], 'planned')
+    + kpi('Given a job', R(tot), gap === 0 ? 'Every rand has a job' : gap > 0 ? R(gap) + ' still to allocate' : R(-gap) + ' more than your pay', 'planned')
+    + kpi('Left in the pots', R(p.pots.reduce((a, x) => a + psLeft(x, c.out[x.key]), 0)), 'For the rest of ' + mName(mk).split(' ')[0], 'actual') + '</div>';
+  const pots = '<div class="grid g3">' + p.pots.map(x => psPotCard(x, c.out[x.key], p)).join('') + '</div>';
+  const looseList = Object.keys(c.loose);
+  const loose = looseList.length ? '<div class="alert medium"><h3>Spending not in any pot this month</h3><div class="small">' + looseList.map(k => esc(catLabel(k)) + ' ' + R(c.loose[k])).join(' · ') + '</div><div>' + btn('Choose a pot for these', 'psedit', 'sm') + '</div></div>' : '';
+  return '<div class="toolbar"><label>Month<select data-month>' + monthOptions(mk, 18, 1) + '</select></label><span style="flex:1"></span>' + btn('Edit pay split', 'psedit', 'sm') + (saved ? btn('Record payday moves', 'pspayday', 'primary sm') : '') + '</div>'
+    + intro + kp + pots + loose + psChecklist(p) ;
+};
+VIEWS.paysplit.after = () => monthHook();
+function psLeft(x, o) { return (x.cents | 0) - (x.saveCents | 0) - o.spent; }
+function psPotCard(x, o, p) {
+  const spendBudget = (x.cents | 0) - (x.saveCents | 0), left = spendBudget - o.spent, pct = spendBudget ? o.spent / spendBudget * 100 : 0;
+  const cats = Object.keys(o.byCat).sort((a, b) => o.byCat[b] - o.byCat[a]).slice(0, 5).map(k => '<div class="row"><span>' + esc(k) + '</span><span class="r">' + R(o.byCat[k]) + '</span></div>').join('');
+  const save = x.saveCents ? '<div class="row"><span>Saved this month' + (x.goalId && byId('goals', x.goalId) ? '<small>' + esc(byId('goals', x.goalId).name) + '</small>' : '') + '</span><span class="r ' + (o.saved >= x.saveCents ? 'pos' : '') + '">' + R(o.saved) + ' of ' + R(x.saveCents) + '</span></div>' + bar(o.saved / x.saveCents * 100, 'gold')
+    + (o.saved < x.saveCents && x.goalId && byId('goals', x.goalId) ? '<div style="margin-top:8px">' + btn('Save ' + R(x.saveCents - o.saved) + ' now', 'contrib:' + x.goalId, 'sm') + '</div>' : '') : '';
+  return '<section class="card"><div class="card-h"><div><h2>' + esc(x.name) + '</h2><p>' + R(x.cents) + ' a month' + (x.accountId ? ' · ' + esc(accName(x.accountId)) : '') + '</p></div></div>'
+    + '<div class="kpi"><div class="l">Left to spend</div><div class="v num ' + (left < 0 ? 'neg' : '') + '">' + R(left) + '</div><div class="s">' + R(o.spent) + ' spent of ' + R(spendBudget) + (x.saveCents ? ' for costs' : '') + '</div></div>'
+    + bar(pct, pct > 100 ? 'over' : '') + (left < 0 ? '<p class="note neg" style="margin-top:6px">Over by ' + R(-left) + '. Move money from another pot or cut back.</p>' : '')
+    + '<div class="list" style="margin-top:10px">' + (cats || '<p class="note">Nothing spent from this pot yet.</p>') + save + '</div></section>';
+}
+function psChecklist(p) {
+  const steps = [];
+  steps.push('Your pay of ' + R(p.incomeCents) + ' comes in' + (psCalc(p, S.month).salaryAcc ? ' to ' + esc(accName(psCalc(p, S.month).salaryAcc)) : '') + '.');
+  p.pots.forEach(x => { if (x.accountId) steps.push('Move ' + R(x.cents) + ' to ' + esc(accName(x.accountId)) + ' for ' + esc(x.name) + '.'); else steps.push('Keep ' + R(x.cents) + ' for ' + esc(x.name) + ' (no separate account chosen).'); });
+  const k = p.pots.find(x => x.saveCents); if (k) steps.push('From ' + esc(k.name) + '\'s pot, save ' + R(k.saveCents) + (k.goalId && byId('goals', k.goalId) ? ' into ' + esc(byId('goals', k.goalId).name) : '') + ' straight away, so it is not spent.');
+  steps.push('Spend each pot only on its own things. Check this page once a week.');
+  return card('Payday checklist', 'Do this on the day you are paid', '<ol class="small" style="margin:0;padding-left:18px;line-height:1.9">' + steps.map(s => '<li>' + s + '</li>').join('') + '</ol><p class="note" style="margin-top:8px">Tip: separate bank accounts (or FNB/other bank "pockets") for Business and ' + esc(childName()) + ' make the split automatic. Choose them under Edit pay split.</p>');
+}
+function psEdit() {
+  const p = JSON.parse(JSON.stringify(psPlan() || psDefault())), accs = accOpts(), goals = (S.data.goals || []).filter(g => g.active !== false);
+  const accSel = (v, id) => '<select id="' + id + '"><option value="">No separate account</option>' + accs.map(a => '<option value="' + a[0] + '"' + (a[0] === v ? ' selected' : '') + '>' + esc(a[1]) + '</option>').join('') + '</select>';
+  const owned = {}; p.pots.forEach(x => (x.cats || []).forEach(c => { owned[c] = x.key; }));
+  const catRows = PS_CATS_ALL().map(c => '<div class="row"><span>' + esc(catLabel(c)) + '</span><select data-pscat="' + esc(c) + '"><option value="">Not in a pot</option>' + p.pots.map(x => '<option value="' + x.key + '"' + (owned[c] === x.key ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div>').join('');
+  const potRows = p.pots.map((x, i) => '<fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px"><legend style="font-weight:700;padding:0 6px">' + esc(x.name) + '</legend><div class="form">'
+    + '<label>Name<input id="psn' + i + '" value="' + esc(x.name) + '"></label><label>Amount a month (R)<input id="psa' + i + '" inputmode="decimal" value="' + cR(x.cents) + '"></label><label>Bank account for this pot<br>' + accSel(x.accountId, 'psc' + i) + '</label>'
+    + (x.key === 'kiana' ? '<label>Of this, save each month (R)<input id="pss' + i + '" inputmode="decimal" value="' + cR(x.saveCents | 0) + '"></label><label>Save into goal<select id="psg' + i + '"><option value="">Choose a savings goal</option>' + goals.map(g => '<option value="' + g.id + '"' + (g.id === x.goalId ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></label>' : '')
+    + '</div></fieldset>').join('');
+  const body = '<p class="note">Your take-home pay is split into three pots. The amounts should add up to your pay.</p><div class="form"><label>Take-home pay a month (R)<input id="psi" inputmode="decimal" value="' + cR(p.incomeCents) + '"></label><label>Count spending by<select id="psw"><option value="me"' + (p.whose === 'me' || !p.whose ? ' selected' : '') + '>Only my own spending (Personal pot)</option><option value="mine"' + (p.whose === 'mine' ? ' selected' : '') + '>My own and shared household spending</option><option value="all"' + (p.whose === 'all' ? ' selected' : '') + '>Everyone in the household</option></select></label><label>Debt repayments come from<select id="psd"><option value="">Not in a pot</option>' + p.pots.map(x => '<option value="' + x.key + '"' + (p.debtIn === x.key ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label></div>'
+    + '<h3 style="margin:14px 0 8px;font-size:.95rem">Pots</h3>' + potRows + '<p class="small" id="pssum"></p>'
+    + '<h3 style="margin:14px 0 8px;font-size:.95rem">Which spending comes out of which pot</h3><div class="list">' + catRows + '</div>'
+    + (goals.length ? '' : '<p class="note">Tip: add a savings goal for ' + esc(childName()) + ' (Savings Goals page) so her savings can be tracked.</p>');
+  const foot = '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="dlgSave">Save pay split</button>';
+  const sum = () => { const inc = FC.cents($('psi').value), t = p.pots.reduce((a, x, i) => a + FC.cents($('psa' + i).value), 0), g = inc - t; $('pssum').innerHTML = 'Pots add up to <b>' + R(t) + '</b> of ' + R(inc) + (g === 0 ? ': every rand has a job.' : g > 0 ? ': <b>' + R(g) + '</b> not yet given a job.' : ': <b class="neg">' + R(-g) + ' more than your pay</b>.'); };
+  openDlg('Pay split', body, foot, () => { document.querySelectorAll('#psi,[id^=psa]').forEach(i => i.oninput = sum); sum(); });
+  $('dlgSave').onclick = async () => {
+    const b = $('dlgSave'); b.disabled = true; $('dlgErr').textContent = '';
+    try {
+      p.incomeCents = FC.cents($('psi').value); p.whose = $('psw').value; p.debtIn = $('psd').value;
+      p.pots.forEach((x, i) => { x.name = $('psn' + i).value.trim() || x.name; x.cents = FC.cents($('psa' + i).value); x.accountId = $('psc' + i).value; x.cats = [];
+        if (x.key === 'kiana') { x.saveCents = FC.cents($('pss' + i).value); x.goalId = $('psg' + i).value; if (x.saveCents > x.cents) throw new Error('The saving for ' + x.name + ' cannot be more than the pot.'); } });
+      document.querySelectorAll('[data-pscat]').forEach(s => { const x = p.pots.find(y => y.key === s.value); if (x) x.cats.push(s.dataset.pscat); });
+      if (!(p.incomeCents > 0)) throw new Error('Enter your take-home pay.');
+      if (p.pots.some(x => !(x.cents >= 0))) throw new Error('Check the pot amounts.');
+      await saveRec('scenarios', p); closeDlg(); toast('Pay split saved'); render();
+    } catch (e) { $('dlgErr').textContent = e.message; b.disabled = false; }
+  };
+}
+function psPayday() {
+  const p = psPlan(); if (!p) return psEdit();
+  const from = psCalc(p, S.month).salaryAcc || (accOpts(a => a.type === 'cheque')[0] || [])[0];
+  const moves = p.pots.filter(x => x.accountId && x.accountId !== from && x.cents > 0);
+  if (!from) return toast('Add your salary under Income (with the account it is paid into) first.');
+  if (!moves.length) return toast('Choose a bank account for Business or ' + childName() + ' under Edit pay split first.');
+  const d = today();
+  openDlg('Record payday moves', '<p class="note">This records these transfers in Family OS for ' + dShort(d) + '. It does not move money at the bank: do the transfers in your banking app too.</p><div class="list">' + moves.map(x => '<div class="row"><span>' + esc(x.name) + '<small>' + esc(accName(from)) + ' to ' + esc(accName(x.accountId)) + '</small></span><span class="r">' + R(x.cents) + '</span></div>').join('') + '</div>',
+    '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="dlgSave">Record ' + moves.length + ' transfer' + (moves.length === 1 ? '' : 's') + '</button>');
+  $('dlgSave').onclick = async () => {
+    const b = $('dlgSave'); b.disabled = true;
+    try { for (const x of moves) await saveRec('transactions', { kind: 'transfer', date: d, amountCents: x.cents, accountId: from, toAccountId: x.accountId, description: 'Pay split: ' + x.name, owner: (S.me && S.me.role) || 'shared' }); closeDlg(); toast('Payday moves recorded'); render(); }
+    catch (e) { $('dlgErr').textContent = e.message; b.disabled = false; }
+  };
+}
+function psOverviewCard() {
+  const p = psPlan(); if (!p) return card('Pay split', 'Personal, Business and ' + esc(childName()), '<p class="note">Split your R21 000 into three pots of R7 000.</p>' + btn('Set up pay split', 'go:paysplit', 'primary sm'));
+  const c = psCalc(p, S.month);
+  return card('Pay split', mName(S.month), '<div class="list">' + p.pots.map(x => { const o = c.out[x.key], sb = (x.cents | 0) - (x.saveCents | 0), l = sb - o.spent; return '<div class="row"><span>' + esc(x.name) + '<small>' + R(o.spent) + ' spent of ' + R(sb) + '</small></span><span class="r ' + (l < 0 ? 'neg' : '') + '">' + R(l) + ' left</span></div>'; }).join('') + '</div>', btn('Open', 'go:paysplit', 'sm'));
+}
+
 /* ---------- Budget ---------- */
 VIEWS.budget = () => {
   const mk = S.month, rows = FC.budgetVsActual(S.data, mk), own = S.data.budgets.some(b => b.month === mk), cf = FC.monthlyCashflow(S.data, mk);
@@ -1519,7 +1633,7 @@ VIEWS.simulator = () => {
     + '<label>Lose an income<select data-sim="loseIncomeId"><option value="">No</option>' + S.data.incomes.map(i => '<option value="' + i.id + '"' + (s.loseIncomeId === i.id ? ' selected' : '') + '>' + esc(i.name) + '</option>').join('') + '</select></label>'
     + '<label>Settle a debt from savings<select data-sim="payoffDebtId"><option value="">No</option>' + S.data.debts.map(d => '<option value="' + d.id + '"' + (s.payoffDebtId === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select></label>'
     + '<label class="check" style="grid-column:1/-1"><input type="checkbox" data-sim="useVehicle"' + (s.useVehicle ? ' checked' : '') + '> Include the vehicle from the Vehicles page calculator</label><label>Vehicle replaces a current monthly cost of (R)<input data-sim="vehicleReplacesMonthly" inputmode="decimal" value="' + esc(s.vehicleReplacesMonthly || '') + '" placeholder="0"></label>';
-  const saved = S.data.scenarios.map(x => '<div class="row"><span>' + esc(x.name) + '<small>' + dShort((x.createdAt || '').slice(0, 10)) + ' · ' + R(x.result ? x.result.monthlyImpactCents : 0) + ' a month</small></span><span class="toolbar"><button class="btn sm" data-loadsim="' + x.id + '">Open</button><button class="btn sm danger" data-delsim="' + x.id + '">Remove</button></span></div>').join('');
+  const saved = S.data.scenarios.filter(x => x.kind !== 'paysplit').map(x => '<div class="row"><span>' + esc(x.name) + '<small>' + dShort((x.createdAt || '').slice(0, 10)) + ' · ' + R(x.result ? x.result.monthlyImpactCents : 0) + ' a month</small></span><span class="toolbar"><button class="btn sm" data-loadsim="' + x.id + '">Open</button><button class="btn sm danger" data-delsim="' + x.id + '">Remove</button></span></div>').join('');
   return card('What if...', 'Changes are tested on a copy of your figures. Nothing is changed until you act on it yourself.', '<div class="form">' + f + '</div><div id="simOut" style="margin-top:16px"></div>', '<div class="toolbar">' + btn('Clear', 'simclear', 'sm') + btn('Save scenario', 'simsave', 'primary sm') + '</div>')
     + card('Saved scenarios', '', saved ? '<div class="list">' + saved + '</div>' : '<p class="note">Save a scenario to compare it later.</p>');
 };
@@ -1683,7 +1797,7 @@ document.addEventListener('click', e => {
   if (k === 'csv') return csvExport(x);
   ({ addtx: () => editTx(), import: importDlg, templates: templatesDlg, onboard: () => onboard(0), copybudget: copyBudget, saveset: saveSettingsForm, invite: async () => { try { const j = await api('famInvite'); showCode('Invite code for your spouse', j.code, 'Give this code to your spouse in person. On the sign-in screen they choose "I have an invite or reset code", enter it with their own name and a PIN. It works once, within ' + j.expiresHours + ' hours.'); } catch (er) { toast(er.message); } },
     pin: pinDlg, signout: signOut, removeme: () => dangerDlg('remove'), erase: () => dangerDlg('erase'), export: exportJson, pdf: pdfReport, print: () => window.print(),
-    rmreset: () => { S.rm = null; render(); }, simclear: () => { S.sim = {}; render(); },
+    rmreset: () => { S.rm = null; render(); }, psedit: psEdit, pspayday: psPayday, simclear: () => { S.sim = {}; render(); },
     simsave: () => editor({ col: 'scenarios', title: 'Save scenario', rec: {}, del: false, fields: [['name', 'Name', 'text']], before: r => { if (!r.name) throw new Error('Name the scenario.'); r.inputs = S.sim || {}; r.result = S.simResult; return r; } }),
     saveedu: async () => { const p = {}; document.querySelectorAll('[data-edu]').forEach(i => { p[i.dataset.edu] = i.dataset.edu === 'annualSchoolCostCents' ? FC.cents(i.value) : Number(i.value) || 0; }); try { await saveSettings(p); toast('Education plan saved'); render(); } catch (er) { toast(er.message); } }
   }[k] || (() => {}))();
