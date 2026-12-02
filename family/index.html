@@ -1373,13 +1373,13 @@ function psCalc(p, mk) {
 VIEWS.paysplit = () => {
   const saved = psPlan(), p = saved || psDefault(), mk = S.month, c = psCalc(p, mk), tot = p.pots.reduce((a, x) => a + (x.cents | 0), 0), gap = (p.incomeCents | 0) - tot;
   const intro = saved ? '' : '<div class="alert info"><h3>Your pay split is ready to save</h3><div class="small">' + R(p.incomeCents) + ' a month split into three pots: ' + p.pots.map(x => esc(x.name) + ' ' + R(x.cents)).join(', ') + '. ' + esc(childName()) + '\'s pot is ' + R(p.pots[2].cents - p.pots[2].saveCents) + ' for monthly costs and ' + R(p.pots[2].saveCents) + ' saved. Check it, change anything, then save.</div><div>' + btn('Review and save', 'psedit', 'primary sm') + '</div></div>';
-  const kp = '<div class="grid g3">' + kpi('Take-home pay', R(p.incomeCents), c.income ? R(c.income) + ' received in ' + mName(mk).split(' ')[0] : 'Not recorded yet for ' + mName(mk).split(' ')[0], 'planned')
+  const kp = '<div class="grid g3">' + kpi('Invoice income', R(p.incomeCents), c.income ? R(c.income) + ' received in ' + mName(mk).split(' ')[0] : 'Not recorded yet for ' + mName(mk).split(' ')[0], 'planned')
     + kpi('Given a job', R(tot), gap === 0 ? 'Every rand has a job' : gap > 0 ? R(gap) + ' still to allocate' : R(-gap) + ' more than your pay', 'planned')
     + kpi('Left in the pots', R(p.pots.reduce((a, x) => a + psLeft(x, c.out[x.key]), 0)), 'For the rest of ' + mName(mk).split(' ')[0], 'actual') + '</div>';
   const pots = '<div class="grid g3">' + p.pots.map(x => psPotCard(x, c.out[x.key], p)).join('') + '</div>';
   const looseList = Object.keys(c.loose);
   const loose = looseList.length ? '<div class="alert medium"><h3>Spending not in any pot this month</h3><div class="small">' + looseList.map(k => esc(catLabel(k)) + ' ' + R(c.loose[k])).join(' · ') + '</div><div>' + btn('Choose a pot for these', 'psedit', 'sm') + '</div></div>' : '';
-  return '<div class="toolbar"><label>Month<select data-month>' + monthOptions(mk, 18, 1) + '</select></label><span style="flex:1"></span>' + btn('Edit pay split', 'psedit', 'sm') + (saved ? btn('Record payday moves', 'pspayday', 'primary sm') : '') + '</div>'
+  return '<div class="toolbar"><label>Month<select data-month>' + monthOptions(mk, 18, 1) + '</select></label><span style="flex:1"></span>' + btn('Edit pay split', 'psedit', 'sm') + (saved ? btn('Record the split moves', 'pspayday', 'primary sm') : '') + '</div>'
     + intro + kp + pots + loose + psChecklist(p) ;
 };
 VIEWS.paysplit.after = () => monthHook();
@@ -1396,11 +1396,11 @@ function psPotCard(x, o, p) {
 }
 function psChecklist(p) {
   const steps = [];
-  steps.push('Your pay of ' + R(p.incomeCents) + ' comes in' + (psCalc(p, S.month).salaryAcc ? ' to ' + esc(accName(psCalc(p, S.month).salaryAcc)) : '') + '.');
+  steps.push('Your invoice payment of ' + R(p.incomeCents) + ' comes in' + (psCalc(p, S.month).salaryAcc ? ' to ' + esc(accName(psCalc(p, S.month).salaryAcc)) : '') + '.');
   p.pots.forEach(x => { if (x.accountId) steps.push('Move ' + R(x.cents) + ' to ' + esc(accName(x.accountId)) + ' for ' + esc(x.name) + '.'); else steps.push('Keep ' + R(x.cents) + ' for ' + esc(x.name) + ' (no separate account chosen).'); });
   const k = p.pots.find(x => x.saveCents); if (k) steps.push('From ' + esc(k.name) + '\'s pot, save ' + R(k.saveCents) + (k.goalId && byId('goals', k.goalId) ? ' into ' + esc(byId('goals', k.goalId).name) : '') + ' straight away, so it is not spent.');
   steps.push('Spend each pot only on its own things. Check this page once a week.');
-  return card('Payday checklist', 'Do this on the day you are paid', '<ol class="small" style="margin:0;padding-left:18px;line-height:1.9">' + steps.map(s => '<li>' + s + '</li>').join('') + '</ol><p class="note" style="margin-top:8px">Tip: separate bank accounts (or FNB/other bank "pockets") for Business and ' + esc(childName()) + ' make the split automatic. Choose them under Edit pay split.</p>');
+  return card('When your invoice is paid', 'Do this the day the money comes in', '<ol class="small" style="margin:0;padding-left:18px;line-height:1.9">' + steps.map(s => '<li>' + s + '</li>').join('') + '</ol><p class="note" style="margin-top:8px">Tip: separate bank accounts (or FNB/other bank "pockets") for Business and ' + esc(childName()) + ' make the split automatic. Choose them under Edit pay split.</p>');
 }
 function psEdit() {
   const p = JSON.parse(JSON.stringify(psPlan() || psDefault())), accs = accOpts(), goals = (S.data.goals || []).filter(g => g.active !== false);
@@ -1411,7 +1411,7 @@ function psEdit() {
     + '<label>Name<input id="psn' + i + '" value="' + esc(x.name) + '"></label><label>Amount a month (R)<input id="psa' + i + '" inputmode="decimal" value="' + cR(x.cents) + '"></label><label>Bank account for this pot<br>' + accSel(x.accountId, 'psc' + i) + '</label>'
     + (x.key === 'kiana' ? '<label>Of this, save each month (R)<input id="pss' + i + '" inputmode="decimal" value="' + cR(x.saveCents | 0) + '"></label><label>Save into goal<select id="psg' + i + '"><option value="">Choose a savings goal</option>' + goals.map(g => '<option value="' + g.id + '"' + (g.id === x.goalId ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></label>' : '')
     + '</div></fieldset>').join('');
-  const body = '<p class="note">Your take-home pay is split into three pots. The amounts should add up to your pay.</p><div class="form"><label>Take-home pay a month (R)<input id="psi" inputmode="decimal" value="' + cR(p.incomeCents) + '"></label><label>Count spending by<select id="psw"><option value="me"' + (p.whose === 'me' || !p.whose ? ' selected' : '') + '>Only my own spending (Personal pot)</option><option value="mine"' + (p.whose === 'mine' ? ' selected' : '') + '>My own and shared household spending</option><option value="all"' + (p.whose === 'all' ? ' selected' : '') + '>Everyone in the household</option></select></label><label>Debt repayments come from<select id="psd"><option value="">Not in a pot</option>' + p.pots.map(x => '<option value="' + x.key + '"' + (p.debtIn === x.key ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label></div>'
+  const body = '<p class="note">Each time your invoice is paid, the money is split into three pots. The amounts should add up to your pay.</p><div class="form"><label>Invoice income a month (R)<input id="psi" inputmode="decimal" value="' + cR(p.incomeCents) + '"></label><label>Count spending by<select id="psw"><option value="me"' + (p.whose === 'me' || !p.whose ? ' selected' : '') + '>Only my own spending (Personal pot)</option><option value="mine"' + (p.whose === 'mine' ? ' selected' : '') + '>My own and shared household spending</option><option value="all"' + (p.whose === 'all' ? ' selected' : '') + '>Everyone in the household</option></select></label><label>Debt repayments come from<select id="psd"><option value="">Not in a pot</option>' + p.pots.map(x => '<option value="' + x.key + '"' + (p.debtIn === x.key ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label></div>'
     + '<h3 style="margin:14px 0 8px;font-size:.95rem">Pots</h3>' + potRows + '<p class="small" id="pssum"></p>'
     + '<h3 style="margin:14px 0 8px;font-size:.95rem">Which spending comes out of which pot</h3><div class="list">' + catRows + '</div>'
     + (goals.length ? '' : '<p class="note">Tip: add a savings goal for ' + esc(childName()) + ' (Savings Goals page) so her savings can be tracked.</p>');
@@ -1435,14 +1435,14 @@ function psPayday() {
   const p = psPlan(); if (!p) return psEdit();
   const from = psCalc(p, S.month).salaryAcc || (accOpts(a => a.type === 'cheque')[0] || [])[0];
   const moves = p.pots.filter(x => x.accountId && x.accountId !== from && x.cents > 0);
-  if (!from) return toast('Add your salary under Income (with the account it is paid into) first.');
+  if (!from) return toast('Add your invoice income under Income (with the account it is paid into) first.');
   if (!moves.length) return toast('Choose a bank account for Business or ' + childName() + ' under Edit pay split first.');
   const d = today();
-  openDlg('Record payday moves', '<p class="note">This records these transfers in Family OS for ' + dShort(d) + '. It does not move money at the bank: do the transfers in your banking app too.</p><div class="list">' + moves.map(x => '<div class="row"><span>' + esc(x.name) + '<small>' + esc(accName(from)) + ' to ' + esc(accName(x.accountId)) + '</small></span><span class="r">' + R(x.cents) + '</span></div>').join('') + '</div>',
+  openDlg('Record the split moves', '<p class="note">This records these transfers in Family OS for ' + dShort(d) + '. It does not move money at the bank: do the transfers in your banking app too.</p><div class="list">' + moves.map(x => '<div class="row"><span>' + esc(x.name) + '<small>' + esc(accName(from)) + ' to ' + esc(accName(x.accountId)) + '</small></span><span class="r">' + R(x.cents) + '</span></div>').join('') + '</div>',
     '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="dlgSave">Record ' + moves.length + ' transfer' + (moves.length === 1 ? '' : 's') + '</button>');
   $('dlgSave').onclick = async () => {
     const b = $('dlgSave'); b.disabled = true;
-    try { for (const x of moves) await saveRec('transactions', { kind: 'transfer', date: d, amountCents: x.cents, accountId: from, toAccountId: x.accountId, description: 'Pay split: ' + x.name, owner: (S.me && S.me.role) || 'shared' }); closeDlg(); toast('Payday moves recorded'); render(); }
+    try { for (const x of moves) await saveRec('transactions', { kind: 'transfer', date: d, amountCents: x.cents, accountId: from, toAccountId: x.accountId, description: 'Pay split: ' + x.name, owner: (S.me && S.me.role) || 'shared' }); closeDlg(); toast('Split moves recorded'); render(); }
     catch (e) { $('dlgErr').textContent = e.message; b.disabled = false; }
   };
 }
