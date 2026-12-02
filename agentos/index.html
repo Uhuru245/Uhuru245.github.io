@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KW Edge ONE · Agent Home</title>
+<meta name="description" content="KW Edge ONE, powered by MRET AgentOS: your production, level, Concierge eligibility and race positions in one place.">
+<meta name="theme-color" content="#b40101">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#b40101;--brand-soft:#fbeaea;--ink:#1d1d1f;--muted:#5f6168;--line:#e6e6e9;--bg:#f6f6f7;--card:#fff;--good:#1f7a45;--good-soft:#e6f4ec;--warn:#9a5b00;--warn-soft:#fdf1dc;--bad:#b40101;--gold:#b08d4a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--brand:#ff4d4d;--brand-soft:#3a1616;--ink:#f2f2f3;--muted:#a3a5ad;--line:#2e2f34;--bg:#121214;--card:#1b1b1e;--good:#4cc283;--good-soft:#16301f;--warn:#e2a74a;--warn-soft:#33270f;--bad:#ff6b6b;color-scheme:dark}}
+:root[data-theme=dark]{--brand:#ff4d4d;--brand-soft:#3a1616;--ink:#f2f2f3;--muted:#a3a5ad;--line:#2e2f34;--bg:#121214;--card:#1b1b1e;--good:#4cc283;--good-soft:#16301f;--warn:#e2a74a;--warn-soft:#33270f;--bad:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+header{background:#1d1d1f;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid #b40101}
+.hd{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:700;letter-spacing:.02em;font-size:17px}.logo b{color:#ff5a5a}.tag{color:#c9c9ce;font-size:12px}
+.sp{flex:1}.acc{display:flex;gap:8px;align-items:center;font-size:13px}.acc select,.btn{font:inherit;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 10px;cursor:pointer}
+header .acc select{background:#2b2b2e;color:#fff;border-color:#45454a}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}.btn:disabled{opacity:.5;cursor:default}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:15px;margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:12.5px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}.kpi small{font-size:13px;font-weight:500;color:var(--muted)}
+.bar{height:9px;background:var(--line);border-radius:5px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--brand);border-radius:5px}.bar.good i{background:var(--good)}.bar.gold i{background:var(--gold)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.row:first-of-type{border-top:0}.row b{font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--muted);vertical-align:middle}
+.pill.good{background:var(--good-soft);color:var(--good)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.brand{background:var(--brand-soft);color:var(--brand)}
+.level{display:flex;gap:6px;margin:10px 0 8px}.level i{flex:1;height:6px;border-radius:3px;background:var(--line)}.level i.on{background:var(--brand)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:7px 6px;border-top:1px solid var(--line)}th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tablebox{overflow-x:auto}.note{background:var(--warn-soft);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-top:14px}
+.center{max-width:520px;margin:60px auto;text-align:center}.empty{color:var(--muted);font-size:13.5px}
+.soon{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.soon span{border:1px dashed var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600;font-size:14px}select.mini{font:inherit;font-size:13px;max-width:200px;border:1px solid var(--line);border-radius:6px;padding:4px;background:var(--card);color:var(--ink)}
+footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
+@media (max-width:560px){.kpi{font-size:24px}h1{font-size:19px}.tag{display:none}}
+</style>
+</head>
+<body>
+<header><div class="hd"><div><div class="logo">KW Edge <b>ONE</b></div><div class="tag">Learn. List. Produce. Scale.</div></div><span class="sp"></span><div class="acc" id="acc"></div></div></header>
+<main id="app"><div class="center muted">Loading your Home...</div></main>
+<footer>KW Edge ONE is powered by MRET AgentOS. Production figures are read from MAPP (verified rows only); race figures from the KW Edge Tech Race. Level and eligibility are a preview while management confirms the rules.</footer>
+<script>
+const FN = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-home';
+const KEY = 'sb_publishable_TC9uOwsCDXiwnKte9YVDCw_0XYFt1IL';
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const R = n => n == null ? 'n/a' : 'R ' + Math.round(Number(n)).toLocaleString('en-ZA').replace(/,/g, ' ');
+const N = n => n == null ? 'n/a' : Number(n).toLocaleString('en-ZA').replace(/,/g, ' ');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const D = iso => iso ? Number(iso.slice(8, 10)) + ' ' + MON[Number(iso.slice(5, 7)) - 1] + ' ' + iso.slice(0, 4) : '';
+const LEVELS = [['starter', 'Starter'], ['stock_builder', 'Stock Builder'], ['producer', 'Producer'], ['super_producer', 'Super Producer'], ['capper', 'Capper'], ['elite_capper', 'Elite Capper'], ['mrea', 'Millionaire Real Estate Agent'], ['millionaire', 'Millionaire']];
+const NEXT = { starter: 'Secure your first verified listing to become a Stock Builder.', stock_builder: 'Complete your first sale or rental to become a Producer.', producer: 'Super Producer thresholds are being set by management.', capper: 'Elite Capper criteria are being set by management.' };
+const S = { tok: store.get('tr.token'), accounts: [] };
+try { S.accounts = JSON.parse(store.get('tr.accounts') || '[]') || []; } catch (e) { S.accounts = []; }
+
+async function call(body, tok) {
+  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(Object.assign({ token: tok || S.tok }, body)) });
+  let j = {}; try { j = await r.json(); } catch (e) { j = { ok: false, message: 'The server did not answer.' }; }
+  return j;
+}
+function accBar() {
+  const list = S.accounts.filter(a => a && a.token);
+  if (list.length < 2) { $('acc').innerHTML = ''; return; }
+  $('acc').innerHTML = '<label for="accSel" class="tag" style="display:inline">Viewing as</label><select id="accSel">' + list.map((a, i) => '<option value="' + i + '"' + (a.token === S.tok ? ' selected' : '') + '>' + esc(a.name) + ' (' + esc(a.role) + ')</option>').join('') + '</select>';
+  $('accSel').onchange = e => { S.tok = list[+e.target.value].token; load(); };
+}
+function signin(msg) {
+  $('app').innerHTML = '<div class="center"><h1>Welcome to KW Edge ONE</h1><p class="muted">' + esc(msg || 'Your Home uses your KW Edge Tech Race sign-in. Sign in there first, then come back.') + '</p><p><a class="btn primary" href="/tech-race/">Sign in to the Tech Race</a></p><p class="small muted">Already signed in? <a href="" onclick="location.reload();return false">Reload this page</a>.</p></div>';
+}
+async function load() {
+  accBar();
+  if (!S.tok) return signin();
+  $('app').innerHTML = '<div class="center muted">Loading your Home...</div>';
+  const j = await call({ action: 'home' });
+  if (!j.ok) return j.error === 'signin' ? signin('Your Tech Race sign-in has expired. Sign in again, then come back.') : ($('app').innerHTML = '<div class="center"><h1>Not available yet</h1><p class="muted">' + esc(j.message || 'Please try again shortly.') + '</p></div>');
+  S.home = j; render(j);
+}
+function levelCard(p) {
+  if (!p) return '<div class="card"><h2>Career level</h2><p class="empty">We could not match you to your MAPP record yet, so your level is not shown. Your MCTT can link it for you.</p></div>';
+  const k = p.level.key, idx = LEVELS.findIndex(l => l[0] === k), name = (LEVELS[idx] || [, k])[1];
+  return '<div class="card"><h2>Career level <span class="pill warn">Preview</span></h2><div class="kpi">' + esc(name) + ' <small>level ' + (idx + 1) + ' of 8</small></div><div class="level">' + LEVELS.map((l, i) => '<i class="' + (i <= idx ? 'on' : '') + '" title="' + esc(l[1]) + '"></i>').join('') + '</div>'
+    + '<p class="small muted" style="margin:0 0 6px">Based on: ' + esc(p.level.basis) + '.</p><p style="margin:0">' + esc(NEXT[k] || 'Next level criteria are being set by management.') + '</p></div>';
+}
+function eligCard(p) {
+  if (!p) return '';
+  const e = p.eligibility, pct = Math.min(100, Math.round(e.new_listings / Math.max(1, e.need_listings) * 100)), mo = MON[Number(e.month.slice(5)) - 1];
+  const left = Math.max(0, e.need_listings - e.new_listings);
+  return '<div class="card"><h2>Concierge this month ' + (e.qualifies ? '<span class="pill good">Qualified</span>' : '<span class="pill">Not yet</span>') + '</h2>'
+    + '<div class="kpi">' + e.new_listings + ' <small>of ' + e.need_listings + ' new listings in ' + mo + '</small></div><div class="bar ' + (e.qualifies ? 'good' : '') + '"><i style="width:' + pct + '%"></i></div>'
+    + '<p class="small" style="margin:6px 0 0">' + (e.qualifies ? 'You qualify for premium Concierge support this month.' : left + ' more verified listing' + (left === 1 ? '' : 's') + ' this month' + (e.transactions_known ? ', or ' + e.need_transactions + ' completed sale or rental,' : '') + ' unlocks premium Concierge support.') + '</p>'
+    + (e.transactions_known ? '' : '<p class="small muted" style="margin:6px 0 0">Completed transactions are not imported from MAPP yet, so only listings count for now.</p>')
+    + '<p class="small muted" style="margin:6px 0 0">Compliance documents, training and critical tech support stay available to every agent.</p></div>';
+}
+function capCard(p) {
+  if (!p) return '';
+  const c = p.cap;
+  if (!c) return '<div class="card"><h2>Cap progress</h2><p class="empty">No cap figures in MAPP for you yet.</p></div>';
+  const left = Math.max(0, Number(c.amount) - Number(c.achieved));
+  return '<div class="card"><h2>Cap progress</h2><div class="kpi">' + R(c.achieved) + ' <small>of ' + R(c.amount) + '</small></div><div class="bar gold"><i style="width:' + (c.pct || 0) + '%"></i></div>'
+    + '<div class="row"><span>Still to cap</span><b>' + (left ? R(left) : 'Capped') + '</b></div><div class="row"><span>Cap date</span><b>' + D(c.cap_date) + '</b></div><p class="small muted" style="margin:6px 0 0">MAPP Cappers Report, as of ' + D(c.as_of) + '.</p></div>';
+}
+function listCard(p) {
+  if (!p) return '';
+  const L = p.listings;
+  return '<div class="card"><h2>Listings</h2><div class="row"><span>Active</span><b>' + N(L.active) + '</b></div><div class="row"><span>Under offer</span><b>' + N(L.under_offer) + '</b></div><div class="row"><span>New this month</span><b>' + N(L.new_this_month) + '</b></div><div class="row"><span>Active over 90 days</span><b>' + (L.stale_90 ? '<span class="pill warn">' + N(L.stale_90) + '</span>' : '0') + '</b></div>'
+    + '<p class="small muted" style="margin:6px 0 0">From MAPP' + (L.last_sync ? ', updated ' + D(String(L.last_sync).slice(0, 10)) : '') + '. List dates before 13 Nov 2026 are approximate.</p></div>';
+}
+function raceCard(t) {
+  return '<div class="card"><h2>Tech Race</h2><div class="kpi">' + N(t.xp) + ' <small>XP · ' + esc(t.level || '') + '</small></div>' + (t.to_next && t.next_level ? '<p class="small muted" style="margin:4px 0 8px">' + N(t.to_next) + ' XP to ' + esc(t.next_level) + '</p>' : '')
+    + '<div class="row"><span>Position this week</span><b>' + (t.rank ? 'P' + t.rank : 'Not on the board yet') + '</b></div><div class="row"><span>Streak</span><b>' + N(t.streak) + ' week' + (t.streak === 1 ? '' : 's') + '</b></div><div class="row"><span>Onboarding</span><b>' + (t.onboarding_pct == null ? 'n/a' : t.onboarding_pct + '%') + '</b></div><div class="row"><span>Badges</span><b>' + N(t.badges) + '</b></div>'
+    + '<p style="margin:10px 0 0"><a class="btn" href="/tech-race/">Open the Tech Race</a></p></div>';
+}
+function khCard(k, organiser) {
+  if (!k) return '<div class="card"><h2>KW Homes Race</h2><p class="empty">No KW Homes results available right now.</p></div>';
+  const pos = x => x ? 'P' + x.rank + ' of ' + x.of : 'not placed';
+  return '<div class="card"><h2>KW Homes Race <span class="pill">' + D(k.from) + ' to ' + D(k.to) + (k.final ? '' : ', so far') + '</span></h2>'
+    + (k.overall ? '<div class="kpi">P' + k.overall.rank + ' <small>of ' + k.entrants + ' overall · ' + N(k.overall.score) + ' points</small></div>' : '<p class="empty">' + (organiser ? 'Organisers are not ranked, so agents keep their places.' : 'You are not on last week\'s board. Share your vCard and listings to get on it.') + '</p>')
+    + '<div class="row"><span>vCard race</span><b>' + pos(k.vcard) + '</b></div><div class="row"><span>Listing views race</span><b>' + pos(k.listings) + '</b></div><div class="row"><span>Agent site race</span><b>' + pos(k.site) + '</b></div>'
+    + (k.detail ? '<p class="small muted" style="margin:8px 0 0">' + N(k.detail.site) + ' agent site views, ' + N(k.detail.listings) + ' listing views, ' + N(k.detail.vcard) + ' vCard views, ' + N(k.detail.leads) + ' leads.</p>' : '') + '<p style="margin:10px 0 0"><a class="btn" href="/tech-race/#homes">See the full race</a></p></div>';
+}
+function attentionCard(p) {
+  if (!p) return '';
+  const items = p.listings.items || [], stale = items.filter(x => x.status === 'active' && x.days > 90).sort((a, b) => b.days - a.days);
+  const rows = items.slice(0, 60).map(x => '<tr><td>' + esc(x.ref) + '</td><td>' + esc(x.suburb || '') + '</td><td>' + esc(x.type || '') + '</td><td class="r">' + (x.price ? R(x.price) : '') + '</td><td>' + (x.status === 'under_offer' ? '<span class="pill good">Under offer</span>' : 'Active') + '</td><td class="r">' + (x.days == null ? '' : x.days > 90 ? '<span class="pill warn">' + x.days + '</span>' : x.days) + '</td></tr>').join('');
+  return '<div class="card" style="grid-column:1/-1"><h2>Listings needing attention</h2>' + (stale.length ? '<p style="margin:0 0 10px">' + stale.length + ' active listing' + (stale.length === 1 ? ' has' : 's have') + ' been on the market for more than 90 days. A price and marketing review with the seller is the usual next step.</p>' : '<p class="empty" style="margin:0 0 10px">No active listing is older than 90 days.</p>')
+    + (items.length ? '<details' + (items.length <= 8 ? ' open' : '') + '><summary>All active and under-offer listings (' + items.length + (items.length === 60 ? '+' : '') + ')</summary><div class="tablebox"><table><thead><tr><th>Ref</th><th>Suburb</th><th>Type</th><th class="r">Price</th><th>Status</th><th class="r">Days</th></tr></thead><tbody>' + rows + '</tbody></table></div></details>' : '') + '</div>';
+}
+function render(j) {
+  const p = j.production, first = String(j.person.name || '').split(' ')[0];
+  const linkNote = j.link && j.link.status !== 'auto' && j.link.status !== 'confirmed' ? '<div class="note">We could not match you to your MAPP record automatically' + (j.link.status === 'ambiguous' ? ' (more than one possible match)' : '') + ', so production figures are hidden. Your MCTT can link it in a minute.</div>' : '';
+  $('app').innerHTML = '<h1>Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening') + ', ' + esc(first) + '</h1><div class="muted small">Your KW Edge business today' + (j.link && j.link.associate ? ' · MAPP record: ' + esc(j.link.associate) : '') + '</div>' + linkNote
+    + '<div class="grid">' + levelCard(p) + eligCard(p) + capCard(p) + listCard(p) + raceCard(j.techrace) + khCard(j.kwhomes, j.person.organiser) + attentionCard(p) + '</div>'
+    + '<div class="card" style="margin-top:14px"><h2>Coming to KW Edge ONE</h2><div class="small muted">These are being built and are not switched on yet.</div><div class="soon"><span>Ask AI (Edge Concierge)</span><span>Document library</span><span>Task requests</span><span>Office stock and buyer matching</span><span>Production and Listings races</span><span>WhatsApp assistant</span></div></div>'
+    + (j.person.organiser || organiserToken() ? '<div class="card" style="margin-top:14px" id="people"><h2>People and MAPP matches <span class="pill brand">Organisers</span></h2><p class="small muted" style="margin:0 0 10px">Links each Tech Race agent to their MAPP record so their Home shows the right figures. Matching is by name; check anything not matched.</p><button class="btn primary" id="matchAll">Match everyone</button> <span id="mStat" class="small muted"></span><div id="mList"></div></div>' : '');
+  if ($('matchAll')) $('matchAll').onclick = () => people('people');
+}
+function organiserToken() { if (S.home && S.home.person.organiser) return S.tok; const a = S.accounts.find(x => x && x.role === 'Organiser' && x.token); return a ? a.token : null; }
+async function people(action, extra) {
+  const tok = organiserToken(); if (!tok) return;
+  $('matchAll').disabled = true; $('mStat').textContent = action === 'people' ? 'Matching every agent, this takes about 20 seconds...' : 'Saving...';
+  const j = await call(Object.assign({ action }, extra || {}), tok);
+  $('matchAll').disabled = false;
+  if (!j.ok) { $('mStat').textContent = j.message || 'That did not work.'; return; }
+  S.people = j; const ppl = j.people.filter(x => x.match_status !== 'not_an_agent'), linked = ppl.filter(x => x.associate_id).length;
+  $('mStat').textContent = linked + ' of ' + ppl.length + ' agents linked to MAPP; ' + j.associates_unlinked.length + ' MAPP associates not linked to anyone.';
+  const opts = '<option value="">Choose MAPP record</option>' + j.associates_unlinked.map(a => '<option value="' + a.id + '">' + esc(a.name) + '</option>').join('');
+  const todo = j.people.filter(x => !x.associate_id && x.match_status !== 'not_an_agent'), done = j.people.filter(x => x.associate_id);
+  $('mList').innerHTML = (todo.length ? '<h2 style="margin-top:16px">Needs a match (' + todo.length + ')</h2><div class="tablebox"><table><tbody>' + todo.map(x => '<tr><td>' + esc(x.display_name) + ' <span class="pill' + (x.match_status === 'ambiguous' ? ' warn' : '') + '">' + esc(x.match_status) + '</span></td><td><select class="mini" data-pick="' + esc(x.techrace_user_id) + '">' + opts + '</select></td><td class="r"><button class="btn" data-link="' + esc(x.techrace_user_id) + '">Link</button> <button class="btn" data-skip="' + esc(x.techrace_user_id) + '">Not an agent</button></td></tr>').join('') + '</tbody></table></div>' : '<p class="small" style="margin-top:12px">Every agent is matched.</p>')
+    + '<details style="margin-top:12px"><summary>Matched (' + done.length + ')</summary><div class="tablebox"><table><thead><tr><th>Tech Race</th><th>MAPP</th><th>How</th></tr></thead><tbody>' + done.map(x => '<tr><td>' + esc(x.display_name) + '</td><td>' + esc(x.associate_name) + '</td><td>' + esc(x.match_method === 'manual' ? 'confirmed by hand' : x.match_method === 'name' ? 'same name' : 'first and last name') + '</td></tr>').join('') + '</tbody></table></div></details>';
+  document.querySelectorAll('[data-link]').forEach(b => b.onclick = () => { const v = document.querySelector('[data-pick="' + b.dataset.link + '"]').value; if (!v) { $('mStat').textContent = 'Choose the MAPP record first.'; return; } people('link', { techrace_user_id: b.dataset.link, associate_id: v, status: 'confirmed' }); });
+  document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => people('link', { techrace_user_id: b.dataset.skip, status: 'not_an_agent' }));
+}
+load();
+</script>
+</body>
+</html>
