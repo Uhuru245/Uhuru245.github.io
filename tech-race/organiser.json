@@ -1,6 +1,6 @@
 {
  "name": "Uhuru Matlhaji",
- "updated": "2026-12-02T05:03:12Z",
+ "updated": "2026-12-02T11:15:19Z",
  "note": "Organiser figures from MAPP KWHomes Analytics exports, shown only to the MCTT.",
  "periods": [
   {
@@ -211,6 +211,34 @@
     "leads": 4,
     "whatsapp": 7,
     "finance": 1
+   }
+  },
+  {
+   "from": "2026-11-30",
+   "to": "2026-12-02",
+   "data": {
+    "site": 73,
+    "visitors": 77,
+    "pages": 401,
+    "listings": 68,
+    "vcard": 170,
+    "leads": 5,
+    "whatsapp": 7,
+    "finance": 4
+   }
+  },
+  {
+   "from": "2026-12-01",
+   "to": "2026-12-02",
+   "data": {
+    "site": 73,
+    "visitors": 77,
+    "pages": 401,
+    "listings": 68,
+    "vcard": 170,
+    "leads": 5,
+    "whatsapp": 7,
+    "finance": 4
    }
   }
  ]
