@@ -1062,11 +1062,11 @@ function khToday() { return new Date(Date.now() + 2 * 36e5).toISOString().slice(
 function khAddDays(ymd, n) { const t = new Date(ymd + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
 function khThisMonday() { const t = khToday(), dow = (new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7; return khAddDays(t, -dow); }
 function khMonthName(ym) { return new Date(ym + '-15T12:00:00Z').toLocaleString('en-ZA', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
-function khNextUpdate() { const dow = (new Date(khToday() + 'T12:00:00Z').getUTCDay() + 6) % 7; return dow < 2 ? 'Wednesday' : dow < 4 ? 'Friday' : 'Monday'; }
+function khNextUpdate() { const dow = (new Date(khToday() + 'T12:00:00Z').getUTCDay() + 6) % 7; return dow <= 2 ? 'Wednesday' : dow <= 4 ? 'Friday' : 'Monday'; }
 function khNewPeriod(scope) {
   if (scope === 'month') { const ym = khToday().slice(0, 7); return '<div class="next khnew" style="margin:0 0 14px"><div class="k">Lights out · new month</div><h2 style="margin:4px 0 6px">The ' + esc(khMonthName(ym)) + ' race has started</h2><p class="small muted" style="margin:0">Everyone starts on zero. The first ' + esc(khMonthName(ym).split(' ')[0]) + ' standings appear after the ' + khNextUpdate() + ' update. Last month\'s result is below.</p></div>'; }
   const mon = khThisMonday(), sun = khAddDays(mon, 6);
-  return '<div class="next khnew" style="margin:0 0 14px"><div class="k">Lights out · new week</div><h2 style="margin:4px 0 6px">Week of ' + fmtD(mon) + ' to ' + fmtD(sun) + ': the race has started</h2><p class="small muted" style="margin:0">Everyone starts on zero this week. The first standings appear after the ' + khNextUpdate() + ' update, then again on Friday, with the final result next Monday. Share your vCard and listings today to be on the first board. Last week\'s result is below.</p></div>';
+  return '<div class="next khnew" style="margin:0 0 14px"><div class="k">Lights out · new week</div><h2 style="margin:4px 0 6px">Week of ' + fmtD(mon) + ' to ' + fmtD(sun) + ': the race has started</h2><p class="small muted" style="margin:0">Everyone starts on zero this week. ' + (khNextUpdate() === 'Wednesday' ? 'The first standings appear after the Wednesday update, then again on Friday, with the final result next Monday.' : khNextUpdate() === 'Friday' ? 'The first standings appear after the Friday update, with the final result next Monday.' : 'The result appears with the final update on Monday.') + ' Share your vCard and listings today to be on the first board. Last week\'s result is below.</p></div>';
 }
 VIEWS.homes = async () => {
   const k = S.kh, d = await api('trKhRace', { week: k.week, month: k.month }); S.khd = d;
@@ -1075,7 +1075,7 @@ VIEWS.homes = async () => {
   const P = k.scope === 'month' ? d.month : d.week, list = k.scope === 'month' ? d.months : d.weeks;
   const curKey = k.scope === 'month' ? khToday().slice(0, 7) : khThisMonday();
   const rolled = k.scope !== 'growth' && !(k.scope === 'month' ? k.month : k.week) && !(list || []).includes(curKey) && !!P && P.key < curKey;
-  const opts = (rolled ? [['', (k.scope === 'month' ? curKey : fmtD(curKey)) + ' (new, starts today)']] : []).concat((list || []).map(x => [x, k.scope === 'month' ? x : fmtD(x)]));
+  const opts = (rolled ? [['', (k.scope === 'month' ? curKey : fmtD(curKey)) + ((k.scope === 'month' ? khToday().endsWith('-01') : khToday() === curKey) ? ' (new, starts today)' : ' (under way, no results yet)')]] : []).concat((list || []).map(x => [x, k.scope === 'month' ? x : fmtD(x)]));
   const pick = k.scope !== 'growth' && opts.length > 1 ? '<label class="small muted" style="display:flex;gap:8px;align-items:center">' + (k.scope === 'month' ? 'Month' : 'Week of') + '<select id="khPick" style="width:auto;min-height:36px">' + opts.map(([v, l]) => '<option value="' + v + '"' + ((rolled ? v === '' : P && P.key === v) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>' : '';
   let board = '';
   if (k.scope === 'growth') board = '<div class="khgrow">' + await khGrowth(d) + '</div>';
