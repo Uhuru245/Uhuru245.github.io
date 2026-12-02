@@ -124,7 +124,7 @@ function khCard(k, organiser) {
 }
 function attentionCard(p) {
   if (!p) return '';
-  const items = p.listings.items || [], stale = items.filter(x => x.status === 'active' && x.days > 90).sort((a, b) => b.days - a.days);
+  const items = p.listings.items || [], stale = { length: p.listings.stale_90 || 0 };
   const rows = items.slice(0, 60).map(x => '<tr><td>' + esc(x.ref) + '</td><td>' + esc(x.suburb || '') + '</td><td>' + esc(x.type || '') + '</td><td class="r">' + (x.price ? R(x.price) : '') + '</td><td>' + (x.status === 'under_offer' ? '<span class="pill good">Under offer</span>' : 'Active') + '</td><td class="r">' + (x.days == null ? '' : x.days > 90 ? '<span class="pill warn">' + x.days + '</span>' : x.days) + '</td></tr>').join('');
   return '<div class="card" style="grid-column:1/-1"><h2>Listings needing attention</h2>' + (stale.length ? '<p style="margin:0 0 10px">' + stale.length + ' active listing' + (stale.length === 1 ? ' has' : 's have') + ' been on the market for more than 90 days. A price and marketing review with the seller is the usual next step.</p>' : '<p class="empty" style="margin:0 0 10px">No active listing is older than 90 days.</p>')
     + (items.length ? '<details' + (items.length <= 8 ? ' open' : '') + '><summary>All active and under-offer listings (' + items.length + (items.length === 60 ? '+' : '') + ')</summary><div class="tablebox"><table><thead><tr><th>Ref</th><th>Suburb</th><th>Type</th><th class="r">Price</th><th>Status</th><th class="r">Days</th></tr></thead><tbody>' + rows + '</tbody></table></div></details>' : '') + '</div>';
