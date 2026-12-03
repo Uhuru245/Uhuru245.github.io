@@ -45,6 +45,10 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}select.mini{font:i
 .tabs{position:sticky;top:0;z-index:4;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;padding:0 max(16px,calc((100% - 1048px)/2));scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tabs button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--muted);padding:12px 12px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--brand)}
 .ask{display:flex;gap:8px;margin-top:12px}.ask input,.ask textarea,.form input,.form select,.form textarea{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);width:100%}
+.hb{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}.hb.healthy{background:#e6f4ea;color:#1e6b34}.hb.watch{background:#fff4dc;color:#8a5a00}.hb.at_risk{background:#fde8e8;color:#a01b1b}.hb.under_offer{background:#e8eefc;color:#2546a0}.hb.unknown{background:#eee;color:#555}
+.hrow{display:grid;grid-template-columns:64px 1.3fr 1.6fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}.hrow .sc{font-size:24px;font-weight:800;line-height:1}.hrow ul{margin:4px 0 0;padding-left:18px}.hrow .act{margin-top:6px;font-size:13px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hb.healthy{background:#16301f;color:#7fd8a4}:root:not([data-theme=light]) .hb.watch{background:#33270f;color:#e9bd6a}:root:not([data-theme=light]) .hb.at_risk{background:#3a1616;color:#ff8a8a}:root:not([data-theme=light]) .hb.under_offer{background:#16253a;color:#8ab8f0}:root:not([data-theme=light]) .hb.unknown{background:#2e2f34;color:#c4c6cc}}
+@media(max-width:640px){.hrow{grid-template-columns:56px 1fr}.hrow>div:last-child{grid-column:1/-1}}
 .ask input{flex:1}.answer{white-space:pre-wrap;line-height:1.6;margin-top:12px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.form label{font-size:12.5px;color:var(--muted);display:grid;gap:4px}.form .wide{grid-column:1/-1}
 .opp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}.opp.p1{border-left:4px solid var(--brand)}.opp.p2{border-left:4px solid var(--warn)}.opp.p3{border-left:4px solid var(--line)}
@@ -156,7 +160,7 @@ function render(j) {
   const linkNote = j.link && j.link.status !== 'auto' && j.link.status !== 'confirmed' ? '<div class="note">We could not match you to your MAPP record automatically' + (j.link.status === 'ambiguous' ? ' (more than one possible match)' : '') + ', so production figures are hidden. Your MCTT can link it in a minute.</div>' : '';
   $('app').innerHTML = '<h1>Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening') + ', ' + esc(first) + '</h1><div class="muted small">Your KW Edge business today' + (j.link && j.link.associate ? ' · MAPP record: ' + esc(j.link.associate) : '') + '</div>' + linkNote
     + '<form class="ask" id="askHome"><input id="askHomeQ" maxlength="1500" placeholder="Ask ' + esc(j.tenant.assistant || 'Edge Concierge') + ' anything about your business"><button class="btn primary">Ask</button></form>'
-    + '<div class="grid">' + priorities(j) + levelCard(p, j) + eligCard(p) + scoreCard(j.score) + capCard(p) + listCard(p) + stockCard(j.new_stock) + raceCard(j.techrace) + khCard(j.kwhomes, j.person.organiser) + attentionCard(p) + '</div>'
+    + '<div class="grid">' + priorities(j) + levelCard(p, j) + eligCard(p) + scoreCard(j.score) + capCard(p) + healthCard(j.listing_health) + listCard(p) + stockCard(j.new_stock) + raceCard(j.techrace) + khCard(j.kwhomes, j.person.organiser) + attentionCard(p) + '</div>'
     + '<div class="card" style="margin-top:14px"><h2>Coming to KW Edge ONE</h2><div class="small muted">These are being built and are not switched on yet.</div><div class="soon"><span>Document library (Google Drive)</span><span>Production and Listings races</span><span>WhatsApp assistant</span><span>Agent Academy</span><span>Transactions from MAPP</span></div></div>'
     + (false ? '<div class="card" style="margin-top:14px" id="people"><h2>People and MAPP matches <span class="pill brand">Organisers</span></h2><p class="small muted" style="margin:0 0 10px">Links each Tech Race agent to their MAPP record so their Home shows the right figures. Matching is by name; check anything not matched.</p><button class="btn primary" id="matchAll">Match everyone</button> <span id="mStat" class="small muted"></span><div id="mList"></div></div>' : '');
   if ($('matchAll')) $('matchAll').onclick = () => people('people');
@@ -218,12 +222,12 @@ function drawTeam() {
 }
 
 /* ---------- navigation ---------- */
-const AGENT_TABS = [['home', 'Home'], ['ask', 'Ask AI'], ['stock', 'Office stock'], ['buyers', 'My buyers'], ['tasks', 'Tasks'], ['plan', 'Business plan']];
-const ORG_TABS = [['team', 'Team'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
+const AGENT_TABS = [['home', 'Home'], ['health', 'Listing health'], ['ask', 'Ask AI'], ['stock', 'Office stock'], ['buyers', 'My buyers'], ['tasks', 'Tasks'], ['plan', 'Business plan']];
+const ORG_TABS = [['team', 'Team'], ['health', 'Listing health'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
 const VIEWS_OK = () => (S.home && S.home.person.organiser ? ORG_TABS : AGENT_TABS).map(t => t[0]);
 function tabs() { const t = S.home.person.organiser ? ORG_TABS : AGENT_TABS; const n = $('tabs'); n.hidden = false; n.innerHTML = t.map(([k, l]) => '<button data-tab="' + k + '">' + l + '</button>').join(''); n.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab)); }
 function go(v) { S.view = v; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === v ? 'page' : 'false')); window.scrollTo(0, 0);
-  ({ home: () => render(S.home), team, ask: askView, stock: stockView, buyers: buyersView, tasks: () => tasksView('mine'), queue: () => tasksView('queue'), plan: planView, integrations: integrationsView }[v] || (() => render(S.home)))(); }
+  ({ home: () => render(S.home), team, ask: askView, stock: stockView, health: () => healthView(), buyers: buyersView, tasks: () => tasksView('mine'), queue: () => tasksView('queue'), plan: planView, integrations: integrationsView }[v] || (() => render(S.home)))(); }
 const busy = msg => { $('app').innerHTML = '<div class="center muted">' + esc(msg || 'Loading...') + '</div>'; };
 const fail = j => '<div class="note">' + esc(j.message || 'That did not work. Please try again.') + '</div>';
 
@@ -231,7 +235,7 @@ const fail = j => '<div class="note">' + esc(j.message || 'That did not work. Pl
 function priorities(j) {
   const ops = j.opportunities || [];
   return '<div class="card" style="grid-column:1/-1"><h2>Today\'s priorities</h2>' + (ops.length ? ops.slice(0, 6).map(o => '<div class="opp p' + o.priority + '"><h3>' + esc(o.title) + '</h3><div class="ev">Evidence: ' + esc(o.evidence) + '</div><div class="act">' + esc(o.action) + '</div>'
-    + (o.go && o.go !== 'home' ? (o.go === 'techrace' ? '<a class="btn primary" href="/tech-race/">Open the Tech Race</a> ' : '<button class="btn primary" data-go="' + o.go + '">' + (o.go === 'tasks' ? 'Ask for help' : o.go === 'buyers' ? 'See the matches' : 'Open') + '</button> ') : '')
+    + (o.go && o.go !== 'home' ? (o.go === 'techrace' ? '<a class="btn primary" href="/tech-race/">Open the Tech Race</a> ' : '<button class="btn primary" data-go="' + o.go + '">' + (o.go === 'tasks' ? 'Ask for help' : o.go === 'buyers' ? 'See the matches' : o.go === 'health' ? 'Open Listing health' : 'Open') + '</button> ') : '')
     + '<button class="btn" data-done="' + esc(o.key) + '">Done</button> <button class="btn" data-dismiss="' + esc(o.key) + '" data-until="' + esc(o.review) + '">Not now</button></div>').join('') : '<p class="empty">Nothing urgent from your records today.</p>') + '</div>';
 }
 function scoreCard(sc) {
@@ -261,6 +265,41 @@ function askView() {
   $('askF').onsubmit = e => { e.preventDefault(); ask($('askQ').value); };
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('askQ').value = b.dataset.q; ask(b.dataset.q); });
   if (S.pendingQ) { $('askQ').value = S.pendingQ; ask(S.pendingQ); S.pendingQ = null; }
+}
+
+
+/* ---------- Listing health ---------- */
+const HB = { healthy: 'Healthy', watch: 'Watch', at_risk: 'At risk', under_offer: 'Under offer', unknown: 'No data' };
+const hb = b => '<span class="hb ' + b + '">' + HB[b] + '</span>';
+function healthCard(h) {
+  if (!h) return '';
+  return '<div class="card"><h2>Listing health</h2><div class="kpi">' + (h.average == null ? 'n/a' : h.average) + ' <small>average across ' + h.active + ' active</small></div>'
+    + '<div class="row"><span>' + hb('healthy') + '</span><b>' + h.healthy + '</b></div><div class="row"><span>' + hb('watch') + '</span><b>' + h.watch + '</b></div><div class="row"><span>' + hb('at_risk') + '</span><b>' + h.at_risk + '</b></div>'
+    + (h.worst && h.worst.length ? '<p class="small muted" style="margin:8px 0 0">Lowest: ' + h.worst.map(w => esc(w.ref + ' ' + w.suburb) + ' (' + w.score + ')').join(', ') + '</p>' : '')
+    + '<p style="margin:10px 0 0"><button class="btn" data-go="health">Open Listing health</button></p></div>';
+}
+async function healthView(f) {
+  const org = S.home.person.organiser;
+  S.hf = Object.assign(S.hf || { page: 0 }, f || {}); busy('Scoring ' + (org ? 'every office listing' : 'your listings') + '...');
+  const j = await call(Object.assign({ action: 'health', scope: org ? 'office' : 'mine' }, S.hf)); if (!j.ok) { $('app').innerHTML = '<h1>Listing health</h1>' + fail(j); return; }
+  const s = j.summary, chip = (k, n) => '<button class="chip' + ((S.hf.band || '') === k ? ' on' : '') + '" data-hband="' + k + '">' + (k ? hb(k) : '<span class="hb unknown">All</span>') + '<b>' + n + '</b></button>';
+  const rows = j.rows.map(r => '<div class="hrow"><div><div class="sc">' + (r.score == null ? '-' : r.score) + '</div>' + hb(r.band) + '</div>'
+    + '<div><b>' + esc(r.suburb || 'Suburb not given') + '</b> <span class="small muted">' + esc(r.ref) + '</span><div class="small">' + esc(r.type) + ' · ' + (r.price ? R(r.price) : 'no price') + ' · ' + (r.days == null ? 'no list date' : r.days + ' days' + (r.approx ? ' (approx.)' : '')) + '</div>' + (org ? '<div class="small muted">' + esc(r.agent) + '</div>' : '') + '</div>'
+    + '<div><ul class="small">' + r.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + r.actions.map(a => '<div class="act">Next: ' + esc(a) + '</div>').join('')
+    + (r.parts.length ? '<details class="small muted" style="margin-top:6px"><summary>How this was scored</summary>' + r.parts.map(p => '<div>' + esc(p.label) + ' (' + p.weight + '): ' + (p.value == null ? 'left out' : Math.round(p.value * 100)) + ' · ' + esc(p.basis) + '</div>').join('') + '</details>' : '') + '</div></div>').join('');
+  const agents = org && j.agents.length ? '<div class="card" style="margin-top:14px"><h2>By agent</h2><div class="tablebox"><table><thead><tr><th>Agent</th><th class="r">Active</th><th class="r">At risk</th><th class="r">Watch</th><th class="r">Healthy</th><th class="r">Average</th></tr></thead><tbody>'
+    + j.agents.map(a => '<tr><td><a href="" data-hagent="' + esc(a.agent) + '">' + esc(a.agent) + '</a></td><td class="r">' + a.active + '</td><td class="r">' + (a.at_risk ? '<b>' + a.at_risk + '</b>' : 0) + '</td><td class="r">' + a.watch + '</td><td class="r">' + a.healthy + '</td><td class="r">' + (a.average == null ? 'n/a' : a.average) + '</td></tr>').join('') + '</tbody></table></div></div>' : '';
+  $('app').innerHTML = '<h1>Listing health</h1><div class="muted small">' + (org ? 'Every active and under-offer listing in the office, lowest score first.' : 'Your active and under-offer listings, lowest score first.') + ' Average ' + (s.average == null ? 'n/a' : s.average) + ' across ' + s.active + ' active listings.</div>'
+    + '<div class="chips">' + chip('at_risk', s.at_risk) + chip('watch', s.watch) + chip('healthy', s.healthy) + chip('under_offer', s.under_offer) + chip('', s.active + s.under_offer) + '</div>'
+    + '<div class="card"><div class="tools">' + (S.hf.agent ? '<span class="pill">' + esc(S.hf.agent) + '</span> <button class="btn" id="hClear">Show everyone</button>' : '') + '<select id="hDeal"><option value="">Sales and rentals</option><option value="sale"' + (S.hf.deal === 'sale' ? ' selected' : '') + '>Sales only</option><option value="rental"' + (S.hf.deal === 'rental' ? ' selected' : '') + '>Rentals only</option></select> <span class="small muted">' + j.total + ' shown</span></div>'
+    + (rows || '<p class="empty">No listings in this group.</p>')
+    + '<div style="margin-top:12px">' + (j.page > 0 ? '<button class="btn" id="hPrev">Previous</button> ' : '') + ((j.page + 1) * j.size < j.total ? '<button class="btn" id="hNext">Next</button>' : '') + '</div>'
+    + '<p class="small muted" style="margin:12px 0 0">' + esc(j.method) + ' Thresholds: sales fresh up to ' + j.config.sale.fresh_days + ' days and stale from ' + j.config.sale.stale_days + '; rentals ' + j.config.rental.fresh_days + ' and ' + j.config.rental.stale_days + '. Price changes tracked since ' + D(j.tracked_from) + '.</p></div>' + agents;
+  document.querySelectorAll('[data-hband]').forEach(b => b.onclick = () => healthView({ band: b.dataset.hband, page: 0 }));
+  document.querySelectorAll('[data-hagent]').forEach(a => a.onclick = e => { e.preventDefault(); healthView({ agent: a.dataset.hagent, page: 0 }); });
+  if ($('hClear')) $('hClear').onclick = () => healthView({ agent: '', page: 0 });
+  $('hDeal').onchange = e => healthView({ deal: e.target.value, page: 0 });
+  if ($('hPrev')) $('hPrev').onclick = () => healthView({ page: j.page - 1 }); if ($('hNext')) $('hNext').onclick = () => healthView({ page: j.page + 1 });
 }
 
 /* ---------- Office stock ---------- */
