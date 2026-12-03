@@ -196,7 +196,7 @@ const ST = { performing: 'Performing', improving: 'Improving', steady: 'Steady',
 const ST_HELP = { performing: 'Concierge listings this month, a deal paid in the last 30 days, capped, or KW Homes top 5.', improving: 'Moving up: KW Homes places gained, more listings than at this point last month, or active on the Tech Race this week.', steady: 'No strong signal either way.', slipping: 'Two or more warning signs: inactive on the Tech Race, no new listing in 30 days, off or down the KW Homes board, overdue challenges.' };
 async function team() {
   $('app').innerHTML = '<h1>KW Edge team</h1><div class="muted small">Reading the Tech Race, KW Homes and MAPP for every agent. This takes about 20 seconds...</div>';
-  const j = await call({ action: 'team' });
+  const j = await call({ action: 'team' }); if (S.view !== 'team') return;
   if (!j.ok) { $('app').innerHTML = '<div class="center"><h1>Team view not available</h1><p class="muted">' + esc(j.message || 'Please try again.') + '</p></div>'; return; }
   S.team = j; S.filter = S.filter || ''; S.q = S.q || ''; drawTeam();
 }
@@ -269,7 +269,7 @@ function askView() {
   $('app').innerHTML = '<h1>Ask ' + esc(a) + '</h1><div class="muted small">Answers use your own MAPP, Tech Race and KW Homes records. For legal, compliance or tax questions it will point you to the right person.</div>'
     + '<div class="card" style="margin-top:14px"><form class="ask" id="askF"><input id="askQ" maxlength="1500" placeholder="For example: what should I focus on this week to qualify for Concierge?" required><button class="btn primary">Ask</button></form><div id="askOut"></div></div>'
     + '<div class="card" style="margin-top:14px"><h2>Try asking</h2>' + ['What should I focus on this week?', 'Which of my listings need a price review?', 'How close am I to capping?', 'Give me a script to ask past clients for referrals.'].map(q => '<button class="btn" style="margin:4px 4px 0 0" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>';
-  const ask = async q => { $('askOut').innerHTML = '<p class="muted small">Thinking...</p>'; const j = await call({ action: 'concierge', question: q }); $('askOut').innerHTML = j.ok ? '<div class="answer">' + esc(j.answer).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>') + '</div><p class="small muted">Based on: ' + esc((j.sources || []).join('; ')) + '</p>' : fail(j); };
+  const ask = async q => { $('askOut').innerHTML = '<p class="muted small">Thinking...</p>'; const j = await call({ action: 'concierge', question: q }); if (!$('askOut')) return; $('askOut').innerHTML = j.ok ? '<div class="answer">' + esc(j.answer).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>') + '</div><p class="small muted">Based on: ' + esc((j.sources || []).join('; ')) + '</p>' : fail(j); };
   $('askF').onsubmit = e => { e.preventDefault(); ask($('askQ').value); };
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('askQ').value = b.dataset.q; ask(b.dataset.q); });
   if (S.pendingQ) { $('askQ').value = S.pendingQ; ask(S.pendingQ); S.pendingQ = null; }
@@ -282,6 +282,7 @@ function askView() {
 const AP_TST = { approved: 'Approved', dismissed: 'Dismissed', expired: 'Expired' };
 async function autopilotView(j) {
   if (!j) { busy('Checking the office for work (Team view and Listing health). This can take up to a minute...'); j = await callFn(FN_AUTO, { action: 'overview' }); }
+  if (S.view !== 'autopilot') return;
   if (!j.ok) { $('app').innerHTML = '<h1>Autopilot</h1>' + fail(j); return; }
   const by = {}; j.proposals.forEach(p => (by[p.rule_key] = by[p.rule_key] || []).push(p));
   const rule = r => { const ps = by[r.key] || [], lr = r.last_result || {};
@@ -312,6 +313,7 @@ async function racesView(period) {
   S.rp = period || S.rp || 'month'; busy('Reading the races...');
   const r = await fetch(FN_RACES, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ token: S.tok, period: S.rp }) });
   let j = {}; try { j = await r.json(); } catch (e) { j = { ok: false, message: 'The server did not answer.' }; }
+  if (S.view !== 'races') return;
   if (!j.ok) { $('app').innerHTML = '<h1>Races</h1>' + fail(j); return; }
   const fmt = { overall: x => x.value + ' pts', academy: x => N(x.value) + ' XP', listings: x => x.value + (x.rental ? ' <span class="small muted">(' + x.sale + ' sale, ' + x.rental + ' rental)</span>' : ''), production: x => x.value == null ? '' : R(x.value) };
   const TITLE = { overall: 'Overall', academy: 'Academy race', listings: 'New Listings race', production: 'Production race' };
@@ -344,7 +346,7 @@ function healthCard(h) {
 async function healthView(f) {
   const org = S.home.person.organiser;
   S.hf = Object.assign(S.hf || { page: 0 }, f || {}); busy('Scoring ' + (org ? 'every office listing' : 'your listings') + '...');
-  const j = await call(Object.assign({ action: 'health', scope: org ? 'office' : 'mine' }, S.hf)); if (!j.ok) { $('app').innerHTML = '<h1>Listing health</h1>' + fail(j); return; }
+  const j = await call(Object.assign({ action: 'health', scope: org ? 'office' : 'mine' }, S.hf)); if (S.view !== 'health') return; if (!j.ok) { $('app').innerHTML = '<h1>Listing health</h1>' + fail(j); return; }
   const s = j.summary, chip = (k, n) => '<button class="chip' + ((S.hf.band || '') === k ? ' on' : '') + '" data-hband="' + k + '">' + (k ? hb(k) : '<span class="hb unknown">All</span>') + '<b>' + n + '</b></button>';
   const rows = j.rows.map(r => '<div class="hrow"><div><div class="sc">' + (r.score == null ? '-' : r.score) + '</div>' + hb(r.band) + '</div>'
     + '<div><b>' + esc(r.suburb || 'Suburb not given') + '</b> <span class="small muted">' + esc(r.ref) + '</span><div class="small">' + esc(r.type) + ' · ' + (r.price ? R(r.price) : 'no price') + ' · ' + (r.days == null ? 'no list date' : r.days + ' days' + (r.approx ? ' (approx.)' : '')) + '</div>' + (org ? '<div class="small muted">' + esc(r.agent) + '</div>' : '') + '</div>'
@@ -368,7 +370,7 @@ async function healthView(f) {
 /* ---------- Office stock ---------- */
 async function stockView(f) {
   S.sf = Object.assign(S.sf || { page: 0 }, f || {}); busy('Loading office stock...');
-  const j = await call(Object.assign({ action: 'stock' }, S.sf)); if (!j.ok) { $('app').innerHTML = fail(j); return; }
+  const j = await call(Object.assign({ action: 'stock' }, S.sf)); if (S.view !== 'stock') return; if (!j.ok) { $('app').innerHTML = fail(j); return; }
   const opt = (list, v) => '<option value="">All</option>' + list.map(x => '<option' + (x.v === v ? ' selected' : '') + ' value="' + esc(x.v) + '">' + esc(x.v) + ' (' + x.n + ')</option>').join('');
   $('app').innerHTML = '<h1>Office stock</h1><div class="muted small">' + j.office_total + ' active and under-offer listings across the office. ' + esc(j.source) + '</div>'
     + '<div class="card" style="margin-top:14px"><form class="form" id="sF"><label>Search<input name="q" value="' + esc(S.sf.q || '') + '" placeholder="Suburb, type, agent or ref"></label><label>Suburb<select name="suburb">' + opt(j.suburbs, S.sf.suburb) + '</select></label><label>Type<select name="type">' + opt(j.types, S.sf.type) + '</select></label>'
@@ -383,6 +385,7 @@ async function stockView(f) {
 /* ---------- My buyers ---------- */
 async function buyersView(j) {
   if (!j) { busy('Loading your buyers...'); j = await call({ action: 'buyers' }); }
+  if (S.view !== 'buyers') return;
   if (!j.ok) { $('app').innerHTML = fail(j); return; }
   $('app').innerHTML = '<h1>My buyers</h1><div class="muted small">Register what your buyers want and see matching office stock. Keep names and contact details in your CRM; use a short reference here.</div>'
     + '<div class="card" style="margin-top:14px"><h2>Add a buyer</h2><form class="form" id="bF"><label class="wide">Reference<input name="label" maxlength="60" required placeholder="e.g. Buyer A, young family"></label><label>Min price (R)<input name="min_price" inputmode="numeric"></label><label>Max price (R)<input name="max_price" inputmode="numeric"></label>'
@@ -399,6 +402,7 @@ const CAT = { tech_support: 'Tech support', marketing: 'Marketing', listing_admi
 const TST = { new: 'New', in_progress: 'In progress', waiting_on_agent: 'Waiting on agent', done: 'Done', cancelled: 'Cancelled' };
 async function tasksView(scope, j) {
   if (!j) { busy('Loading tasks...'); j = await call({ action: 'tasks', scope }); }
+  if (S.view !== (scope === 'queue' ? 'queue' : 'tasks')) return;
   if (!j.ok) { $('app').innerHTML = fail(j); return; }
   const q = scope === 'queue', a = j.allowance, st = j.stats;
   const list = j.tasks.map(t => '<div class="tk"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(t.ref) + ' · ' + esc(t.title) + '</b>' + (t.origin === 'autopilot' ? ' <span class="pill brand">Autopilot</span>' : '') + '<span class="pill' + (t.status === 'done' ? ' good' : t.status === 'new' ? ' brand' : '') + '">' + TST[t.status] + '</span></div>'
@@ -430,7 +434,7 @@ function planCalc(i, k) {
   return { G, gciDeal, deals, listings, appts, leads, n: net(G) };
 }
 async function planView() {
-  busy('Loading your plan...'); const j = await call({ action: 'plan' }); const i = Object.assign({}, PLAN_DEF, (j.plan && j.plan.inputs) || {});
+  busy('Loading your plan...'); const j = await call({ action: 'plan' }); if (S.view !== 'plan') return; const i = Object.assign({}, PLAN_DEF, (j.plan && j.plan.inputs) || {});
   const F = [['income_goal', 'Income you want after tax, per year (R)'], ['avg_price', 'Average property price (R)'], ['commission_pct', 'Commission rate incl. VAT (%)'], ['keep_pct', 'Share of the commission you keep on a typical deal (%)'], ['pc_fee_pct', 'PC fee (%, 0 if not on PC)'], ['royalty_pct', 'Royalty (%)'], ['split_pct', 'Market Centre split (%)'], ['cap_amount', 'Annual cap (R)'], ['tax_pct', 'Tax estimate (%)'], ['expenses_month', 'Business expenses per month (R)'], ['listing_to_sale_pct', 'Listings that sell (%)'], ['appointment_to_listing_pct', 'Appointments that become listings (%)'], ['lead_to_appointment_pct', 'Leads that become appointments (%)'], ['working_days', 'Working days per month']];
   const draw = () => {
     const sc = [['Conservative', 0.8], ['Expected', 1], ['Optimistic', 1.2]].map(([l, k]) => [l, planCalc(i, k)]), e = sc[1][1], p = S.home.production;
@@ -448,7 +452,7 @@ async function planView() {
 
 /* ---------- Integrations (organiser) ---------- */
 async function integrationsView() {
-  busy('Checking integrations...'); const j = await call({ action: 'integrations' }); if (!j.ok) { $('app').innerHTML = fail(j); return; }
+  busy('Checking integrations...'); const j = await call({ action: 'integrations' }); if (S.view !== 'integrations') return; if (!j.ok) { $('app').innerHTML = fail(j); return; }
   const lab = { connected: ['good', 'Connected'], connected_with_errors: ['warn', 'Connected with errors'], configuration_required: ['', 'Configuration required'], awaiting_credentials: ['warn', 'Awaiting credentials'], awaiting_authorisation: ['warn', 'Awaiting authorisation'], disconnected: ['brand', 'Disconnected'] };
   const f = j.freshness;
   $('app').innerHTML = '<h1>Integrations</h1><div class="muted small">What AgentOS is connected to right now. Nothing pending is shown as working.</div>'
