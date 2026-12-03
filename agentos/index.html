@@ -279,7 +279,7 @@ async function racesView(period) {
   if (!j.ok) { $('app').innerHTML = '<h1>Races</h1>' + fail(j); return; }
   const fmt = { overall: x => x.value + ' pts', academy: x => N(x.value) + ' XP', listings: x => x.value + (x.rental ? ' <span class="small muted">(' + x.sale + ' sale, ' + x.rental + ' rental)</span>' : ''), production: x => x.value == null ? '' : R(x.value) };
   const TITLE = { overall: 'Overall', academy: 'Academy race', listings: 'New Listings race', production: 'Production race' };
-  const HELP = { overall: j.overall.method, academy: j.academy.source, listings: j.listings.source, production: j.production.available ? j.production.source + (j.organiser ? '' : ' Other agents\' rand figures are private; you see positions and your own figure.') : j.production.note };
+  const HELP = { overall: j.overall.method, academy: j.academy.source, listings: j.listings.source, production: j.production.available ? j.production.source + (j.organiser ? '' : ' Other agents\' rand figures are private; you see positions and your own figure.') : '' };
   const board = k => { const b = j[k], rows = b.rows || [], meRow = rows.find(x => x.me), top = rows.slice(0, 10), extra = meRow && meRow.rank > 10 ? [meRow] : [];
     const line = x => '<div class="rb' + (x.me ? ' me' : '') + '"><span class="pos">P' + x.rank + '</span><span>' + esc(x.name) + (x.me ? ' <b>(you)</b>' : '') + '</span><b>' + fmt[k](x) + '</b></div>';
     const avail = k === 'overall' ? rows.length > 0 : b.available !== false;
