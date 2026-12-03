@@ -50,6 +50,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}select.mini{font:i
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hb.healthy{background:#16301f;color:#7fd8a4}:root:not([data-theme=light]) .hb.watch{background:#33270f;color:#e9bd6a}:root:not([data-theme=light]) .hb.at_risk{background:#3a1616;color:#ff8a8a}:root:not([data-theme=light]) .hb.under_offer{background:#16253a;color:#8ab8f0}:root:not([data-theme=light]) .hb.unknown{background:#2e2f34;color:#c4c6cc}}
 @media(max-width:640px){.hrow{grid-template-columns:56px 1fr}.hrow>div:last-child{grid-column:1/-1}}
 .races{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}.rb{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:center}.rb .pos{font-weight:800;color:var(--muted)}.rb.me{background:var(--brand-soft);margin:0 -10px;padding:7px 10px;border-radius:8px;border-top-color:transparent}.rb.me .pos{color:var(--brand)}.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{font:inherit;font-size:14px;border:0;background:var(--card);color:var(--muted);padding:8px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+.ap-p{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.ap-p input{margin-top:4px;width:18px;height:18px}.ap-rule{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
 .ask input{flex:1}.answer{white-space:pre-wrap;line-height:1.6;margin-top:12px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.form label{font-size:12.5px;color:var(--muted);display:grid;gap:4px}.form .wide{grid-column:1/-1}
 .opp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}.opp.p1{border-left:4px solid var(--brand)}.opp.p2{border-left:4px solid var(--warn)}.opp.p3{border-left:4px solid var(--line)}
@@ -68,6 +69,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);fon
 <footer>KW Edge ONE is powered by MRET AgentOS. Production figures are read from MAPP (verified rows only); race figures from the KW Edge Tech Race. Level and eligibility are a preview while management confirms the rules.</footer>
 <script>
 const FN = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-home';
+const FN_AUTO = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-autopilot';
 const FN_RACES = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-races';
 const KEY = 'sb_publishable_TC9uOwsCDXiwnKte9YVDCw_0XYFt1IL';
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } } };
@@ -87,6 +89,10 @@ async function call(body, tok) {
   const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(Object.assign({ token: tok || S.tok }, body)) });
   let j = {}; try { j = await r.json(); } catch (e) { j = { ok: false, message: 'The server did not answer.' }; }
   return j;
+}
+async function callFn(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(Object.assign({ token: S.tok }, body)) });
+  try { return await r.json(); } catch (e) { return { ok: false, message: 'The server did not answer.' }; }
 }
 function accBar() {
   const list = S.accounts.filter(a => a && a.token);
@@ -225,11 +231,11 @@ function drawTeam() {
 
 /* ---------- navigation ---------- */
 const AGENT_TABS = [['home', 'Home'], ['races', 'Races'], ['health', 'Listing health'], ['ask', 'Ask AI'], ['stock', 'Office stock'], ['buyers', 'My buyers'], ['tasks', 'Tasks'], ['plan', 'Business plan']];
-const ORG_TABS = [['team', 'Team'], ['races', 'Races'], ['health', 'Listing health'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
+const ORG_TABS = [['team', 'Team'], ['autopilot', 'Autopilot'], ['races', 'Races'], ['health', 'Listing health'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
 const VIEWS_OK = () => (S.home && S.home.person.organiser ? ORG_TABS : AGENT_TABS).map(t => t[0]);
 function tabs() { const t = S.home.person.organiser ? ORG_TABS : AGENT_TABS; const n = $('tabs'); n.hidden = false; n.innerHTML = t.map(([k, l]) => '<button data-tab="' + k + '">' + l + '</button>').join(''); n.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab)); }
 function go(v) { S.view = v; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === v ? 'page' : 'false')); window.scrollTo(0, 0);
-  ({ home: () => render(S.home), team, ask: askView, stock: stockView, health: () => healthView(), races: () => racesView(), buyers: buyersView, tasks: () => tasksView('mine'), queue: () => tasksView('queue'), plan: planView, integrations: integrationsView }[v] || (() => render(S.home)))(); }
+  ({ home: () => render(S.home), team, ask: askView, stock: stockView, health: () => healthView(), races: () => racesView(), autopilot: () => autopilotView(), buyers: buyersView, tasks: () => tasksView('mine'), queue: () => tasksView('queue'), plan: planView, integrations: integrationsView }[v] || (() => render(S.home)))(); }
 const busy = msg => { $('app').innerHTML = '<div class="center muted">' + esc(msg || 'Loading...') + '</div>'; };
 const fail = j => '<div class="note">' + esc(j.message || 'That did not work. Please try again.') + '</div>';
 
@@ -270,6 +276,36 @@ function askView() {
 }
 
 
+
+
+/* ---------- Autopilot (organisers) ---------- */
+const AP_TST = { approved: 'Approved', dismissed: 'Dismissed', expired: 'Expired' };
+async function autopilotView(j) {
+  if (!j) { busy('Checking the office for work (Team view and Listing health). This can take up to a minute...'); j = await callFn(FN_AUTO, { action: 'overview' }); }
+  if (!j.ok) { $('app').innerHTML = '<h1>Autopilot</h1>' + fail(j); return; }
+  const by = {}; j.proposals.forEach(p => (by[p.rule_key] = by[p.rule_key] || []).push(p));
+  const rule = r => { const ps = by[r.key] || [], lr = r.last_result || {};
+    return '<div class="card" style="margin-top:14px"><h2>' + esc(r.name) + ' <span class="pill' + (ps.length ? ' brand' : '') + '">' + ps.length + ' waiting</span>' + (r.mode === 'auto' ? ' <span class="pill warn">Automatic</span>' : '') + (!r.enabled ? ' <span class="pill">Off</span>' : '') + '</h2>'
+      + '<div class="small muted">' + esc(r.description) + '</div>'
+      + '<div class="ap-rule small"><label><input type="checkbox" data-en="' + r.key + '"' + (r.enabled ? ' checked' : '') + '> On</label><label>Mode <select data-mode="' + r.key + '"><option value="suggest"' + (r.mode === 'suggest' ? ' selected' : '') + '>Suggest, I approve</option><option value="auto"' + (r.mode === 'auto' ? ' selected' : '') + '>Automatic</option></select></label>'
+      + '<span class="muted">' + (r.last_run ? 'Last checked ' + D(r.last_run.slice(0, 10)) + (lr.error ? ': ' + esc(lr.error) : lr.note ? ': ' + esc(lr.note) : '') : 'Not checked yet') + '</span></div>'
+      + ps.map(p => '<div class="ap-p"><input type="checkbox" data-pid="' + p.id + '" aria-label="Select"><div><b>' + esc(p.title) + '</b>' + (p.priority === 'high' ? ' <span class="pill warn">High</span>' : '') + '<div class="small">For ' + esc(p.target_name || 'you') + '</div><div class="small muted">Evidence: ' + esc(p.evidence) + '</div>'
+        + (p.details ? '<details class="small"><summary>What the task will say</summary><div style="white-space:pre-wrap;margin-top:4px">' + esc(p.details) + '</div></details>' : '') + '</div></div>').join('')
+      + (ps.length ? '<div style="margin-top:10px"><button class="btn primary" data-apall="' + r.key + '">Approve all ' + ps.length + '</button></div>' : '') + '</div>'; };
+  const recent = j.recent.length ? '<div class="card" style="margin-top:14px"><h2>Recent decisions</h2><div class="tablebox"><table><thead><tr><th>Proposal</th><th>Decision</th><th>Task</th></tr></thead><tbody>' + j.recent.map(p => '<tr><td>' + esc(p.title) + '<div class="small muted">' + esc(p.target_name) + '</div></td><td>' + AP_TST[p.status] + '<div class="small muted">' + esc(p.decided_by || '') + (p.decided_at ? ', ' + D(p.decided_at.slice(0, 10)) : '') + '</div></td><td>' + (p.task ? esc(p.task.ref) + ' <span class="small muted">' + esc(TST[p.task.status] || p.task.status) + '</span>' : '') + '</td></tr>').join('') + '</tbody></table></div></div>' : '';
+  $('app').innerHTML = '<h1>Autopilot</h1><div class="muted small">Autopilot looks through the office\'s records and suggests tasks. Nothing is sent or created until you approve it, unless you switch a rule to Automatic. Approved tasks appear in the agent\'s Tasks (or your Task queue), due in 7 days.</div>'
+    + (j.scan ? '<div class="note">Checked just now: ' + j.scan.new_proposals + ' new suggestion' + (j.scan.new_proposals === 1 ? '' : 's') + (j.scan.auto_approved ? ', ' + j.scan.auto_approved + ' approved automatically' : '') + '.</div>' : '')
+    + (j.decided != null ? '<div class="note">' + j.decided + ' done' + (j.failed ? ', ' + j.failed + ' could not be created' : '') + '.</div>' : '')
+    + '<div class="card" style="margin-top:14px"><div class="tools"><button class="btn" id="apScan">Check again now</button><button class="btn primary" id="apOk">Approve selected</button><button class="btn" id="apNo">Dismiss selected</button><span class="small muted">' + j.proposals.length + ' waiting · last checked ' + (j.last_scan ? D(j.last_scan.slice(0, 10)) + ' ' + new Date(j.last_scan).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' }) : 'never') + '</span></div></div>'
+    + j.rules.map(rule).join('') + recent;
+  const sel = () => [...document.querySelectorAll('[data-pid]:checked')].map(x => x.dataset.pid);
+  const decide = async (ids, decision) => { if (!ids.length) return; busy(decision === 'approve' ? 'Creating tasks...' : 'Dismissing...'); autopilotView(await callFn(FN_AUTO, { action: 'decide', ids, decision })); };
+  $('apOk').onclick = () => decide(sel(), 'approve'); $('apNo').onclick = () => decide(sel(), 'dismiss');
+  $('apScan').onclick = async () => { busy('Checking the office for work. This can take up to a minute...'); autopilotView(await callFn(FN_AUTO, { action: 'scan' })); };
+  document.querySelectorAll('[data-apall]').forEach(b => b.onclick = () => decide((by[b.dataset.apall] || []).map(p => p.id), 'approve'));
+  document.querySelectorAll('[data-en]').forEach(c => c.onchange = async () => autopilotView(await callFn(FN_AUTO, { action: 'rule', key: c.dataset.en, enabled: c.checked })));
+  document.querySelectorAll('[data-mode]').forEach(c => c.onchange = async () => { autopilotView(await callFn(FN_AUTO, { action: 'rule', key: c.dataset.mode, mode: c.value })); });
+}
 
 /* ---------- Races ---------- */
 async function racesView(period) {
@@ -365,13 +401,13 @@ async function tasksView(scope, j) {
   if (!j) { busy('Loading tasks...'); j = await call({ action: 'tasks', scope }); }
   if (!j.ok) { $('app').innerHTML = fail(j); return; }
   const q = scope === 'queue', a = j.allowance, st = j.stats;
-  const list = j.tasks.map(t => '<div class="tk"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(t.ref) + ' · ' + esc(t.title) + '</b><span class="pill' + (t.status === 'done' ? ' good' : t.status === 'new' ? ' brand' : '') + '">' + TST[t.status] + '</span></div>'
+  const list = j.tasks.map(t => '<div class="tk"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(t.ref) + ' · ' + esc(t.title) + '</b>' + (t.origin === 'autopilot' ? ' <span class="pill brand">Autopilot</span>' : '') + '<span class="pill' + (t.status === 'done' ? ' good' : t.status === 'new' ? ' brand' : '') + '">' + TST[t.status] + '</span></div>'
     + '<div class="small muted">' + (q ? esc(t.requester_name) + ' · ' : '') + CAT[t.category] + ' · ' + esc(t.department) + ' · ' + t.priority + ' priority · ' + D(t.created_at.slice(0, 10)) + (t.assigned_to ? ' · with ' + esc(t.assigned_to) : '') + (t.due_date ? ' · due ' + D(t.due_date) : '') + '</div>'
     + (t.details ? '<div class="small" style="margin-top:6px;white-space:pre-wrap">' + esc(t.details) + '</div>' : '')
     + (t.events.length > 1 ? '<ul class="ev-list">' + t.events.slice(1).map(e => '<li>' + D(e.at.slice(0, 10)) + ' ' + esc(e.by_name) + ': ' + esc(e.kind === 'status' ? 'status ' + e.note : e.note) + '</li>').join('') + '</ul>' : '')
     + (q ? '<div class="form" style="margin-top:8px"><label>Status<select data-st="' + t.id + '">' + Object.keys(TST).map(k => '<option value="' + k + '"' + (k === t.status ? ' selected' : '') + '>' + TST[k] + '</option>').join('') + '</select></label><label>Assigned to<input data-as="' + t.id + '" value="' + esc(t.assigned_to || '') + '"></label><label>Due<input type="date" data-du="' + t.id + '" value="' + esc(t.due_date || '') + '"></label><label class="wide">Note to the agent<input data-no="' + t.id + '" maxlength="500"></label><div class="wide"><button class="btn primary" data-save="' + t.id + '">Update</button></div></div>'
-      : (t.status === 'done' && !t.rating ? '<div style="margin-top:8px" class="small">Rate this help: ' + [1, 2, 3, 4, 5].map(n => '<button class="btn" data-rate="' + t.id + '" data-n="' + n + '">' + n + '</button>').join(' ') + '</div>' : t.rating ? '<div class="small muted">You rated ' + t.rating + ' of 5</div>' : '')
-        + (!['done', 'cancelled'].includes(t.status) ? '<div style="margin-top:8px"><button class="btn" data-cancel="' + t.id + '">Cancel request</button></div>' : '')) + '</div>').join('');
+      : (t.status === 'done' && !t.rating && t.origin !== 'autopilot' ? '<div style="margin-top:8px" class="small">Rate this help: ' + [1, 2, 3, 4, 5].map(n => '<button class="btn" data-rate="' + t.id + '" data-n="' + n + '">' + n + '</button>').join(' ') + '</div>' : t.rating ? '<div class="small muted">You rated ' + t.rating + ' of 5</div>' : '')
+        + (!['done', 'cancelled'].includes(t.status) ? (t.origin === 'autopilot' ? '<div class="form" style="margin-top:8px"><label class="wide">What did you do? (optional)<input data-dn="' + t.id + '" maxlength="500"></label><div class="wide"><button class="btn primary" data-adone="' + t.id + '">Mark done</button></div></div>' : '<div style="margin-top:8px"><button class="btn" data-cancel="' + t.id + '">Cancel request</button></div>') : '')) + '</div>').join('');
   $('app').innerHTML = '<h1>' + (q ? 'Task queue' : 'Tasks') + '</h1><div class="muted small">' + (q ? 'Every request from agents. Update the status and leave a note; agents see it on their Tasks page.' : 'Ask the office for help. Tech support and training requests are always available; other requests use your monthly allowance.') + '</div>'
     + '<div class="grid">' + (q ? '' : '<div class="card"><h2>New request</h2><form class="form" id="tF"><label>Type<select name="category">' + Object.keys(CAT).map(k => '<option value="' + k + '">' + CAT[k] + '</option>').join('') + '</select></label><label>Priority<select name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></label><label class="wide">What do you need?<input name="title" maxlength="140" required></label><label class="wide">Details<textarea name="details" rows="3" maxlength="4000"></textarea></label><div class="wide"><button class="btn primary">Send request</button> <span id="tMsg" class="small"></span></div></form></div>')
     + '<div class="card"><h2>' + (q ? 'Workload' : 'Your requests') + '</h2><div class="row"><span>Open</span><b>' + st.open + '</b></div><div class="row"><span>Overdue</span><b>' + st.overdue + '</b></div><div class="row"><span>Done</span><b>' + st.done + '</b></div><div class="row"><span>Average time to done</span><b>' + (st.avg_hours_to_done == null ? 'n/a' : st.avg_hours_to_done + ' h') + '</b></div><div class="row"><span>Average rating</span><b>' + (st.avg_rating == null ? 'n/a' : st.avg_rating + ' of 5') + '</b></div>' + (q ? '' : allowanceRow(a)) + '</div></div>'
@@ -380,6 +416,7 @@ async function tasksView(scope, j) {
   document.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => { const id = b.dataset.save; tasksView(scope, await call({ action: 'tasks', scope, op: 'update', id, status: document.querySelector('[data-st="' + id + '"]').value, assigned_to: document.querySelector('[data-as="' + id + '"]').value, due_date: document.querySelector('[data-du="' + id + '"]').value, note: document.querySelector('[data-no="' + id + '"]').value })); });
   document.querySelectorAll('[data-rate]').forEach(b => b.onclick = async () => tasksView(scope, await call({ action: 'tasks', op: 'update', id: b.dataset.rate, rating: +b.dataset.n })));
   document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => tasksView(scope, await call({ action: 'tasks', op: 'update', id: b.dataset.cancel, status: 'cancelled' })));
+  document.querySelectorAll('[data-adone]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await callFn(FN_AUTO, { action: 'done', id: b.dataset.adone, note: document.querySelector('[data-dn="' + b.dataset.adone + '"]').value }); if (!r.ok) { b.disabled = false; b.insertAdjacentHTML('afterend', ' <span class="small">' + esc(r.message || 'Not saved.') + '</span>'); return; } tasksView(scope); });
 }
 
 /* ---------- Business plan (income planning) ---------- */
