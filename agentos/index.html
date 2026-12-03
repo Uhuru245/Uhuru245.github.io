@@ -51,6 +51,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}select.mini{font:i
 @media(max-width:640px){.hrow{grid-template-columns:56px 1fr}.hrow>div:last-child{grid-column:1/-1}}
 .races{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}.rb{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:center}.rb .pos{font-weight:800;color:var(--muted)}.rb.me{background:var(--brand-soft);margin:0 -10px;padding:7px 10px;border-radius:8px;border-top-color:transparent}.rb.me .pos{color:var(--brand)}.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{font:inherit;font-size:14px;border:0;background:var(--card);color:var(--muted);padding:8px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
 .ap-p{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.ap-p input{margin-top:4px;width:18px;height:18px}.ap-rule{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+.em-p{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.em-p input{width:18px;height:18px}.em-list{max-height:320px;overflow:auto;margin-top:8px}.chipbtn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer;margin:0 6px 6px 0}.prev{width:100%;height:340px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:10px}
 .ask input{flex:1}.answer{white-space:pre-wrap;line-height:1.6;margin-top:12px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.form label{font-size:12.5px;color:var(--muted);display:grid;gap:4px}.form .wide{grid-column:1/-1}
 .opp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}.opp.p1{border-left:4px solid var(--brand)}.opp.p2{border-left:4px solid var(--warn)}.opp.p3{border-left:4px solid var(--line)}
@@ -69,6 +70,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);fon
 <footer>KW Edge ONE is powered by MRET AgentOS. Production figures are read from MAPP (verified rows only); race figures from the KW Edge Tech Race. Level and eligibility are a preview while management confirms the rules.</footer>
 <script>
 const FN = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-home';
+const FN_MAIL = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-mail';
 const FN_AUTO = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-autopilot';
 const FN_RACES = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-races';
 const KEY = 'sb_publishable_TC9uOwsCDXiwnKte9YVDCw_0XYFt1IL';
@@ -105,11 +107,13 @@ function signin(msg) {
 }
 async function load() {
   accBar();
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('unsub')) return unsubscribe(qs.get('unsub'), qs.get('scope'));
   if (!S.tok) return signin();
   $('app').innerHTML = '<div class="center muted">Loading your Home...</div>';
   const j = await call({ action: 'home' });
   if (!j.ok) return j.error === 'signin' ? signin('Your Tech Race sign-in has expired. Sign in again, then come back.') : ($('app').innerHTML = '<div class="center"><h1>Not available yet</h1><p class="muted">' + esc(j.message || 'Please try again shortly.') + '</p></div>');
-  S.home = j; tabs(); go(S.view && VIEWS_OK().includes(S.view) ? S.view : (j.person.organiser ? 'team' : 'home'));
+  S.home = j; tabs(); const want = S.view || location.hash.slice(1); go(want && VIEWS_OK().includes(want) ? want : (j.person.organiser ? 'team' : 'home'));
 }
 function levelCard(p, h) {
   if (!p) return '<div class="card"><h2>Career level</h2><p class="empty">We could not match you to your MAPP record yet, so your level is not shown. Your MCTT can link it for you.</p></div>';
@@ -231,11 +235,11 @@ function drawTeam() {
 
 /* ---------- navigation ---------- */
 const AGENT_TABS = [['home', 'Home'], ['races', 'Races'], ['health', 'Listing health'], ['ask', 'Ask AI'], ['stock', 'Office stock'], ['buyers', 'My buyers'], ['tasks', 'Tasks'], ['plan', 'Business plan']];
-const ORG_TABS = [['team', 'Team'], ['autopilot', 'Autopilot'], ['races', 'Races'], ['health', 'Listing health'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
+const ORG_TABS = [['team', 'Team'], ['autopilot', 'Autopilot'], ['email', 'Email'], ['races', 'Races'], ['health', 'Listing health'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
 const VIEWS_OK = () => (S.home && S.home.person.organiser ? ORG_TABS : AGENT_TABS).map(t => t[0]);
 function tabs() { const t = S.home.person.organiser ? ORG_TABS : AGENT_TABS; const n = $('tabs'); n.hidden = false; n.innerHTML = t.map(([k, l]) => '<button data-tab="' + k + '">' + l + '</button>').join(''); n.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab)); }
 function go(v) { S.view = v; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === v ? 'page' : 'false')); window.scrollTo(0, 0);
-  ({ home: () => render(S.home), team, ask: askView, stock: stockView, health: () => healthView(), races: () => racesView(), autopilot: () => autopilotView(), buyers: buyersView, tasks: () => tasksView('mine'), queue: () => tasksView('queue'), plan: planView, integrations: integrationsView }[v] || (() => render(S.home)))(); }
+  ({ home: () => render(S.home), team, ask: askView, stock: stockView, health: () => healthView(), races: () => racesView(), autopilot: () => autopilotView(), email: () => emailView(), buyers: buyersView, tasks: () => tasksView('mine'), queue: () => tasksView('queue'), plan: planView, integrations: integrationsView }[v] || (() => render(S.home)))(); }
 const busy = msg => { $('app').innerHTML = '<div class="center muted">' + esc(msg || 'Loading...') + '</div>'; };
 const fail = j => '<div class="note">' + esc(j.message || 'That did not work. Please try again.') + '</div>';
 
@@ -277,6 +281,59 @@ function askView() {
 
 
 
+
+
+/* ---------- Email (organisers) ---------- */
+const EK = { compose: 'Message', task: 'Task', weekly_agent: 'Weekly summary', weekly_office: 'Office report', test: 'Test' };
+const ES = { queued: 'Queued', sending: 'Sending', sent: 'Sent', failed: 'Failed', cancelled: 'Cancelled', skipped: 'Not sent' };
+const GROUPS = [['all', 'Everyone with an email'], ['slipping', 'Slipping'], ['improving', 'Improving'], ['performing', 'Performing'], ['steady', 'Steady'], ['at_risk', 'At-risk listings'], ['not_qualified', 'Not yet Concierge this month']];
+async function emailView(j) {
+  if (!j) { busy('Loading email...'); j = await callFn(FN_MAIL, { action: 'overview' }); }
+  if (S.view !== 'email') return;
+  if (!j.ok) { $('app').innerHTML = '<h1>Email</h1>' + fail(j); return; }
+  S.em = j; S.emSel = S.emSel || new Set(); const st = j.settings, m = j.mailer;
+  const status = m.connected ? '<span class="pill good">Connected</span> Sending from ' + esc(st.organiser_email || 'your Gmail') + '. The Mailer last checked in ' + D(m.last_check_in.slice(0, 10)) + ' ' + new Date(m.last_check_in).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' }) + '.'
+    : '<span class="pill warn">Not sending yet</span> ' + (m.secret_set ? 'The AgentOS Mailer has not checked in for 20 minutes. Check that it is still set up in your Google account.' : 'The AgentOS Mailer still needs to be set up in your Google account. Emails you send now wait in the queue and go out once it is running.');
+  const ppl = j.people, line = p => '<label class="em-p"><input type="checkbox" data-em="' + p.id + '"' + (S.emSel.has(p.id) ? ' checked' : '') + (p.email ? '' : ' disabled') + '><span style="flex:1">' + esc(p.name) + ' <span class="small muted">' + (p.email ? esc(p.email) : 'no email in AgentOS') + '</span></span>' + (p.all_opt_out ? '<span class="pill">Unsubscribed</span>' : p.weekly_opt_out ? '<span class="pill">No weekly</span>' : '') + '</label>';
+  const recent = j.recent.map(r => '<tr><td class="small">' + D(r.created_at.slice(0, 10)) + '</td><td>' + esc(r.to_name || r.to_email) + '<div class="small muted">' + esc(r.to_email) + '</div></td><td>' + esc(r.subject || '(written when sent)') + '<div class="small muted">' + EK[r.kind] + '</div></td><td>' + ES[r.status] + (r.error ? '<div class="small muted">' + esc(r.error) + '</div>' : '') + '</td></tr>').join('');
+  $('app').innerHTML = '<h1>Email</h1><div class="muted small">Email agents from your own Gmail. Messages are queued here and sent by the AgentOS Mailer in your Google account within about 5 minutes. Replies come to you.</div>'
+    + (j.queued_now != null ? '<div class="note">' + j.queued_now + ' email' + (j.queued_now === 1 ? '' : 's') + ' queued' + (j.no_email ? '; ' + j.no_email + ' without an email address' : '') + (j.opted_out ? '; ' + j.opted_out + ' unsubscribed' : '') + '.' + (j.batch_id && j.queued_now ? ' <button class="btn" data-cancelb="' + j.batch_id + '">Cancel this send</button>' : '') + '</div>' : '')
+    + (j.cancelled != null ? '<div class="note">' + j.cancelled + ' cancelled.</div>' : '') + (j.weekly ? '<div class="note">Weekly emails queued: ' + j.weekly.agent + ' agent summaries, ' + j.weekly.office + ' office report.</div>' : '')
+    + '<div class="card" style="margin-top:14px"><h2>Sending</h2><p style="margin:0 0 8px">' + status + '</p><div class="row"><span>Waiting to send</span><b>' + j.stats.queued + '</b></div><div class="row"><span>Sent in 30 days</span><b>' + j.stats.sent_30_days + '</b></div><div class="row"><span>Failed in 30 days</span><b>' + j.stats.failed_30_days + '</b></div><p style="margin:10px 0 0"><button class="btn" id="emTest">Send me a test email</button></p></div>'
+    + '<div class="card" style="margin-top:14px"><h2>New message</h2><div class="small muted">Choose a group or tick people, write your message, preview it, then send.</div>'
+    + '<div style="margin-top:10px">' + GROUPS.map(([k, l]) => '<button class="chipbtn" data-grp="' + k + '">' + l + '</button>').join('') + '<button class="chipbtn" data-grp="none">Clear</button> <span class="small muted" id="grpMsg">' + (S.emGroups ? '' : 'Groups load in the background (about 30 seconds).') + '</span></div>'
+    + '<input id="emQ" placeholder="Search a name" style="margin-top:6px;width:100%"><div class="em-list">' + ppl.map(line).join('') + '</div><div class="small" style="margin-top:6px"><b id="emCount">' + S.emSel.size + '</b> selected</div>'
+    + '<form class="form" id="emF" style="margin-top:10px"><label class="wide">Subject<input name="subject" maxlength="200" value="' + esc(S.emDraft ? S.emDraft.subject : '') + '" required></label><label class="wide">Message<textarea name="body" rows="8" maxlength="10000" required>' + esc(S.emDraft ? S.emDraft.body : 'Hi {first_name},\n\n') + '</textarea></label>'
+    + '<div class="wide small">Fill-ins: ' + j.merge_fields.map(f => '<button type="button" class="chipbtn" data-mf="' + f + '">{' + f + '}</button>').join('') + '</div>'
+    + '<div class="wide"><button type="button" class="btn" id="emPrev">Preview</button> <button class="btn primary" id="emSend">Send</button> <span id="emMsg" class="small"></span></div></form><div id="emPv"></div></div>'
+    + '<div class="card" style="margin-top:14px"><h2>Automatic emails</h2>'
+    + [['task_emails', 'Task emails', 'When you approve an Autopilot task for an agent, or update an agent\'s request, they get an email with a link.'], ['weekly_agent', 'Weekly agent summary', 'Every Monday about 07:00: each agent\'s Concierge progress, listings, cap and open tasks. Agents can unsubscribe.'], ['weekly_office', 'Your weekly office report', 'Every Monday about 07:00, to you: new listings by agent, tasks, Autopilot suggestions and email results.'], ['paused', 'Pause all sending', 'Nothing is sent while this is on; emails wait in the queue.']]
+      .map(([k, l, d]) => '<label class="em-p" style="align-items:flex-start"><input type="checkbox" data-set="' + k + '"' + (st[k] ? ' checked' : '') + '><span><b>' + l + '</b><div class="small muted">' + d + '</div></span></label>').join('')
+    + '<p style="margin:10px 0 0"><button class="btn" id="emWeekly">Prepare this week\'s summaries now</button></p></div>'
+    + '<div class="card" style="margin-top:14px"><h2>Recent emails</h2>' + (recent ? '<div class="tablebox"><table><thead><tr><th>Date</th><th>To</th><th>Subject</th><th>Status</th></tr></thead><tbody>' + recent + '</tbody></table></div>' : '<p class="empty">No emails yet.</p>') + '</div>';
+  const F = $('emF'), draft = () => { S.emDraft = { subject: F.subject.value, body: F.body.value }; };
+  const count = () => { $('emCount').textContent = S.emSel.size; };
+  document.querySelectorAll('[data-em]').forEach(c => c.onchange = () => { c.checked ? S.emSel.add(c.dataset.em) : S.emSel.delete(c.dataset.em); count(); });
+  $('emQ').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('.em-p input[data-em]').forEach(c => { c.closest('label').style.display = c.closest('label').textContent.toLowerCase().includes(q) ? '' : 'none'; }); };
+  const pick = ids => { S.emSel = new Set(ids.filter(id => ppl.some(p => p.id === id && p.email && !p.all_opt_out))); document.querySelectorAll('[data-em]').forEach(c => { c.checked = S.emSel.has(c.dataset.em); }); count(); };
+  document.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => { const k = b.dataset.grp; if (k === 'none') return pick([]); if (k === 'all') return pick(ppl.map(p => p.id)); if (!S.emGroups) { $('grpMsg').textContent = 'Still loading groups, try again in a moment.'; return; } pick(S.emGroups[k] || []); $('grpMsg').textContent = (S.emGroups[k] || []).length + ' in this group; people without an email are left out.'; });
+  document.querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { const t = F.body, i = t.selectionStart ?? t.value.length; t.value = t.value.slice(0, i) + '{' + b.dataset.mf + '}' + t.value.slice(t.selectionEnd ?? i); t.focus(); draft(); });
+  F.oninput = draft;
+  $('emPrev').onclick = async () => { draft(); if (!S.emSel.size) { $('emMsg').textContent = 'Choose at least one person.'; return; } $('emMsg').textContent = 'Preparing preview...'; const r = await callFn(FN_MAIL, { action: 'preview', subject: F.subject.value, body: F.body.value, link_ids: [...S.emSel] }); if (!r.ok) { $('emMsg').textContent = r.message || 'No preview.'; return; } $('emMsg').textContent = ''; $('emPv').innerHTML = '<p class="small" style="margin:12px 0 0">Preview for ' + esc(r.to) + ' · ' + r.recipients + ' recipient' + (r.recipients === 1 ? '' : 's') + (r.no_email ? ', ' + r.no_email + ' without email' : '') + '</p><p style="margin:4px 0 0"><b>' + esc(r.subject) + '</b></p><iframe class="prev" sandbox title="Email preview"></iframe>'; $('emPv').querySelector('iframe').srcdoc = r.html; };
+  F.onsubmit = async e => { e.preventDefault(); draft(); if (!S.emSel.size) { $('emMsg').textContent = 'Choose at least one person.'; return; }
+    const btn = $('emSend'); if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Yes, send to ' + S.emSel.size; $('emMsg').textContent = 'Click again to confirm.'; return; }
+    btn.disabled = true; $('emMsg').textContent = 'Queueing...'; const r = await callFn(FN_MAIL, { action: 'send', subject: F.subject.value, body: F.body.value, link_ids: [...S.emSel] }); if (!r.ok) { btn.disabled = false; $('emMsg').textContent = r.message || 'Not sent.'; return; } S.emDraft = null; S.emSel = new Set(); emailView(r); };
+  $('emTest').onclick = async () => emailView(await callFn(FN_MAIL, { action: 'test' }));
+  $('emWeekly').onclick = async () => { busy('Preparing the weekly emails...'); emailView(await callFn(FN_MAIL, { action: 'weekly' })); };
+  document.querySelectorAll('[data-set]').forEach(c => c.onchange = async () => emailView(await callFn(FN_MAIL, { action: 'settings', [c.dataset.set]: c.checked })));
+  document.querySelectorAll('[data-cancelb]').forEach(b => b.onclick = async () => emailView(await callFn(FN_MAIL, { action: 'cancel', batch_id: b.dataset.cancelb })));
+  if (!S.emGroups && !S.emGroupsLoading) { S.emGroupsLoading = true; callFn(FN_MAIL, { action: 'groups' }).then(g => { S.emGroupsLoading = false; if (g.ok) { S.emGroups = g.groups; if ($('grpMsg')) $('grpMsg').textContent = 'Groups ready.'; } else if ($('grpMsg')) $('grpMsg').textContent = 'Groups could not be loaded; tick people by hand.'; }); }
+}
+async function unsubscribe(token, scope) {
+  $('app').innerHTML = '<div class="center muted">Updating your email preferences...</div>';
+  const r = await fetch(FN_MAIL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ action: 'unsubscribe', token, scope: scope === 'weekly' ? 'weekly' : 'all' }) }).then(x => x.json()).catch(() => ({ ok: false, message: 'The server did not answer. Try the link again in a minute.' }));
+  $('app').innerHTML = '<div class="center"><h1>' + (r.ok ? 'You are unsubscribed' : 'That did not work') + '</h1><p class="muted">' + esc(r.message || '') + '</p><p><a class="btn" href="/agentos/">Open KW Edge ONE</a></p></div>';
+}
 
 /* ---------- Autopilot (organisers) ---------- */
 const AP_TST = { approved: 'Approved', dismissed: 'Dismissed', expired: 'Expired' };
