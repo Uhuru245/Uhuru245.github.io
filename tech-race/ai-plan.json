@@ -1,7 +1,60 @@
 {
-  "updated": "2026-11-30T06:50:00Z",
+  "updated": "2026-12-07T06:45:00Z",
   "source": "AI weekly plan for the KW Edge Tech Race. Written every Monday from the KWHomes Analytics Weekly Digest and the KW Homes Race figures.",
   "plans": [
+    {
+      "week_from": "2026-12-07",
+      "week_to": "2026-12-13",
+      "made_at": "2026-12-07T06:45:00Z",
+      "headline": "Phone visits hit a record 532 last week and Facebook sent its best ever 55 visits, so links shared on mobile and social are working; the gaps are weekends and Instagram.",
+      "advice": [
+        {
+          "title": "Mobile set a new record",
+          "text": "Phone visits reached 532 last week, the highest yet and up from 460. Keep sending KW Homes links in WhatsApp rather than screenshots, so every buyer who taps lands on a page that counts for you."
+        },
+        {
+          "title": "Facebook is finally moving",
+          "text": "Facebook sent 55 visits, its best week so far and up from 36, but Instagram sent none. Post one listing on Instagram this week with the KW Homes link in your story, and repeat what worked on Facebook."
+        },
+        {
+          "title": "Weekends are still quiet",
+          "text": "Friday to Sunday brought only 105 of the 1,377 visits. Share a fresh listing link on Friday afternoon and again on Saturday morning, when buyers plan viewings, and ask them to tap WhatsApp on the page to book."
+        },
+        {
+          "title": "Today's move",
+          "text": "Put your vCard link on your WhatsApp status, then send your KW Homes site link with two matching listings to three active buyers and ask each to tap the WhatsApp button if anything fits."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "ai-vcard-25",
+          "name": "Card Collector",
+          "metric": "vcard",
+          "target": 25,
+          "xp": 30,
+          "rule": "Reach 25 or more vCard views this week",
+          "tip": "Share your vCard link on your WhatsApp status, in your email signature and with every new contact you meet this week."
+        },
+        {
+          "id": "ai-whatsapp-3",
+          "name": "WhatsApp Trio",
+          "metric": "whatsapp",
+          "target": 3,
+          "xp": 35,
+          "rule": "Get 3 or more WhatsApp clicks on your KW Homes pages this week",
+          "tip": "End every listing message with: tap the green WhatsApp button on the page to book a viewing."
+        },
+        {
+          "id": "ai-visitors-70",
+          "name": "Fresh Faces",
+          "metric": "visitors",
+          "target": 70,
+          "xp": 15,
+          "rule": "Reach 70 or more unique visitors across your KW Homes pages this week",
+          "tip": "Post one listing link in a Facebook group or community page and one on Instagram, so new people find you, not only past clients."
+        }
+      ]
+    },
     {
       "week_from": "2026-11-30",
       "week_to": "2026-12-06",
