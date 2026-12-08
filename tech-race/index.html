@@ -347,6 +347,54 @@ body.tvmode .shell { display: block; min-height: 0; } body.tvmode .main { max-wi
 .tvw .chip span { font: 700 .65em var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #8b9099; grid-column: 1 / -1; }
 .tvw .chip b { font: italic 800 1.4em var(--race); text-transform: uppercase; }
 .tvw .chip i { font: italic 700 1.2em var(--race); font-style: italic; color: var(--pos); }
+/* F1 loader */
+.f1loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--bg); padding: 16px; transition: opacity .45s ease; --f1rate: .32s; }
+.f1loader.fade { opacity: 0; pointer-events: none; }
+html.f1on body { overflow: hidden; }
+.f1load { width: min(720px, 100%); }
+.f1brand { font: italic 800 clamp(20px, 4vw, 30px)/1 var(--race); letter-spacing: .04em; color: var(--ink); text-transform: uppercase; margin-bottom: 6px; }
+.f1brand span { color: var(--red-2); }
+.f1scene { position: relative; aspect-ratio: 640 / 230; overflow: hidden; }
+.f1rig { position: absolute; left: 6%; right: 6%; bottom: 13%; will-change: transform; }
+.f1car { display: block; width: 100%; height: auto; overflow: visible; }
+.f1body { transform-box: fill-box; transform-origin: 50% 100%; animation: f1shake .11s linear infinite alternate; }
+.f1rim { transform-box: fill-box; transform-origin: center; animation: f1spin var(--f1rate) linear infinite; }
+.f1road { position: absolute; left: 0; right: 0; bottom: 8%; height: 4px; background: linear-gradient(90deg, var(--ink-3) 0 40%, transparent 40% 100%) 0 0 / 80px 4px repeat-x; opacity: .55; animation: f1road .35s linear infinite; }
+.f1road::before { content: ''; position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: var(--line-2); }
+.f1speed i { position: absolute; right: -40%; height: 2px; width: 30%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--ink-3)); opacity: .45; animation: f1wind .7s linear infinite; }
+.f1speed i:nth-child(1) { top: 14%; animation-delay: -.1s; } .f1speed i:nth-child(2) { top: 26%; width: 22%; animation-delay: -.45s; } .f1speed i:nth-child(3) { top: 38%; animation-delay: -.25s; width: 40%; }
+.f1speed i:nth-child(4) { top: 50%; width: 18%; animation-delay: -.6s; } .f1speed i:nth-child(5) { top: 62%; animation-delay: -.33s; } .f1speed i:nth-child(6) { top: 8%; width: 14%; animation-delay: -.52s; }
+.f1smoke { position: absolute; left: 3%; bottom: 10%; width: 22%; height: 30%; }
+.f1smoke i { position: absolute; left: 60%; bottom: 0; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ink-3) 55%, transparent) 0, transparent 70%); opacity: 0; animation: f1smoke 1.1s ease-out infinite; }
+.f1smoke i:nth-child(2) { animation-delay: .28s; } .f1smoke i:nth-child(3) { animation-delay: .55s; } .f1smoke i:nth-child(4) { animation-delay: .82s; }
+.f1hud { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.f1hud > div:last-child { flex: 1; min-width: 0; }
+.f1pct { font: italic 800 clamp(40px, 9vw, 64px)/.9 var(--race); color: var(--ink); font-variant-numeric: tabular-nums; min-width: 2.6ch; }
+.f1pct span { font-size: .45em; color: var(--red-2); margin-left: 2px; }
+.f1state { font: italic 700 clamp(13px, 2.4vw, 16px)/1.2 var(--race); letter-spacing: .22em; color: var(--ink-2); text-transform: uppercase; margin-bottom: 8px; }
+.f1bar { height: 6px; background: var(--line); overflow: hidden; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.f1bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--red-2)); transform: scaleX(0); transform-origin: left; transition: transform .2s linear; }
+.f1loader.go .f1rig { animation: f1go .6s cubic-bezier(.55, 0, .9, .4) forwards; }
+.f1loader.go .f1smoke i { animation-duration: .5s; }
+.f1inline { display: grid; justify-items: center; gap: 6px; padding: 28px 4px; }
+.f1inline .f1scene { width: min(260px, 70vw); }
+.f1inline .f1state { margin: 0; font-size: 13px; }
+@keyframes f1spin { to { transform: rotate(360deg); } }
+@keyframes f1shake { from { transform: translateY(0); } to { transform: translateY(1.2px); } }
+@keyframes f1road { to { background-position: -80px 0; } }
+@keyframes f1wind { to { transform: translateX(-480%); } }
+@keyframes f1smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 25% { opacity: .55; } 100% { opacity: 0; transform: translate(-120%, -40%) scale(1.6); } }
+@keyframes f1go { 0% { transform: translateX(0); } 20% { transform: translateX(-3%); } 100% { transform: translateX(140%); } }
+@media (prefers-reduced-motion: reduce) {
+  .f1body, .f1rim, .f1road, .f1speed i, .f1smoke i { animation: none !important; }
+  .f1speed, .f1smoke { display: none; }
+  .f1loader.go .f1rig { animation: none; }
+}
+.c2chart { width: 100%; height: auto; display: block; margin-top: 8px; }
+.c2chart .c2ct { font: 700 10.5px var(--sans); fill: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; }
+.c2chart .c2ax { font: 11px var(--sans); fill: var(--ink-3); } .c2chart .c2grid { stroke: var(--line); stroke-dasharray: 2 3; } .c2chart .c2base { stroke: var(--line-2); }
+.c2chart .c2bar2 { fill: var(--red); } .c2chart .c2bar2.low { fill: var(--red); opacity: .45; } .c2chart .c2tgt { stroke: var(--ink-3); stroke-dasharray: 4 3; }
+.c2chart .c2line { fill: none; stroke: var(--ink); stroke-width: 2; } .c2chart .c2dot { fill: var(--ink); }
 .c2tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 14px; scrollbar-width: none; }
 .c2tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-3); padding: 10px 12px; font: 700 12.5px/1 var(--sans); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; white-space: nowrap; }
 .c2tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--red); }
@@ -578,7 +626,7 @@ async function render() {
   renderNav();
   document.body.classList.toggle('tvmode', S.view === 'tv'); if (S.view !== 'tv' && S.tvTimer) { clearInterval(S.tvTimer); S.tvTimer = null; }
   const m = $('main'); const V = VIEWS[S.view] || VIEWS.home, mine = (render.n = (render.n || 0) + 1);
-  const wait = setTimeout(() => { if (render.n === mine) m.innerHTML = '<div class="loading" role="status"><span class="spin" aria-hidden="true"></span>Loading...</div>'; }, 180);
+  const wait = setTimeout(() => { if (render.n === mine) m.innerHTML = F1L.inline('LOADING...'); }, 180);
   try { const html = await V(); clearTimeout(wait); if (render.n !== mine) return; m.innerHTML = html; if (V.after) V.after(); } catch (e) { clearTimeout(wait); if (render.n === mine && e.code !== 'signin') m.innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; }
 }
 async function refresh() { S.data = await api('trMe'); S.me = S.data.me; if (S.data.renew) { S.token = S.data.renew; store.set('tr.token', S.token); accRemember(); } }
@@ -596,16 +644,88 @@ function addEyes(root) {
   });
 }
 new MutationObserver(() => addEyes()).observe(document.documentElement, { childList: true, subtree: true });
+/* ---------- F1 loader: a side-profile F1 car on a moving road. SVG + CSS transforms only (GPU friendly).
+   F1L.start() shows the full-screen loader; F1L.to(pct) moves the real progress (the counter only climbs towards what has
+   actually happened, never ahead of it); F1L.done() reaches 100%, the car accelerates off and the app shows. F1L.inline(text)
+   returns a compact version for in-page loading. Honours prefers-reduced-motion (no spin, shake or drive-off). ---------- */
+const F1L = (() => {
+  const car = (id) => '<svg class="f1car" viewBox="0 0 640 170" aria-hidden="true" focusable="false"><defs>'
+    + '<pattern id="cf' + id + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#141518"/><rect width="3" height="6" fill="#1f2125"/></pattern>'
+    + '<linearGradient id="rd' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef2b3a"/><stop offset=".55" stop-color="#c8102e"/><stop offset="1" stop-color="#8e0b20"/></linearGradient>'
+    + '<radialGradient id="ty' + id + '"><stop offset=".62" stop-color="#2a2c31"/><stop offset=".64" stop-color="#0c0d0f"/><stop offset="1" stop-color="#050506"/></radialGradient></defs>'
+    + '<g class="f1body">'
+    // rear wing: endplate, main plane, flap and pylon
+    + '<path d="M38 34 h66 v10 h-66z" fill="url(#rd' + id + ')"/><path d="M40 47 h62 v6 h-62z" fill="#111"/><path d="M34 28 h10 v74 h-10z" fill="url(#cf' + id + ')"/><path d="M78 53 l10 0 l14 44 l-10 0z" fill="#111"/>'
+    // floor and plank
+    + '<path d="M70 118 L560 118 L575 124 L64 124 Z" fill="url(#cf' + id + ')"/>'
+    // engine cover, sidepod and nose (red), with a black lower sidepod in carbon
+    + '<path d="M86 116 L96 98 C140 90 190 76 236 62 L270 54 L300 54 C318 58 332 70 346 80 L420 86 C470 90 520 98 572 104 L604 108 L606 114 L560 118 L86 118 Z" fill="url(#rd' + id + ')"/>'
+    + '<path d="M150 104 C200 98 270 92 360 94 L430 98 L418 112 L160 114 Z" fill="url(#cf' + id + ')"/>'
+    + '<path d="M240 66 C262 58 290 56 306 58 L300 64 C280 64 262 68 244 74 Z" fill="#111"/>'
+    // airbox and roll hoop
+    + '<path d="M258 56 L272 42 L292 42 L296 54 Z" fill="#111"/>'
+    // cockpit, driver helmet and halo
+    + '<path d="M300 78 C312 70 336 70 352 82 Z" fill="#0a0a0b"/><circle cx="322" cy="70" r="10" fill="#f5f5f5"/><path d="M312 68 h20 v5 h-20z" fill="#111"/><path d="M314 74 a9 9 0 0 0 16 0z" fill="#c8102e"/>'
+    + '<path d="M296 74 C306 58 340 56 356 76" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M326 58 l2 16" stroke="#111" stroke-width="4"/>'
+    // livery details: white race number, pinstripe
+    + '<path d="M370 92 L560 104" stroke="#fff" stroke-opacity=".85" stroke-width="2"/><text x="190" y="96" fill="#fff" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-style="italic" font-size="20" letter-spacing="1">KW</text>'
+    // front wing: main plane, flap and endplate
+    + '<path d="M528 124 L616 124 L620 130 L524 130 Z" fill="url(#cf' + id + ')"/><path d="M540 118 L612 118 L614 123 L536 123 Z" fill="url(#rd' + id + ')"/><path d="M606 108 h12 v24 h-12z" fill="#111"/>'
+    + '</g>'
+    // wheels (outside the body group so the body can bounce on its suspension while the wheels stay on the road)
+    + [[132, 'r'], [478, 'f']].map(([cx, k]) => '<g transform="translate(' + cx + ' 124)"><circle r="40" fill="url(#ty' + id + ')"/><circle r="40" fill="none" stroke="#1c1d21" stroke-width="2"/>'
+      + '<g class="f1rim"><circle r="22" fill="#18191c" stroke="#c8102e" stroke-width="2"/>' + [0, 72, 144, 216, 288].map(a => '<rect x="-2.5" y="-21" width="5" height="18" rx="2" fill="#3a3c42" transform="rotate(' + a + ')"/>').join('') + '<circle r="5" fill="#c8102e"/>'
+      + '<path d="M-36 -4 a36 36 0 0 1 8 -20" stroke="#fff" stroke-opacity=".18" stroke-width="3" fill="none"/></g></g>').join('')
+    + '</svg>';
+  const scene = (id) => '<div class="f1scene"><div class="f1speed" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+    + '<div class="f1smoke" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="f1rig">' + car(id) + '</div><div class="f1road" aria-hidden="true"></div></div>';
+  let el = null, target = 0, shown = 0, raf = 0, finishing = false, startedAt = 0;
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const label = p => p >= 100 ? 'READY TO RACE' : p >= 40 ? 'ACCELERATING...' : 'ENGINE STARTING...';
+  function paint() {
+    if (!el) return;
+    // ease the counter towards real progress; it never passes what has actually loaded
+    const gap = target - shown; shown = gap > 0.2 ? shown + Math.max(0.4, gap * 0.12) : target;
+    const p = Math.min(100, Math.round(shown));
+    el.querySelector('.f1pct b').textContent = String(p).padStart(2, '0');
+    el.querySelector('.f1bar i').style.transform = 'scaleX(' + (p / 100) + ')';
+    el.querySelector('.f1state').textContent = label(p);
+    el.querySelector('.f1load').setAttribute('aria-valuenow', p);
+    el.style.setProperty('--f1rate', (0.32 - p * 0.0024).toFixed(3) + 's');   // wheels spin faster as it loads
+    if (shown < target) raf = requestAnimationFrame(paint); else { raf = 0; if (finishing && p >= 100) leave(); }
+  }
+  function leave() {
+    const out = () => { if (el) { el.remove(); el = null; } document.documentElement.classList.remove('f1on'); };
+    if (reduce()) { el.classList.add('fade'); return setTimeout(out, 250); }
+    el.classList.add('go'); setTimeout(() => el && el.classList.add('fade'), 420); setTimeout(out, 900);
+  }
+  return {
+    start() {
+      if (el) return; finishing = false; target = 0; shown = 0; startedAt = performance.now();
+      el = document.createElement('div'); el.className = 'f1loader'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Loading the KW Edge Tech Race');
+      el.innerHTML = '<div class="f1load" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="f1brand">KW EDGE <span>TECH RACE</span></div>' + scene('L')
+        + '<div class="f1hud"><div class="f1pct"><b>00</b><span>%</span></div><div><div class="f1state">ENGINE STARTING...</div><div class="f1bar"><i></i></div></div></div></div>';
+      document.body.appendChild(el); document.documentElement.classList.add('f1on'); this.to(5);
+    },
+    to(p) { if (!el) return; target = Math.max(target, Math.min(100, p)); if (!raf) raf = requestAnimationFrame(paint); },
+    done() { if (!el) return; finishing = true; this.to(100); },
+    active: () => !!el,
+    inline: (text) => '<div class="f1inline" role="status">' + scene('I' + Math.random().toString(36).slice(2, 7)) + '<div class="f1state">' + esc(text || 'LOADING...') + '</div></div>'
+  };
+})();
+
 async function boot() {
-  if (await handleHash()) return;
-  if (!S.token) return showAuth('signin');
+  if (!$('main') && S.token && !/^#(cert|invite|verify|reset)=/.test(location.hash)) F1L.start();
+  if (await handleHash()) { F1L.done(); return; }
+  if (!S.token) { F1L.done(); return showAuth('signin'); }
   f1Arm();
-  if (!$('main')) $('app').innerHTML = '<div class="loading" role="status" style="justify-content:center;min-height:60vh"><span class="spin" aria-hidden="true"></span>Starting your engine...</div>';
-  try { await refresh(); } catch (e) { if (e.code !== 'signin') showAuth('signin', e.message, 'bad'); return; }
+  F1L.to(25);
+  try { await refresh(); } catch (e) { F1L.done(); if (e.code !== 'signin') showAuth('signin', e.message, 'bad'); return; }
+  F1L.to(70);
   accRemember();
-  shell();
+  shell(); F1L.to(85);
   const h = (location.hash || '').slice(1).split(':'); S.view = VIEWS[h[0]] && navItems().some(i => i[0] === h[0]) || h[0] === 'challenge' ? h[0] : (isAgent() ? 'home' : 'centre'); S.arg = h[1] || null;
-  render();
+  try { await render(); } finally { F1L.done(); }
 }
 
 /* ---------- dialogs ---------- */
@@ -1672,6 +1792,40 @@ function cVerified(v) {
   if (v.kw_homes) rows.push(['KW Homes, last ' + v.kw_homes.weeks + ' week' + (v.kw_homes.weeks === 1 ? '' : 's'), (v.kw_homes.kwh_site_views || 0) + ' site views, ' + (v.kw_homes.kwh_listing_views || 0) + ' listing views, ' + (v.kw_homes.kwh_vcard_views || 0) + ' vCard views, ' + (v.kw_homes.kwh_leads || 0) + ' leads and contacts']);
   return '<div class="card"><h2>Verified by MAPP and the Tech Race</h2>' + (rows.length ? '<table><tbody>' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</tbody></table><p class="small muted" style="margin:10px 0 0">Recorded by the source systems, shown next to your own numbers. Digital leads and Club 201 leads are not added together, and no sale is credited to a digital click.</p>' : '<p class="small muted" style="margin:0">Your Tech Race profile is not linked to your MAPP record yet. Ask your MCTT to link it.</p>') + '</div>';
 }
+/* Growth charts: inline SVG, no library. Values only from recorded submissions. */
+function cAxisNum(v) { return v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : String(Math.round(v)); }
+function cChart(o) {
+  // o: { days: [{day, bar, line}], barLabel, lineLabel, target, height }
+  const W = 720, H = o.height || 240, L = 44, Rp = 12, top = 14, mid = Math.round(H * 0.52), bot = H - 24, n = o.days.length, bw = Math.max(2, (W - L - Rp) / n - 2);
+  const x = i => L + (i + 0.5) * (W - L - Rp) / n;
+  const lv = o.days.map(d => d.line).filter(v => v != null), lmin = lv.length ? Math.min(...lv) : 0, lmax = lv.length ? Math.max(...lv) : 1, lpad = Math.max(1, (lmax - lmin) * 0.1);
+  const ly = v => top + (mid - 18 - top) * (1 - (v - (lmin - lpad)) / ((lmax + lpad) - (lmin - lpad)));
+  const bmax = Math.max(o.target || 0, ...o.days.map(d => d.bar || 0), 1), by = v => bot - (bot - mid) * v / bmax;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="c2chart" role="img" aria-label="' + esc(o.lineLabel + ' and ' + o.barLabel + ', ' + fmtD(o.days[0].day) + ' to ' + fmtD(o.days[n - 1].day)) + '">';
+  s += '<text x="' + L + '" y="10" class="c2ct">' + esc(o.lineLabel) + '</text><text x="' + L + '" y="' + (mid + 2) + '" class="c2ct">' + esc(o.barLabel) + '</text>';
+  [lmin, lmax].forEach(v => { if (lv.length) s += '<text x="' + (L - 6) + '" y="' + (ly(v) + 4) + '" class="c2ax" text-anchor="end">' + cAxisNum(v) + '</text><line x1="' + L + '" x2="' + (W - Rp) + '" y1="' + ly(v) + '" y2="' + ly(v) + '" class="c2grid"/>'; });
+  s += '<line x1="' + L + '" x2="' + (W - Rp) + '" y1="' + bot + '" y2="' + bot + '" class="c2base"/><text x="' + (L - 6) + '" y="' + (by(bmax) + 4) + '" class="c2ax" text-anchor="end">' + cAxisNum(bmax) + '</text>';
+  o.days.forEach((d, i) => { if (d.bar) s += '<rect x="' + (x(i) - bw / 2).toFixed(1) + '" y="' + by(d.bar).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (bot - by(d.bar)).toFixed(1) + '" class="' + (o.target && d.bar < o.target ? 'c2bar2 low' : 'c2bar2') + '"><title>' + esc(fmtD(d.day) + ': ' + d.bar + ' ' + o.barLabel.toLowerCase()) + '</title></rect>'; });
+  if (o.target) s += '<line x1="' + L + '" x2="' + (W - Rp) + '" y1="' + by(o.target) + '" y2="' + by(o.target) + '" class="c2tgt"/><text x="' + (W - Rp) + '" y="' + (by(o.target) - 4) + '" class="c2ax" text-anchor="end">daily standard ' + o.target + '</text>';
+  let path = '', pen = false; o.days.forEach((d, i) => { if (d.line == null) { pen = false; return; } path += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + ly(d.line).toFixed(1) + ' '; pen = true; });
+  if (path) s += '<path d="' + path + '" class="c2line"/>';
+  o.days.forEach((d, i) => { if (d.line != null) s += '<circle cx="' + x(i).toFixed(1) + '" cy="' + ly(d.line).toFixed(1) + '" r="2.5" class="c2dot"><title>' + esc(fmtD(d.day) + ': ' + d.line.toLocaleString('en-ZA') + ' ' + o.lineLabel.toLowerCase()) + '</title></circle>'; });
+  [0, Math.floor((n - 1) / 2), n - 1].forEach(i => s += '<text x="' + x(i) + '" y="' + (H - 6) + '" class="c2ax" text-anchor="middle">' + esc(fmtD(o.days[i].day)) + '</text>');
+  return s + '</svg>';
+}
+function cDays(n, today) { const out = []; for (let i = n - 1; i >= 0; i--) out.push(new Date(Date.parse(today + 'T12:00:00Z') - i * 864e5).toISOString().slice(0, 10)); return out; }
+function cMyGrowth(j) {
+  const by = {}; (j.heatmap || []).forEach(r => by[r.day] = r); const days = cDays(60, j.today).map(d => ({ day: d, bar: by[d] && by[d].verification !== 'rejected' ? by[d].added || 0 : 0, line: by[d] && by[d].verification !== 'rejected' && by[d].closing != null ? by[d].closing : null }));
+  const pts = days.filter(d => d.line != null);
+  if (!pts.length) return '<div class="card"><h2>Database growth</h2><p class="small muted" style="margin:0">Your growth chart starts with your first daily submission.</p></div>';
+  const gain = pts.length > 1 ? pts[pts.length - 1].line - pts[0].line : 0;
+  return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Database growth</h2><span class="small muted">' + (pts.length > 1 ? (gain >= 0 ? '+' : '') + gain.toLocaleString('en-ZA') + ' contacts since ' + fmtD(pts[0].day) : 'last 60 days') + '</span></div>' + cChart({ days, lineLabel: 'Database size', barLabel: 'New contacts', target: j.rules.daily_target }) + '<p class="small muted" style="margin:6px 0 0">From your daily submissions (rejected days left out). Bars below the line in a lighter red were under the daily standard.</p></div>';
+}
+function cOfficeGrowth(j) {
+  const g = j.growth || []; if (!g.length) return ''; let run = 0; const days = g.map(d => { run += d.net; return { day: d.day, bar: d.added, line: run }; });
+  if (!g.some(d => d.submitted)) return '<div class="card"><h2>Club 201 growth</h2><p class="small muted" style="margin:0">The chart fills in as members submit their daily numbers.</p></div>';
+  return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Club 201 growth</h2><span class="small muted">' + run.toLocaleString('en-ZA') + ' net new contacts in 90 days</span></div>' + cChart({ days, lineLabel: 'Net contacts added (running total)', barLabel: 'New contacts per day' }) + '<p class="small muted" style="margin:6px 0 0">All members\' submissions, rejected days left out.</p></div>';
+}
 async function cUpload(file) {
   if (!file) throw new Error('Choose a screenshot of your KW Command contact count.');
   if (file.size > 5 * 1024 * 1024) throw new Error('That file is bigger than 5 MB. Take a smaller screenshot.');
@@ -1713,7 +1867,7 @@ VIEWS.club = async () => {
   if (st === 'disqualified' && tab !== 'membership') body += '<div class="alert warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px"><b>You are not an active member right now.</b> Add ' + r.reinstate_target + ' verified new contacts within ' + r.reinstate_days + ' days to earn your place back.</span><button class="btn red sm" id="cRein">Start reinstatement challenge</button></div>';
   if (tab === 'overview') {
     body += '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Accountability calendar</h2>' + (j.position ? '<span class="tag">#' + j.position.rank + ' of ' + j.position.of + ' for database growth this month</span>' : '') + '</div>' + cHeat(j.heatmap, j.today) + '</div>'
-      + '<div class="filters no-print"><select id="cPer" aria-label="Period">' + cPeriods(j.period) + '</select><span class="small muted" style="align-self:center">' + fmtD(j.range.from) + ' to ' + fmtD(j.range.to) + ' · ' + j.totals.days + ' day' + (j.totals.days === 1 ? '' : 's') + ' submitted · ' + j.totals.added + ' contacts added, net ' + j.totals.net + '</span></div>'
+      + cMyGrowth(j) + '<div class="filters no-print"><select id="cPer" aria-label="Period">' + cPeriods(j.period) + '</select><span class="small muted" style="align-self:center">' + fmtD(j.range.from) + ' to ' + fmtD(j.range.to) + ' · ' + j.totals.days + ' day' + (j.totals.days === 1 ? '' : 's') + ' submitted · ' + j.totals.added + ' contacts added, net ' + j.totals.net + '</span></div>'
       + cTotals(j.totals, true) + '<div class="grid g2">' + cFunnel(j.funnel.seller, 'Seller funnel') + cFunnel(j.funnel.buyer, 'Buyer funnel') + '</div>' + cVerified(j.verified);
   }
   if (tab === 'daily') {
@@ -1737,7 +1891,7 @@ VIEWS.club = async () => {
   if (tab === 'coaching') {
     const up = (j.bookings || []).filter(b => b.status === 'booked' && new Date(b.starts_at) > new Date()), byDay = {};
     (j.slots || []).forEach(s => { const k = new Date(s).toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' }); (byDay[k] = byDay[k] || []).push(s); });
-    body += '<div class="grid g2"><div class="card"><h2>Book a ' + r.coaching_minutes + '-minute session with your MCTT</h2>' + (st !== 'active' ? '<p class="small muted" style="margin:0">Coaching is for active members.</p>' : up.length ? '<div class="alert info">You have a session booked. Cancel it to choose another time.</div>' : Object.keys(byDay).length ? '<label>What would you like to cover?<input type="text" id="cAgenda" maxlength="500" placeholder="For example: seller scripts, my follow-up system"></label>' + Object.entries(byDay).map(([d, ss]) => '<div style="margin:8px 0"><div class="small muted">' + esc(d) + '</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">' + ss.map(s => '<button class="btn sm" data-slot="' + esc(s) + '">' + new Date(s).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Johannesburg' }) + '</button>').join('') + '</div></div>').join('') : empty('No open times in the next two weeks.')) + '</div>'
+    body += '<div class="grid g2"><div class="card"><h2>Book a ' + r.coaching_minutes + '-minute session with your MCTT</h2>' + (st !== 'active' ? '<p class="small muted" style="margin:0">Coaching is for active members.</p>' : j.coaching_url ? '<p style="margin:0 0 12px">Choose a time in your MCTT\'s booking calendar. Only open times are shown, and Google sends you the confirmation and the meeting link.</p><a class="btn red" href="' + esc(j.coaching_url) + '" target="_blank" rel="noopener">Choose a coaching time</a><p class="small muted" style="margin:12px 0 0">Your sessions, notes and action plans appear on the right once your MCTT has logged them.</p>' : up.length ? '<div class="alert info">You have a session booked. Cancel it to choose another time.</div>' : Object.keys(byDay).length ? '<label>What would you like to cover?<input type="text" id="cAgenda" maxlength="500" placeholder="For example: seller scripts, my follow-up system"></label>' + Object.entries(byDay).map(([d, ss]) => '<div style="margin:8px 0"><div class="small muted">' + esc(d) + '</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">' + ss.map(s => '<button class="btn sm" data-slot="' + esc(s) + '">' + new Date(s).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Johannesburg' }) + '</button>').join('') + '</div></div>').join('') : empty('No open times in the next two weeks.')) + '</div>'
       + '<div class="card"><h2>My sessions</h2>' + ((j.bookings || []).length ? (j.bookings || []).map(b => '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(fmtDT(b.starts_at)) + '</b> <span class="tag">' + esc({ booked: 'booked', attended: 'attended', cancelled: 'cancelled', no_show: 'missed' }[b.status]) + '</span>' + (b.status === 'booked' && new Date(b.starts_at) > new Date() ? ' <button class="btn sm" data-cancel="' + b.id + '">Cancel</button>' : '') + (b.action_plan ? '<div class="small" style="margin-top:6px;white-space:pre-wrap"><b>Action plan:</b> ' + esc(b.action_plan) + '</div>' : '') + '</div>').join('') : empty('No sessions yet.')) + '</div></div>';
   }
   if (tab === 'mastermind') { const x = j.mastermind;
@@ -1781,21 +1935,21 @@ VIEWS.clubadmin = async () => {
   if (arg === 'assistant') return head + tabs + '<div class="row" style="margin-bottom:12px"><button class="btn red" id="cAI">Write coaching plans with AI</button><span class="small muted">' + esc(j.method) + '</span></div>' + (j.ai ? '<div class="card"><h2>Coaching plans</h2><div style="white-space:pre-wrap">' + esc(j.ai) + '</div><p class="small muted">Written by AI from the figures below only. Check before you act.</p></div>' : '')
     + '<div class="card tablebox"><table><thead><tr><th>Priority</th><th>Member</th><th>Status</th><th>What the numbers show (last 30 days)</th></tr></thead><tbody>' + j.rows.map((r, i) => '<tr><td>' + (r.flags.length ? i + 1 : '-') + '</td><td>' + who(r.link_id, r.name) + '</td><td>' + esc(C_ST[r.status]) + '</td><td class="small">' + (r.flags.length ? r.flags.map(f => esc(f.text)).join('<br>') : '<span class="muted">Nothing flagged</span>') + '</td></tr>').join('') + '</tbody></table></div>';
   if (arg === 'settings') { const s = j.settings, t = v => String(v || '').slice(0, 5), DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    return head + tabs + '<form class="card" id="cSet"><div class="grid g4"><label>Join from (contacts)<input type="number" name="qualify_min" value="' + s.qualify_min + '"></label><label>New contacts a day<input type="number" name="daily_target" value="' + s.daily_target + '"></label><label>Daily deadline<input type="time" name="deadline" value="' + t(s.deadline) + '"></label><label>Reinstatement contacts<input type="number" name="reinstate_target" value="' + s.reinstate_target + '"></label><label>Reinstatement days<input type="number" name="reinstate_days" value="' + s.reinstate_days + '"></label><label>Coaching minutes<input type="number" name="coaching_minutes" value="' + s.coaching_minutes + '"></label><label>Coaching from<input type="time" name="coaching_from" value="' + t(s.coaching_from) + '"></label><label>Coaching until<input type="time" name="coaching_to" value="' + t(s.coaching_to) + '"></label><label>Mastermind day<select name="mastermind_dow">' + DOW.map((d, i) => '<option value="' + i + '"' + (s.mastermind_dow === i ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></label><label>Mastermind time<input type="time" name="mastermind_time" value="' + t(s.mastermind_time) + '"></label><label>Mastermind minutes<input type="number" name="mastermind_minutes" value="' + s.mastermind_minutes + '"></label><label>Mastermind link (https)<input type="url" name="mastermind_link" value="' + esc(s.mastermind_link || '') + '"></label></div>'
+    return head + tabs + '<form class="card" id="cSet"><div class="grid g4"><label>Join from (contacts)<input type="number" name="qualify_min" value="' + s.qualify_min + '"></label><label>New contacts a day<input type="number" name="daily_target" value="' + s.daily_target + '"></label><label>Daily deadline<input type="time" name="deadline" value="' + t(s.deadline) + '"></label><label>Reinstatement contacts<input type="number" name="reinstate_target" value="' + s.reinstate_target + '"></label><label>Reinstatement days<input type="number" name="reinstate_days" value="' + s.reinstate_days + '"></label><label>Coaching minutes<input type="number" name="coaching_minutes" value="' + s.coaching_minutes + '"></label><label>Coaching from<input type="time" name="coaching_from" value="' + t(s.coaching_from) + '"></label><label>Coaching until<input type="time" name="coaching_to" value="' + t(s.coaching_to) + '"></label><label>Mastermind day<select name="mastermind_dow">' + DOW.map((d, i) => '<option value="' + i + '"' + (s.mastermind_dow === i ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></label><label>Mastermind time<input type="time" name="mastermind_time" value="' + t(s.mastermind_time) + '"></label><label>Mastermind minutes<input type="number" name="mastermind_minutes" value="' + s.mastermind_minutes + '"></label><label>Mastermind link (https)<input type="url" name="mastermind_link" value="' + esc(s.mastermind_link || '') + '"></label></div><label>Coaching booking page (Google Calendar appointment schedule)<input type="url" name="coaching_url" value="' + esc(s.coaching_url || '') + '"></label>'
       + '<fieldset style="border:0;padding:0;margin:8px 0"><legend class="small muted">Coaching days</legend><div class="row" style="flex-wrap:wrap">' + DOW.map((d, i) => '<label class="check"><input type="checkbox" data-cday="' + i + '"' + ((s.coaching_days || []).includes(i) ? ' checked' : '') + '><span>' + d.slice(0, 3) + '</span></label>').join('') + '</div></fieldset>'
       + '<label class="check"><input type="checkbox" name="emails"' + (s.emails ? ' checked' : '') + '><span>Send Club 201 emails (07:00, 12:00, 15:30, 30 minutes before the deadline, results, weekly)</span></label><label class="check"><input type="checkbox" name="show_gci"' + (s.show_gci ? ' checked' : '') + '><span>Show GCI on the members\' leaderboard</span></label><button class="btn red" type="submit">Save settings</button></form>'; }
   const k = j.counts, t = j.totals;
   let body = '';
   if (arg === 'overview') body = '<div class="grid g4" style="margin-bottom:12px">' + cKp('Active members', k.active) + cKp('Submitted today', k.submitted_today + ' / ' + k.active, 'deadline ' + j.deadline) + cKp('Waiting for you', k.applicants + k.pending_days, k.applicants + ' applications, ' + k.pending_days + ' days') + cKp('Compliance', j.compliance.pct == null ? '-' : j.compliance.pct + '%', j.compliance.success + ' of ' + j.compliance.days + ' closed member days') + '</div>'
     + '<div class="grid g4" style="margin-bottom:12px">' + cKp('Disqualified', k.disqualified) + cKp('Reinstating', k.reinstating) + cKp('Contacts added', t.added.toLocaleString('en-ZA'), 'net ' + t.net) + cKp('Registered GCI', cR(t.gci_registered), t.registered_sales + ' sales') + '</div>'
-    + '<div class="filters no-print"><select id="caP">' + cPeriods(j.period) + '</select></div>'
+    + cOfficeGrowth(j) + '<div class="filters no-print"><select id="caP">' + cPeriods(j.period) + '</select></div>'
     + '<div class="grid g2"><div class="card"><h2>Not submitted yet today</h2>' + (j.not_submitted.length ? '<table><tbody>' + j.not_submitted.map(x => '<tr><td>' + who(x.link_id, x.name) + '</td><td class="small muted">streak ' + x.streak + '</td></tr>').join('') + '</tbody></table>' : empty('Everyone who is due has submitted.')) + '</div>'
     + '<div class="card"><h2>Reinstatement challenges</h2>' + (j.members.reinstating.length ? '<table><tbody>' + j.members.reinstating.map(x => '<tr><td>' + who(x.link_id, x.name) + '</td><td class="num">' + x.verified + ' / ' + j.settings.reinstate_target + '</td><td class="small muted">ends ' + fmtD(x.due) + '</td></tr>').join('') + '</tbody></table>' : empty('None running.')) + '</div></div>' + cTotals(t, true);
   if (arg === 'verify') body = '<div class="card"><h2>Applications</h2>' + (j.applications.length ? '<div class="tablebox"><table><thead><tr><th>Agent</th><th>Contacts</th><th>Applied</th><th>Evidence</th><th></th></tr></thead><tbody>' + j.applications.map(a => '<tr><td>' + who(a.link_id, a.name) + '</td><td class="num">' + a.database_count + '</td><td class="small">' + esc(fmtDT(a.submitted_at)) + '</td><td><button class="btn sm" data-ev="' + esc(a.evidence_path || '') + '">View</button></td><td class="row"><button class="btn sm red" data-app="' + a.id + '" data-d="approve">Approve</button><button class="btn sm" data-app="' + a.id + '" data-d="reject">Not verified</button></td></tr>').join('') + '</tbody></table></div>' : empty('No applications waiting.')) + '</div>'
     + '<div class="card"><h2>Daily submissions</h2>' + (j.pending_days.length ? '<div class="tablebox"><table><thead><tr><th>Agent</th><th>Day</th><th>Opening</th><th>Added</th><th>Removed</th><th>Closing</th><th>Evidence</th><th></th></tr></thead><tbody>' + j.pending_days.map(d => '<tr><td>' + who(d.link_id, d.name) + (d.member_status === 'reinstating' ? ' <span class="tag">reinstating</span>' : '') + '</td><td>' + fmtD(d.day) + '</td><td class="num">' + d.opening + '</td><td class="num">' + d.added + '</td><td class="num">' + d.removed + '</td><td class="num">' + d.closing + '</td><td><button class="btn sm" data-ev="' + esc(d.evidence_path || '') + '">View</button></td><td class="row"><button class="btn sm red" data-day="' + d.id + '" data-d="verify">Verify</button><button class="btn sm" data-day="' + d.id + '" data-d="reject">Reject</button></td></tr>').join('') + '</tbody></table></div><p class="small muted" style="margin:10px 0 0">Rejecting a member\'s day removes them from Club 201 (database growth could not be verified). On-time days stay pending until you decide; they are never failed for waiting.</p>' : empty('Nothing to verify.')) + '</div>';
   if (arg === 'members') { const grp = (title, list, extra) => '<div class="card"><h2>' + title + ' (' + list.length + ')</h2>' + (list.length ? '<div class="tablebox"><table><thead><tr><th>Member</th><th>Since</th><th>Streak</th><th>Longest</th><th>Disqualified</th><th>Reinstated</th>' + (extra ? '<th></th>' : '') + '</tr></thead><tbody>' + list.map(x => '<tr><td>' + who(x.link_id, x.name) + '</td><td class="small">' + fmtD(x.since) + '</td><td class="num">' + x.streak + '</td><td class="num">' + x.longest + '</td><td class="num">' + x.dq + '</td><td class="num">' + x.rein + '</td>' + (extra ? '<td>' + extra(x) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>' : empty('None.')) + '</div>';
     body = grp('Active', j.members.active) + grp('Reinstating', j.members.reinstating) + grp('Disqualified', j.members.disqualified) + grp('Applications not verified', j.members.declined); }
-  if (arg === 'coaching') body = '<div class="card"><h2>Coaching sessions</h2>' + (j.bookings.length ? j.bookings.map(b => '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="flex-wrap:wrap;justify-content:space-between"><span><b>' + esc(fmtDT(b.starts_at)) + '</b> · ' + who(b.link_id, b.name) + (b.agenda ? ' · <span class="small">' + esc(b.agenda) + '</span>' : '') + '</span><select data-bst="' + b.id + '">' + [['booked', 'Booked'], ['attended', 'Attended'], ['no_show', 'Did not attend'], ['cancelled', 'Cancelled']].map(([v, l]) => '<option value="' + v + '"' + (b.status === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div><div class="grid g2" style="margin-top:6px"><label>Coaching notes (private)<textarea rows="2" data-bn="' + b.id + '">' + esc(b.notes || '') + '</textarea></label><label>Action plan (the agent sees this)<textarea rows="2" data-bp="' + b.id + '">' + esc(b.action_plan || '') + '</textarea></label></div><div class="row"><button class="btn sm" data-bsave="' + b.id + '">Save</button><button class="btn sm red" data-bsend="' + b.id + '">Save and email the action plan</button></div></div>').join('') : empty('No sessions in the last week or coming up.')) + '<p class="small muted" style="margin:10px 0 0">Times come from your coaching hours in Settings. Your Google Calendar is not checked yet, so block personal appointments there and close those hours here.</p></div>';
+  if (arg === 'coaching') body = '<form class="card" id="cLog"><h2>Log a session booked in Google Calendar</h2><div class="grid g3"><label>Member<select id="lgM" required>' + j.members.active.concat(j.members.reinstating).map(x => '<option value="' + x.link_id + '">' + esc(x.name) + '</option>').join('') + '</select></label><label>Date and time<input type="datetime-local" id="lgT" required></label><label>Topic<input type="text" id="lgA" maxlength="500"></label></div><button class="btn red" type="submit">Log session</button>' + (j.settings.coaching_url ? ' <a class="btn" href="' + esc(j.settings.coaching_url) + '" target="_blank" rel="noopener">Open the booking page</a>' : '') + '</form><div class="card"><h2>Coaching sessions</h2>' + (j.bookings.length ? j.bookings.map(b => '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="flex-wrap:wrap;justify-content:space-between"><span><b>' + esc(fmtDT(b.starts_at)) + '</b> · ' + who(b.link_id, b.name) + (b.agenda ? ' · <span class="small">' + esc(b.agenda) + '</span>' : '') + '</span><select data-bst="' + b.id + '">' + [['booked', 'Booked'], ['attended', 'Attended'], ['no_show', 'Did not attend'], ['cancelled', 'Cancelled']].map(([v, l]) => '<option value="' + v + '"' + (b.status === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div><div class="grid g2" style="margin-top:6px"><label>Coaching notes (private)<textarea rows="2" data-bn="' + b.id + '">' + esc(b.notes || '') + '</textarea></label><label>Action plan (the agent sees this)<textarea rows="2" data-bp="' + b.id + '">' + esc(b.action_plan || '') + '</textarea></label></div><div class="row"><button class="btn sm" data-bsave="' + b.id + '">Save</button><button class="btn sm red" data-bsend="' + b.id + '">Save and email the action plan</button></div></div>').join('') : empty('No sessions in the last week or coming up.')) + '<p class="small muted" style="margin:10px 0 0">' + (j.settings.coaching_url ? 'Members book through your Google Calendar booking page, which only offers times you are free. Log each session here to keep notes and send the action plan.' : 'Times come from your coaching hours in Settings.') + '</p></div>';
   if (arg === 'mastermind') { const nx = (() => { const d = new Date(j.today + 'T12:00:00Z'); const add = (j.settings.mastermind_dow - d.getUTCDay() + 7) % 7; return new Date(+d + add * 864e5).toISOString().slice(0, 10); })(), cur = j.masterminds.find(x => x.day === (S.cmmD || nx)) || { day: S.cmmD || nx };
     const att = new Map((cur.club_attendance || []).map(a => [a.link_id, a])), act = j.members.active.concat(j.members.reinstating);
     body = '<div class="grid g2"><form class="card" id="cMM"><h2>Mastermind</h2><label>Date<input type="date" id="mmD" value="' + cur.day + '"></label><label>Topic<input type="text" id="mmT" maxlength="300" value="' + esc(cur.topic || '') + '"></label><label>Agenda (performance review, technology tip, strategy, scripts, objections, success stories)<textarea id="mmA" rows="4">' + esc(cur.agenda || '') + '</textarea></label><label>Weekly challenge<textarea id="mmC" rows="2">' + esc(cur.challenge || '') + '</textarea></label><label>Training resources and links<textarea id="mmR" rows="2">' + esc(cur.resources || '') + '</textarea></label><label>Notes<textarea id="mmN" rows="2">' + esc(cur.notes || '') + '</textarea></label>'
@@ -1816,6 +1970,7 @@ VIEWS.clubadmin.after = () => {
   const save = async (id, send) => { try { await club('booking_update', { id, status: document.querySelector('[data-bst="' + id + '"]').value, notes: document.querySelector('[data-bn="' + id + '"]').value, action_plan: document.querySelector('[data-bp="' + id + '"]').value, send_plan: !!send }); toast(send ? 'Saved and emailed.' : 'Saved.'); render(); } catch (x) { toast(x.message); } };
   document.querySelectorAll('[data-bsave]').forEach(b => b.onclick = () => save(b.dataset.bsave)); document.querySelectorAll('[data-bsend]').forEach(b => b.onclick = () => save(b.dataset.bsend, true));
   document.querySelectorAll('[data-mmd]').forEach(b => b.onclick = () => { S.cmmD = b.dataset.mmd; render(); });
+  const lg = $('cLog'); if (lg) lg.onsubmit = async e => { e.preventDefault(); try { await club('booking_add', { link_id: $('lgM').value, starts_at: new Date($('lgT').value + ':00+02:00').toISOString(), agenda: $('lgA').value }); toast('Session logged.'); render(); } catch (x) { toast(x.message); } };
   const mm = $('cMM'); if (mm) mm.onsubmit = async e => { e.preventDefault(); const attendance = [...mm.querySelectorAll('[data-att]')].map(c => ({ link_id: c.dataset.att, present: c.checked, commitment: mm.querySelector('[data-com="' + c.dataset.att + '"]').value }));
     try { await club('mastermind', { day: $('mmD').value, any_day: true, topic: $('mmT').value, agenda: $('mmA').value, challenge: $('mmC').value, resources: $('mmR').value, notes: $('mmN').value, attendance }); S.cmmD = $('mmD').value; toast('Mastermind saved.'); render(); } catch (x) { toast(x.message); } };
 };
