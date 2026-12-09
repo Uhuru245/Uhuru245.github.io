@@ -348,6 +348,9 @@ body.tvmode .shell { display: block; min-height: 0; } body.tvmode .main { max-wi
 .tvw .chip b { font: italic 800 1.4em var(--race); text-transform: uppercase; }
 .tvw .chip i { font: italic 700 1.2em var(--race); font-style: italic; color: var(--pos); }
 /* F1 loader */
+.vtick { width: 1em; height: 1em; display: inline-block; vertical-align: -.14em; margin-left: 5px; flex: none; }
+h1 .vtick { width: .8em; height: .8em; }
+.vlist { list-style: none; margin: 0; padding: 0; } .vlist li { padding: 8px 0; border-bottom: 1px solid var(--line); } .vlist li.off { color: var(--ink-3); } .vlist li.on { color: var(--ink); }
 .f1loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--bg); padding: 16px; transition: opacity .45s ease; --f1rate: .32s; }
 .f1loader.fade { opacity: 0; pointer-events: none; }
 html.f1on body { overflow: hidden; }
@@ -595,9 +598,9 @@ function signOut(msg) { if (S.token) ACC.save(ACC.list().filter(a => a.token !==
 /* ---------- shell ---------- */
 function navItems() {
   const items = [];
-  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ['book', 'Book'], ['me', 'Me']);
+  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
   if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre']);
-  if (isAdmin()) items.push(['clubadmin', 'Club 201']);
+  if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['verification', 'Verification']);
   if (isAdmin()) items.push(['comms', 'Messages']);
   if (isAdmin()) items.push(['reviews', 'Reviews'], ['challenges', 'Challenges'], ['content', 'Learning content'], ['points', 'Points']);
   if (isAdmin() || has('leader')) items.push(['race', 'Leaderboards'], ['homes', 'KW Homes Race'], ['tv', 'Office display']);
@@ -627,7 +630,7 @@ async function render() {
   document.body.classList.toggle('tvmode', S.view === 'tv'); if (S.view !== 'tv' && S.tvTimer) { clearInterval(S.tvTimer); S.tvTimer = null; }
   const m = $('main'); const V = VIEWS[S.view] || VIEWS.home, mine = (render.n = (render.n || 0) + 1);
   const wait = setTimeout(() => { if (render.n === mine) m.innerHTML = F1L.inline('LOADING...'); }, 180);
-  try { const html = await V(); clearTimeout(wait); if (render.n !== mine) return; m.innerHTML = html; if (V.after) V.after(); } catch (e) { clearTimeout(wait); if (render.n === mine && e.code !== 'signin') m.innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; }
+  try { const html = await V(); clearTimeout(wait); if (render.n !== mine) return; m.innerHTML = html; if (V.after) V.after(); tickDecorate(m); } catch (e) { clearTimeout(wait); if (render.n === mine && e.code !== 'signin') m.innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; }
 }
 async function refresh() { S.data = await api('trMe'); S.me = S.data.me; if (S.data.renew) { S.token = S.data.renew; store.set('tr.token', S.token); accRemember(); } }
 /* Show/hide eye on every password field (sign in, register, invitation, reset, change password). */
@@ -726,6 +729,7 @@ async function boot() {
   shell(); F1L.to(85);
   const h = (location.hash || '').slice(1).split(':'); S.view = VIEWS[h[0]] && navItems().some(i => i[0] === h[0]) || h[0] === 'challenge' ? h[0] : (isAgent() ? 'home' : 'centre'); S.arg = h[1] || null;
   try { await render(); } finally { F1L.done(); }
+  loadTicks();
 }
 
 /* ---------- dialogs ---------- */
@@ -1992,6 +1996,65 @@ function cMemberAfter() {
   document.querySelectorAll('[data-ev]').forEach(x => x.onclick = async () => { const w = window.open('', '_blank'); try { const r = await club('evidence', { path: x.dataset.ev }); if (w) w.location = r.url; } catch (e) { if (w) w.close(); toast(e.message); } });
   const g = $('msGo'); if (g) g.onclick = async () => { try { await club('set_status', { link_id: S.clubM.person.link_id, status: $('msS').value, reason: $('msR').value }); toast('Status changed.'); render(); } catch (x) { toast(x.message); } };
 }
+
+/* ---------- Verification and the blue tick (MRET AgentOS agentos-verify) ----------
+   Verified = every required Tech Race challenge verified by the MCTT. The tick is added after each page renders to any
+   element whose whole text is a verified agent's name (leaderboards, tables, profiles, Club 201), so no view needs rewriting. */
+const VERIFY_URL = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-verify';
+async function vcall(action, x) {
+  let j; busy(1);
+  try { const r = await fetch(VERIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, token: S.token }, x || {})) }); j = await r.json(); }
+  catch (e) { throw new Error('Could not reach AgentOS. Check your connection and try again.'); }
+  finally { busy(-1); }
+  if (j.error === 'signin') { const e = new Error('Please sign in again.'); e.code = 'signin'; throw e; }
+  if (!j.ok) { const e = new Error(j.message || 'Something went wrong.'); e.code = j.error; throw e; }
+  return j;
+}
+const TICK = '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="Verified agent"><title>Verified agent: every Tech Race verification week completed</title><path fill="#1d9bf0" d="M12 1.5l2.4 1.8 3-.2 1 2.8 2.6 1.6-.7 2.9 1.4 2.6-1.9 2.3.1 3-2.9.8-1.3 2.7-3-.5L12 22.5l-2.3-1.9-3 .5-1.3-2.7-2.9-.8.1-3L.7 12.3l1.4-2.6-.7-2.9L4 5.2l1-2.8 3 .2z"/><path d="M7.6 12.3l3 3 5.8-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+S.ticks = { names: new Set(), ids: new Set(), loaded: false };
+async function loadTicks() {
+  try { const j = await vcall('ticks'); S.ticks = { names: new Set(j.verified.map(v => v.name.trim().toLowerCase())), ids: new Set(j.verified.map(v => v.id)), loaded: true }; tickDecorate(document.getElementById('main')); }
+  catch (e) { /* no ticks is better than a broken page */ }
+}
+function tickDecorate(root) {
+  if (!root || !S.ticks.names.size) return;
+  root.querySelectorAll('b, td, h1, h2, .nm, .name, [data-mem], [data-agent] b, .pod b, .who').forEach(el => {
+    if (el.querySelector('.vtick') || el.children.length > 1) return;
+    const t = el.textContent.trim().toLowerCase(); if (t && S.ticks.names.has(t)) el.insertAdjacentHTML('beforeend', TICK);
+  });
+}
+const isVerified = () => S.me && S.ticks.ids.has(S.me.id);
+
+VIEWS.verified = async () => {
+  const j = await vcall('me'); const pct = j.need ? Math.round(j.done / j.need * 100) : 0;
+  return '<div class="ph"><div><h1>Verification ' + (j.verified ? TICK : '') + '</h1><p>' + (j.verified ? 'You are a verified KW Edge agent. Your blue tick shows next to your name across the Tech Race, Club 201 and AgentOS.' : 'Complete every Tech Race verification week to earn your blue tick and unlock AgentOS.') + '</p></div></div>'
+    + '<div class="grid g2"><div class="card"><h2>Your progress</h2><div class="row" style="gap:16px;align-items:center;margin-bottom:10px">' + ring(pct, 'verified') + '<div><b class="num" style="font-size:22px">' + j.done + ' of ' + j.need + '</b><div class="small muted">required weeks verified by your MCTT</div></div></div>'
+    + '<ol class="path">' + j.required.map(r => '<li class="' + (r.done ? 'verified' : 'locked') + '"><span class="dot">' + (r.done ? '&#10003;' : '') + '</span><div><div class="t">' + esc(r.title) + '</div><div class="d">' + (r.done ? 'Verified' : 'Not verified yet') + '</div></div></li>').join('') + '</ol>'
+    + (j.verified ? '' : '<p class="small muted" style="margin:10px 0 0">Your progress updates every night from the Tech Race.</p><button class="btn red" id="vGo" style="margin-top:8px">Continue my verification</button>') + '</div>'
+    + '<div class="card"><h2>' + (j.verified ? 'Unlocked for you' : 'Unlocks with your blue tick') + '</h2><ul class="vlist">' + j.unlocks.map(u => '<li class="' + (j.verified ? 'on' : 'off') + '">' + (j.verified ? '&#10003; ' : '<span aria-hidden="true">&#128274;</span> ') + esc(u) + '</li>').join('') + '</ul>'
+    + (j.verified ? '<a class="btn red" href="/agentos/" style="margin-top:10px">Open AgentOS</a>' : '<p class="small muted" style="margin:10px 0 0">Training, verification lessons, your Tech Race, Club 201 and your account stay open while you work towards it.</p>') + '</div></div>';
+};
+VIEWS.verified.after = () => { const g = $('vGo'); if (g) g.onclick = () => go('home'); };
+
+VIEWS.verification = async () => {
+  const j = await vcall(S.vAct || 'admin', S.vArgs || {}); S.vAct = null; S.vArgs = null; S.vData = j; const f = S.vFilter || 'all';
+  const list = j.agents.filter(a => f === 'all' || (f === 'verified' ? a.verified : !a.verified)), name = id => (j.challenges.find(c => c.id === id) || {}).title || id, s = j.sync;
+  return '<div class="ph"><div><h1>Verification</h1><p>Blue ticks come from the Tech Race: every required week verified by you. You can grant or revoke one manually with a reason.</p></div></div>'
+    + '<div class="grid g4" style="margin-bottom:12px"><div class="kpi"><div class="l">Verified agents</div><div class="v num">' + j.counts.verified + '</div><div class="s">of ' + j.counts.agents + ' agents</div></div><div class="kpi"><div class="l">Required weeks</div><div class="v num">' + j.required.length + '</div><div class="s">' + (j.custom_rules ? 'your own list' : 'all required Tech Race weeks') + '</div></div>'
+    + '<div class="kpi"><div class="l">Tech Race copy</div><div class="v" style="font-size:20px">' + (j.sync.copy ? esc(fmtDT(j.sync.copy.copied_at)) : 'none') + '</div><div class="s">' + (s.paired ? 'nightly sync on' + (s.last_sync_at ? ', last ' + esc(fmtDT(s.last_sync_at)) : '') : 'nightly sync not connected') + '</div></div></div>'
+    + (s.pending ? '<div class="alert warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px"><b>The Tech Race sync is asking to connect</b> (fingerprint ' + esc(s.pending.fingerprint) + ', ' + s.pending.seen + ' request' + (s.pending.seen === 1 ? '' : 's') + '). Approve only if this matches the fingerprint in your Apps Script log.</span><button class="btn red sm" id="vPair" data-fp="' + esc(s.pending.fingerprint) + '">Approve ' + esc(s.pending.fingerprint) + '</button></div>' : !s.paired ? '<div class="alert info">The nightly Tech Race sync is not set up yet, so ticks use the copy from ' + (j.sync.copy ? esc(fmtD(j.sync.copy.copied_at)) : 'never') + '.</div>' : '')
+    + '<div class="card"><h2>Agents</h2><div class="filters no-print"><select id="vF"><option value="all"' + (f === 'all' ? ' selected' : '') + '>All agents</option><option value="verified"' + (f === 'verified' ? ' selected' : '') + '>Verified</option><option value="unverified"' + (f === 'unverified' ? ' selected' : '') + '>Not verified yet</option></select></div>'
+    + '<div class="tablebox"><table><thead><tr><th>Agent</th><th>Weeks</th><th>Missing</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(a => '<tr><td><b>' + esc(a.name) + '</b></td><td class="num">' + a.count + ' / ' + a.need + '</td><td class="small">' + esc(j.required.filter(r => !a.done.includes(r)).map(name).join(', ') || '-') + '</td><td>' + (a.verified ? '<span class="tag verified">verified</span>' : '<span class="tag">not yet</span>') + (a.manual !== null && a.manual !== undefined ? '<div class="small muted">manual: ' + esc(a.reason || '') + '</div>' : '') + '</td><td class="row">'
+      + (a.manual === null || a.manual === undefined ? (a.verified ? '<button class="btn sm" data-vo="' + esc(a.techrace_user_id) + '" data-val="false">Revoke</button>' : '<button class="btn sm" data-vo="' + esc(a.techrace_user_id) + '" data-val="true">Grant</button>') : '<button class="btn sm" data-vo="' + esc(a.techrace_user_id) + '" data-val="null">Back to automatic</button>') + '</td></tr>').join('') + '</tbody></table></div></div>'
+    + '<form class="card" id="vRules"><h2>Required weeks</h2><p class="small muted" style="margin-top:0">Choose the challenges an agent must have verified for the blue tick.</p>' + j.challenges.filter(c => c.active).map(c => '<label class="check"><input type="checkbox" value="' + esc(c.id) + '"' + (j.required.includes(c.id) ? ' checked' : '') + '><span>' + esc(c.title) + (c.required ? '' : ' <span class="tag">optional in the Tech Race</span>') + '</span></label>').join('') + '<button class="btn red" type="submit">Save required weeks</button></form>';
+};
+VIEWS.verification.after = () => {
+  const again = (act, args, msg) => { S.vAct = act; S.vArgs = args; render().then(() => msg && toast(msg)); };
+  const vf = $('vF'); if (vf) vf.onchange = () => { S.vFilter = vf.value; render(); };
+  document.querySelectorAll('[data-vo]').forEach(b => b.onclick = () => { const val = b.dataset.val === 'true' ? true : b.dataset.val === 'false' ? false : null; const reason = val === null ? '' : prompt(val ? 'Why grant the blue tick manually?' : 'Why revoke the blue tick?'); if (reason === null) return; again('override', { techrace_user_id: b.dataset.vo, value: val, reason }, 'Saved.'); });
+  const p = $('vPair'); if (p) p.onclick = () => { if (confirm('Approve the Tech Race sync with fingerprint ' + p.dataset.fp + '?')) again('pair_sync', { fingerprint: p.dataset.fp }, 'Nightly sync approved.'); };
+  const r = $('vRules'); if (r) r.onsubmit = e => { e.preventDefault(); const req = [...r.querySelectorAll('input:checked')].map(i => i.value); if (!req.length) return toast('Choose at least one week.'); again('rules', { required: req }, 'Required weeks saved. Ticks recalculated.'); };
+};
 
 window.addEventListener('hashchange', () => { if (/^#(invite|verify|reset)=/.test(location.hash)) boot(); });
 boot();
