@@ -394,6 +394,36 @@ html.f1on body { overflow: hidden; }
   .f1speed, .f1smoke { display: none; }
   .f1loader.go .f1rig { animation: none; }
 }
+.jcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.jcard { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; cursor: pointer; display: grid; gap: 3px; color: var(--ink); font: inherit; transition: border-color .2s, transform .2s; }
+.jcard:hover { border-color: var(--line-2); transform: translateY(-1px); } .jcard.on { border-color: var(--red); box-shadow: inset 0 3px 0 var(--red); }
+.jcard .l { font: 700 10.5px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-3); }
+.jcard .v { font: italic 800 30px/1 var(--race); } .jcard .s { font-size: 12px; color: var(--ink-3); } .jcard .g { font-size: 12.5px; font-weight: 700; } .jcard .g i { font-style: normal; font-weight: 400; color: var(--ink-3); }
+.up { color: var(--ok); } .down { color: var(--neg, #f05252); } .flat { color: var(--ink-3); }
+.jchart { position: relative; } .jchart svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
+.jgrid { stroke: var(--line); stroke-width: 1; } .jax { fill: var(--ink-3); font: 11px var(--sans); }
+.jline { fill: none; stroke: var(--red-2, #e0163f); stroke-width: 2.5; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: jdraw 1.1s ease-out both; }
+.jline2 { fill: none; stroke: var(--blue); stroke-width: 2; stroke-dasharray: 6 4; } .jarea { animation: jfade .9s ease-out both; }
+.jself { fill: var(--card); stroke: var(--red-2, #e0163f); stroke-width: 2; } .jcur { stroke: var(--ink-3); stroke-dasharray: 3 3; } .jdot { fill: var(--red-2, #e0163f); stroke: var(--card); stroke-width: 2; }
+.jtip { position: absolute; z-index: 5; min-width: 190px; max-width: 260px; background: var(--char-2, #14161a); color: #f5f5f5; border: 1px solid var(--line-2); border-radius: var(--r); padding: 9px 11px; font-size: 12.5px; line-height: 1.45; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.jtip .up { color: #35ce84; } .jtip .down { color: #ff7b7b; } .jtip .flat, .jtip .muted { color: #a9aeb6; }
+@keyframes jdraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes jfade { from { opacity: 0; } to { opacity: 1; } }
+.jmain { background: linear-gradient(180deg, var(--red-bg) 0, var(--card) 140px); }
+.jdl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 16px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.jdl dt { font: 700 10px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-3); } .jdl dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; }
+.jtl { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; } .jtl li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.jtl .ic { width: 26px; height: 26px; flex: none; display: grid; place-items: center; background: var(--card-2); border: 1px solid var(--line-2); border-radius: 50%; font-size: 13px; color: var(--gold); }
+.jtl li.pb .ic { color: var(--red-ink); } .jtl .t { font-weight: 700; font-size: 14px; } .jtl .d { font-size: 12px; color: var(--ink-3); }
+.jins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .jins li { padding: 8px 10px; border-left: 3px solid var(--line-2); background: var(--card-2); font-size: 13.5px; }
+.jins li b { font: 700 10px var(--sans); text-transform: uppercase; letter-spacing: .1em; margin-right: 6px; color: var(--ink-3); }
+.jins li.good { border-left-color: var(--ok); } .jins li.warn { border-left-color: var(--warn); } .jins li.bad { border-left-color: var(--red-2, #e0163f); } .jins li.info { border-left-color: var(--blue); }
+.jai { margin-top: 10px; padding: 10px 12px; background: var(--blue-bg); border-radius: var(--r); font-size: 13.5px; line-height: 1.5; }
+.jtag { font: 700 10.5px var(--sans); text-transform: uppercase; letter-spacing: .08em; padding: 3px 7px; border-radius: 2px; background: var(--card-2); color: var(--ink-3); white-space: nowrap; }
+.jtag.growing { background: var(--ok-bg); color: var(--ok); } .jtag.declining, .jtag.coach { background: var(--red-bg); color: var(--red-ink); }
+td.up { color: var(--ok); } td.down { color: var(--red-ink); }
+.jkey1, .jkey2 { display: inline-block; width: 18px; height: 3px; vertical-align: middle; background: var(--red-2, #e0163f); } .jkey2 { background: var(--blue); }
+@media (prefers-reduced-motion: reduce) { .jline, .jarea { animation: none; } .jcard { transition: none; } }
+@media (max-width: 640px) { .jcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .jcard .v { font-size: 24px; } .jrange button { padding: 8px 9px; } }
 .c2chart { width: 100%; height: auto; display: block; margin-top: 8px; }
 .c2chart .c2ct { font: 700 10.5px var(--sans); fill: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; }
 .c2chart .c2ax { font: 11px var(--sans); fill: var(--ink-3); } .c2chart .c2grid { stroke: var(--line); stroke-dasharray: 2 3; } .c2chart .c2base { stroke: var(--line-2); }
@@ -599,9 +629,9 @@ function signOut(msg) { if (S.token) ACC.save(ACC.list().filter(a => a.token !==
 /* ---------- shell ---------- */
 function navItems() {
   const items = [];
-  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
+  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
   if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre']);
-  if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['verification', 'Verification']);
+  if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['verification', 'Verification'], ['journeys', 'Growth Journeys']);
   if (isAdmin()) items.push(['comms', 'Messages']);
   if (isAdmin()) items.push(['reviews', 'Reviews'], ['challenges', 'Challenges'], ['content', 'Learning content'], ['points', 'Points']);
   if (isAdmin() || has('leader')) items.push(['race', 'Leaderboards'], ['homes', 'KW Homes Race'], ['tv', 'Office display']);
@@ -2064,6 +2094,191 @@ VIEWS.verification.after = () => {
   const p = $('vPair'); if (p) p.onclick = () => { if (confirm('Approve the Tech Race sync with fingerprint ' + p.dataset.fp + '?')) again('pair_sync', { fingerprint: p.dataset.fp }, 'Nightly sync approved.'); };
   const r = $('vRules'); if (r) r.onsubmit = e => { e.preventDefault(); const req = [...r.querySelectorAll('input:checked')].map(i => i.value); if (!req.length) return toast('Choose at least one week.'); again('rules', { required: req }, 'Required weeks saved. Ticks recalculated.'); };
 };
+
+/* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
+   Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
+   smoothed or estimated: a metric with no records is not shown, and every figure shows its source and last-updated date. */
+const JOURNEY_URL = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-journey';
+async function jcall(action, x) {
+  let j; busy(1);
+  try { const r = await fetch(JOURNEY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, token: S.token }, x || {})) }); j = await r.json(); }
+  catch (e) { throw new Error('Could not reach AgentOS. Check your connection and try again.'); }
+  finally { busy(-1); }
+  if (j.error === 'signin') { const e = new Error('Please sign in again.'); e.code = 'signin'; throw e; }
+  if (!j.ok) { const e = new Error(j.message || 'Something went wrong.'); e.code = j.error; throw e; }
+  return j;
+}
+const J_GROUPS = ['Database growth', 'Digital performance', 'Business performance', 'Technology performance'];
+const J_RANGES = [['7d', '7 days', 7], ['30d', '30 days', 30], ['90d', '90 days', 90], ['6m', '6 months', 182], ['1y', '1 year', 365], ['ytd', 'Year to date', 0], ['all', 'All time', 0], ['custom', 'Custom', 0]];
+const J_ICON = { flag: '&#9873;', star: '&#9733;', trophy: '&#127942;', rocket: '&#10148;', target: '&#9673;', fire: '&#9650;', medal: '&#9670;', verified: '', club: '' };
+const jNum = (v, unit) => v == null ? '-' : unit === 'rand' ? 'R ' + Math.round(v).toLocaleString('en-ZA') : (Math.round(v * 10) / 10).toLocaleString('en-ZA');
+const jSigned = (v, unit) => v == null ? '-' : (v > 0 ? '+' : v < 0 ? '-' : '') + jNum(Math.abs(v), unit);
+const jDir = v => v == null ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+const jArrow = d => d === 'up' ? '&#9650;' : d === 'down' ? '&#9660;' : '&#9644;';
+function jFrom(range, today, custom) {
+  if (range === 'all') return null; if (range === 'ytd') return today.slice(0, 4) + '-01-01'; if (range === 'custom') return custom && custom.from || null;
+  const r = J_RANGES.find(x => x[0] === range); return new Date(Date.parse(today + 'T12:00:00Z') - (r[2] - 1) * 864e5).toISOString().slice(0, 10);
+}
+/* Area and line chart. pts: [{day, value, raw, verification}] already cumulative for activity. cmp: optional second series. */
+function jChart(id, a, cmp, unit, label, cmpLabel) {
+  const W = 760, H = 280, L = 54, R = 14, T = 16, B = H - 30;
+  const all = a.concat(cmp || []); if (!a.length) return '<div class="empty">No records in this period.</div>';
+  const days = [...new Set(all.map(p => p.day))].sort(), t0 = Date.parse(days[0]), t1 = Date.parse(days[days.length - 1]), span = Math.max(1, t1 - t0);
+  const x = d => L + (days.length === 1 ? (W - L - R) / 2 : (Date.parse(d) - t0) / span * (W - L - R));
+  const vs = all.map(p => p.value), lo = Math.min(0, ...vs), hi = Math.max(1, ...vs), pad = (hi - lo) * 0.08 || 1;
+  const y = v => T + (B - T) * (1 - (v - lo) / (hi + pad - lo));
+  const line = s => s.map((p, i) => (i ? 'L' : 'M') + x(p.day).toFixed(1) + ' ' + y(p.value).toFixed(1)).join(' ');
+  const area = a.length > 1 ? line(a) + ' L' + x(a[a.length - 1].day).toFixed(1) + ' ' + y(lo).toFixed(1) + ' L' + x(a[0].day).toFixed(1) + ' ' + y(lo).toFixed(1) + ' Z' : '';
+  let s = '<div class="jchart" id="' + id + '"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label + ', ' + fmtD(days[0]) + ' to ' + fmtD(days[days.length - 1])) + '">'
+    + '<defs><linearGradient id="' + id + 'g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--red)" stop-opacity=".38"/><stop offset="1" stop-color="var(--red)" stop-opacity="0"/></linearGradient></defs>';
+  [lo, (lo + hi) / 2, hi].forEach(v => s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="jgrid"/><text x="' + (L - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" class="jax" text-anchor="end">' + esc(unit === 'rand' ? 'R ' + cAxisNum(v) : cAxisNum(v)) + '</text>');
+  [0, Math.floor((days.length - 1) / 2), days.length - 1].filter((v, i, arr) => arr.indexOf(v) === i).forEach(i => s += '<text x="' + x(days[i]).toFixed(1) + '" y="' + (H - 8) + '" class="jax" text-anchor="middle">' + esc(fmtD(days[i]) + (days[days.length - 1].slice(0, 4) !== days[0].slice(0, 4) ? ' ' + days[i].slice(2, 4) : '')) + '</text>');
+  if (area) s += '<path d="' + area + '" fill="url(#' + id + 'g)" class="jarea"/>';
+  if (cmp && cmp.length) s += '<path d="' + line(cmp) + '" class="jline2"/>';
+  s += '<path d="' + line(a) + '" class="jline" pathLength="1"/>';
+  a.forEach(p => { if (p.verification === 'self_reported' || p.verification === 'approximate') s += '<circle cx="' + x(p.day).toFixed(1) + '" cy="' + y(p.value).toFixed(1) + '" r="3" class="jself"/>'; });
+  s += '<line class="jcur" x1="0" x2="0" y1="' + T + '" y2="' + B + '" style="display:none"/><circle class="jdot" r="5" style="display:none"/></svg><div class="jtip" hidden></div></div>';
+  jChart.data[id] = { a, cmp, unit, label, cmpLabel, x, y, W };
+  return s;
+}
+jChart.data = {};
+function jChartWire(id) {
+  const box = $(id); const d = jChart.data[id]; if (!box || !d || !d.a.length) return;
+  const svg = box.querySelector('svg'), tip = box.querySelector('.jtip'), cur = svg.querySelector('.jcur'), dot = svg.querySelector('.jdot'), first = d.a[0];
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left, vx = px / r.width * d.W;
+    let best = 0; d.a.forEach((p, i) => { if (Math.abs(d.x(p.day) - vx) < Math.abs(d.x(d.a[best].day) - vx)) best = i; });
+    const p = d.a[best], prev = best ? d.a[best - 1] : null, dPrev = prev ? p.value - prev.value : null, dStart = p.value - (d.a.start0 != null ? d.a.start0 : first.value);
+    const cls = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+    cur.setAttribute('x1', d.x(p.day)); cur.setAttribute('x2', d.x(p.day)); cur.style.display = ''; dot.setAttribute('cx', d.x(p.day)); dot.setAttribute('cy', d.y(p.value)); dot.style.display = '';
+    const c2 = d.cmp && d.cmp.length ? d.cmp.filter(q => q.day <= p.day).slice(-1)[0] : null;
+    tip.innerHTML = '<b>' + esc(fmtD(p.day) + ' ' + p.day.slice(0, 4)) + '</b><div>' + esc(d.label) + ': <b>' + jNum(p.value, d.unit) + '</b>' + (p.verification === 'self_reported' ? ' <span class="muted">(own numbers, not verified yet)</span>' : p.verification === 'approximate' ? ' <span class="muted">(approximate date)</span>' : '') + '</div>'
+      + '<div class="' + cls(dPrev) + '">Since the previous record: ' + (dPrev == null ? 'first record' : jSigned(dPrev, d.unit)) + '</div><div class="' + cls(dStart) + '">Since the beginning: ' + jSigned(dStart, d.unit) + '</div>'
+      + (c2 ? '<div class="muted">' + esc(d.cmpLabel) + ': ' + jNum(c2.value, d.unit) + '</div>' : '');
+    tip.hidden = false; const left = Math.min(Math.max(8, px + 14), r.width - tip.offsetWidth - 8); tip.style.left = left + 'px'; tip.style.top = '8px';
+  };
+  const hide = () => { tip.hidden = true; cur.style.display = 'none'; dot.style.display = 'none'; };
+  svg.addEventListener('mousemove', show); svg.addEventListener('touchstart', show, { passive: true }); svg.addEventListener('touchmove', show, { passive: true }); svg.addEventListener('mouseleave', hide);
+}
+function jCard(s, sel) {
+  const d = s.kind === 'stock' ? s.direction : s.overlap ? 'flat' : s.direction;
+  const growth = s.growth_pct != null && !(s.kind === 'flow' && s.overlap) ? (s.growth_pct > 0 ? '+' : '') + s.growth_pct + '%' : jSigned(s.net, s.unit);
+  return '<button class="jcard' + (sel ? ' on' : '') + '" data-jm="' + esc(s.key) + '"><span class="l">' + esc(s.name) + (s.private ? ' <span class="muted">(private)</span>' : '') + '</span>'
+    + '<span class="v num">' + jNum(s.kind === 'flow' ? s.total : s.current, s.unit) + '</span>'
+    + '<span class="s">' + (s.kind === 'flow' ? 'lifetime total' : 'current total') + '</span>'
+    + '<span class="g ' + d + '">' + jArrow(d) + ' ' + esc(growth) + (s.kind === 'flow' ? (s.overlap ? ' <i>under 8 weeks of history</i>' : ' <i>last 4 weeks vs first 4</i>') : ' <i>since ' + esc(fmtD(s.start_date)) + '</i>') + '</span></button>';
+}
+function jDetail(s) {
+  const u = s.unit, row = (k, v) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>';
+  return '<dl class="jdl">' + row('Starting date', esc(fmtD(s.start_date) + ' ' + s.start_date.slice(0, 4)))
+    + (s.kind === 'stock' ? row('Starting value', jNum(s.start_value, u)) + row('Current value', jNum(s.current, u)) + row('Lifetime growth', '<span class="' + jDir(s.net) + '">' + jSigned(s.net, u) + '</span>') + row('Percentage growth', s.growth_pct == null ? 'n/a (started at zero)' : '<span class="' + jDir(s.net) + '">' + (s.growth_pct > 0 ? '+' : '') + s.growth_pct + '%</span>') + row('Highest recorded', jNum(s.highest.value, u) + ' <span class="muted">(' + esc(fmtD(s.highest.day)) + ')</span>') + row('Average monthly growth', jSigned(s.avg_monthly, u)) + row('This month vs last', (s.this_month == null ? '-' : jSigned(s.this_month, u)) + ' vs ' + (s.prev_month == null ? '-' : jSigned(s.prev_month, u)))
+      : row('Lifetime total', jNum(s.total, u)) + row('First 4 weeks', jNum(s.start_value, u)) + row('Latest 4 weeks', jNum(s.current, u)) + row('Activity growth', s.overlap ? 'needs 8 weeks of history' : s.growth_pct == null ? '<span class="' + jDir(s.net) + '">' + jSigned(s.net, u) + '</span> (started at zero)' : '<span class="' + jDir(s.net) + '">' + (s.growth_pct > 0 ? '+' : '') + s.growth_pct + '%</span>') + row('Best week', jNum(s.highest.value, u) + ' <span class="muted">(week of ' + esc(fmtD(s.highest.day)) + ')</span>') + row('Average per month', jNum(s.avg_monthly, u)) + row('This month vs last', jNum(s.this_month, u) + ' vs ' + jNum(s.prev_month, u)))
+    + row('Next milestone', s.next_milestone == null ? 'all set milestones reached' : jNum(s.next_milestone, u) + ' <span class="muted">(' + jNum(s.to_next, u) + ' to go)</span>')
+    + row('Last updated', esc(fmtD(s.last_updated) + ' ' + s.last_updated.slice(0, 4))) + row('Source', esc(s.source) + (s.self_reported ? ' <span class="muted">(' + s.self_reported + ' own-number day' + (s.self_reported === 1 ? '' : 's') + ' not verified yet)</span>' : '')) + '</dl>';
+}
+function jTimeline(ms) {
+  if (!ms.length) return '<p class="small muted">Milestones appear as they happen.</p>';
+  return '<ol class="jtl">' + ms.slice().reverse().map(m => '<li class="' + (m.personal_best ? 'pb' : '') + '"><span class="ic" aria-hidden="true">' + (m.icon === 'verified' ? TICK : m.icon === 'club' ? CLUBTICK : (J_ICON[m.icon] || J_ICON.flag)) + '</span><div><div class="t">' + esc(m.title) + '</div><div class="d">' + esc(fmtD(m.day) + ' ' + m.day.slice(0, 4)) + ' &middot; ' + esc(m.source) + '</div></div></li>').join('') + '</ol>';
+}
+function jInsights(list) {
+  if (!list.length) return '<p class="small muted">Not enough history yet for observations.</p>';
+  return '<ul class="jins">' + list.map(i => '<li class="' + i.tone + '"><b>' + (i.kind === 'projection' ? 'Projection' : 'Observed') + '</b> ' + esc(i.text) + '</li>').join('') + '</ul>';
+}
+async function jView(j, back) {
+  const st = S.jv = Object.assign({ group: null, metric: null, range: 'all', cmp: '', custom: {} }, S.jv && S.jv.who === j.person.link_id ? S.jv : {}, { who: j.person.link_id });
+  const ms = j.metrics; if (!st.metric || !ms.some(m => m.key === st.metric)) st.metric = (ms.find(m => m.key === 'db_contacts') || ms.find(m => m.key === 'tr_xp') || ms[0] || {}).key || null;
+  const sel = ms.find(m => m.key === st.metric); if (sel && !st.group) st.group = sel.group;
+  const groups = J_GROUPS.filter(g => ms.some(m => m.group === g)); if (!groups.includes(st.group)) st.group = groups[0];
+  const head = '<div class="ph"><div>' + (back ? '<a href="#journeys" class="small">&larr; All agents</a>' : '') + '<h1>' + (back ? esc(j.person.name) : 'My Growth Journey') + ' ' + (j.person.verified ? TICK : '') + '</h1><p>' + (back ? 'Complete growth history, from the first recorded observation to today.' : 'Don\'t just measure where you are. Measure how far you have come.') + '</p></div>'
+    + '<div class="small muted" style="text-align:right">Started ' + (ms.length ? esc(fmtD(ms.map(m => m.start_date).sort()[0]) + ' ' + ms.map(m => m.start_date).sort()[0].slice(0, 4)) : '-') + (j.person.joined ? '<br>Joined KW Edge ' + esc(fmtD(j.person.joined) + ' ' + j.person.joined.slice(0, 4)) : '') + '</div></div>';
+  if (!ms.length) return head + '<div class="card"><h2>Your journey starts here</h2><p class="muted">There are no recorded figures for you yet. Your history begins with your first Tech Race lesson, your first Club 201 submission, your first KW Homes week or your first listing in MAPP, and it is never reset.</p></div>';
+  const t = j.technology, c = j.club, big = (l, v, s2) => '<div class="kpi"><div class="l">' + l + '</div><div class="v num">' + v + '</div><div class="s">' + s2 + '</div></div>';
+  const dbs = ms.find(m => m.key === 'db_contacts'), xp = ms.find(m => m.key === 'tr_xp'), lv = ms.find(m => m.key === 'kwh_listing_views');
+  let h = head + '<div class="grid g4" style="margin-bottom:14px">'
+    + big('Database', dbs ? jNum(dbs.current) : '-', dbs ? '<span class="' + jDir(dbs.net) + '">' + jSigned(dbs.net) + '</span> since ' + esc(fmtD(dbs.start_date)) : 'starts with Club 201')
+    + big('Tech Race XP', xp ? jNum(xp.total) : '-', xp ? 'lifetime, since ' + esc(fmtD(xp.start_date)) : 'no XP yet')
+    + big('Onboarding', t.weeks_done + ' / ' + t.weeks_needed, t.verified ? 'verified agent ' + TICK : t.lessons + ' lessons completed')
+    + big('Listing views', lv ? jNum(lv.total) : '-', lv ? 'KW Homes, lifetime' : 'no KW Homes weeks yet') + '</div>';
+  h += '<div class="tabs" role="tablist">' + groups.map(g => '<button role="tab" data-jg="' + esc(g) + '" aria-selected="' + (g === st.group) + '">' + esc(g) + '</button>').join('') + '</div>';
+  h += '<div class="jcards">' + ms.filter(m => m.group === st.group).map(m => jCard(m, m.key === st.metric)).join('') + '</div>';
+  if (sel) {
+    const from = jFrom(st.range, j.today, st.custom), to = st.range === 'custom' && st.custom.to ? st.custom.to : j.today;
+    const inR = p => (!from || p.day >= from) && p.day <= to, a = (j.series[sel.key] || []).filter(inR);
+    const cmpOpts = ms.filter(m => m.key !== sel.key && m.unit === sel.unit && m.kind === sel.kind), cm = cmpOpts.find(m => m.key === st.cmp), b2 = cm ? (j.series[cm.key] || []).filter(inR) : null;
+    const life = j.series[sel.key] || [], prevAll = life.filter(p => from && p.day < from); a.base = sel.kind === 'flow' ? (prevAll.length ? prevAll[prevAll.length - 1].value : 0) : null; a.start0 = sel.kind === 'flow' ? 0 : (life[0] || {}).value;
+    const chg = a.length ? a[a.length - 1].value - (sel.kind === 'flow' ? a.base : a[0].value) : null;
+    h += '<div class="card jmain"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><h2 style="margin:0">' + esc(sel.name) + '</h2><div class="small muted">' + (sel.kind === 'flow' ? 'Lifetime running total (never reset). ' : 'Recorded values. ') + (chg != null ? 'In this period: <b class="' + jDir(chg) + '">' + jSigned(chg, sel.unit) + '</b>' : '') + '</div></div>'
+      + '<div class="row" style="gap:8px;flex-wrap:wrap">' + (cmpOpts.length ? '<label class="small">Compare <select id="jCmp"><option value="">nothing</option>' + cmpOpts.map(m => '<option value="' + esc(m.key) + '"' + (m.key === st.cmp ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select></label>' : '') + '</div></div>'
+      + '<div class="seg jrange" style="margin:12px 0;flex-wrap:wrap">' + J_RANGES.map(r => '<button data-jr="' + r[0] + '" aria-pressed="' + (r[0] === st.range) + '">' + r[1] + '</button>').join('') + '</div>'
+      + (st.range === 'custom' ? '<div class="row" style="gap:8px;margin-bottom:10px"><label class="small">From <input type="date" id="jFrom" value="' + esc(st.custom.from || '') + '" max="' + j.today + '"></label><label class="small">To <input type="date" id="jTo" value="' + esc(st.custom.to || j.today) + '" max="' + j.today + '"></label></div>' : '')
+      + jChart('jc1', a, b2, sel.unit, sel.name, cm ? cm.name : '') + (cm ? '<p class="small muted" style="margin:6px 0 0"><span class="jkey1"></span> ' + esc(sel.name) + ' &nbsp; <span class="jkey2"></span> ' + esc(cm.name) + '</p>' : '')
+      + '<p class="small muted" style="margin:6px 0 0">Every point is a real record; nothing is smoothed. Hollow points are your own numbers awaiting verification or approximate dates.</p>' + jDetail(sel) + '</div>';
+  }
+  h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Growth intelligence</h2>' + jInsights(j.insights) + '<div id="jAi"></div><button class="btn sm" id="jAiB" style="margin-top:10px">Get AI advice</button><p class="small muted" style="margin:6px 0 0">The observations are calculated from your records. The AI advice is written on request from the same figures.</p></div>'
+    + '<div class="card"><h2>Milestones</h2>' + jTimeline(j.milestones) + '</div></div>';
+  h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Technology</h2><ul class="vlist"><li class="' + (t.verified ? 'on' : 'off') + '">' + (t.verified ? 'KW Edge Verified Agent ' + TICK : 'Not verified yet: ' + t.weeks_done + ' of ' + t.weeks_needed + ' weeks') + '</li><li>' + t.lessons + ' training lessons completed</li><li>' + t.achievements + ' achievements unlocked</li></ul></div>'
+    + '<div class="card"><h2>Club 201 and conversion</h2>' + (c ? '<p class="small">' + esc(({ active: 'Active member', disqualified: 'Not active', reinstating: 'Reinstatement challenge', applicant: 'Application in review' })[c.status] || c.status) + ' &middot; streak ' + c.streak + ' (longest ' + c.longest_streak + ')' + (c.missed_30 ? ' &middot; ' + c.missed_30 + ' missed days in 30' : '') + '</p>' : '<p class="small muted">Not in Club 201.</p>')
+    + (j.conversion.length ? '<ul class="vlist">' + j.conversion.map(x => '<li>' + esc(x.label) + ': ' + x.rate + '% <span class="muted">(' + jNum(x.to) + ' of ' + jNum(x.from) + ')</span></li>').join('') + '</ul><p class="small muted">Lifetime activity ratios from daily numbers, not tracked lead by lead.</p>' : '<p class="small muted">Conversion rates appear once there are daily numbers.</p>') + '</div></div>';
+  return h;
+}
+function jWire(j, linkId) {
+  const st = S.jv; jChartWire('jc1');
+  document.querySelectorAll('[data-jg]').forEach(b => b.onclick = () => { st.group = b.dataset.jg; const f = j.metrics.find(m => m.group === st.group); if (f) st.metric = f.key; st.cmp = ''; render(); });
+  document.querySelectorAll('[data-jm]').forEach(b => b.onclick = () => { st.metric = b.dataset.jm; st.cmp = ''; render(); });
+  document.querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { st.range = b.dataset.jr; render(); });
+  const cmp = $('jCmp'); if (cmp) cmp.onchange = () => { st.cmp = cmp.value; render(); };
+  const f = $('jFrom'), t = $('jTo'); if (f && t) { const upd = () => { st.custom = { from: f.value, to: t.value }; render(); }; f.onchange = upd; t.onchange = upd; }
+  const ai = $('jAiB'); if (ai) ai.onclick = async () => { ai.disabled = true; ai.textContent = 'Thinking...'; try { const r = await jcall('ai', linkId ? { link_id: linkId } : {}); $('jAi').innerHTML = '<div class="jai"><div class="small muted">AI advice based on your records up to ' + esc(fmtD(r.based_on)) + '</div>' + esc(r.text).replace(/\n/g, '<br>') + '</div>'; ai.hidden = true; } catch (e) { toast(e.message); ai.disabled = false; ai.textContent = 'Get AI advice'; } };
+}
+VIEWS.journey = async () => { const j = await jcall('me'); S.jData = j; if (j.empty) return '<div class="ph"><div><h1>My Growth Journey</h1></div></div><div class="card"><p>' + esc(j.message) + '</p></div>'; return jView(j, false); };
+VIEWS.journey.after = () => { if (S.jData && !S.jData.empty) jWire(S.jData, null); };
+
+/* ---------- Leadership: everyone's growth ---------- */
+VIEWS.journeys = async () => {
+  if (S.arg) { const j = await jcall('agent', { link_id: S.arg }); S.jData = j; return jView(j, true); }
+  const st = S.jb = Object.assign({ metric: 'tr_xp', days: 90, ver: 'all', trend: 'all', joined: '', sort: 'net' }, S.jb || {});
+  const j = await jcall('board', { metric: st.metric, days: st.days }); S.jbData = j; const m = j.metric, u = m.unit;
+  let list = j.agents.filter(a => (st.ver === 'all' || (st.ver === 'yes' ? a.verified : !a.verified)) && (st.trend === 'all' || (st.trend === 'coach' ? a.needs_coaching : a.trend === st.trend)) && (!st.joined || (a.joined && a.joined >= st.joined)));
+  const key = st.sort; list = list.slice().sort((x, y) => (y[key] ?? -Infinity) - (x[key] ?? -Infinity) || x.name.localeCompare(y.name));
+  const c = j.counts, kpi = (l, v, s2) => '<div class="kpi"><div class="l">' + l + '</div><div class="v num">' + v + '</div><div class="s">' + s2 + '</div></div>';
+  const groups = J_GROUPS.map(g => '<optgroup label="' + esc(g) + '">' + j.metrics.filter(x => x.group === g).map(x => '<option value="' + x.key + '"' + (x.key === m.key ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</optgroup>').join('');
+  const office = j.office.map(p => ({ day: p.day, value: p.value, verification: 'verified' })); office.start0 = m.kind === 'flow' ? 0 : null;
+  const tr = { growing: 'Growing', declining: 'Declining', flat: 'Unchanged', no_data: 'No records' };
+  return '<div class="ph"><div><h1>Growth Journeys</h1><p>How far every agent has come, from their first record. Click an agent for their full history.</p></div><button class="btn sm" id="jbCsv">Export CSV</button></div>'
+    + '<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px"><label class="small">Metric <select id="jbM">' + groups + '</select></label>'
+    + '<label class="small">Compare windows <select id="jbD">' + [30, 90, 180, 365].map(n => '<option value="' + n + '"' + (n === st.days ? ' selected' : '') + '>' + n + ' days</option>').join('') + '</select></label>'
+    + '<label class="small">Verification <select id="jbV"><option value="all">All</option><option value="yes"' + (st.ver === 'yes' ? ' selected' : '') + '>Verified</option><option value="no"' + (st.ver === 'no' ? ' selected' : '') + '>Not verified</option></select></label>'
+    + '<label class="small">Performance <select id="jbT"><option value="all">All</option>' + [['growing', 'Growing'], ['flat', 'Unchanged'], ['declining', 'Declining'], ['coach', 'Needs coaching'], ['no_data', 'No records']].map(o => '<option value="' + o[0] + '"' + (st.trend === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
+    + '<label class="small">Joined KW Edge from <input type="date" id="jbJ" value="' + esc(st.joined) + '"></label></div>'
+    + '<div class="grid g4" style="margin-bottom:12px">' + kpi('Agents with records', c.with_data, 'of ' + c.agents + ' agents') + kpi('Growing', c.growing, 'unchanged ' + c.flat) + kpi('Declining', c.declining, 'on ' + esc(m.name.toLowerCase())) + kpi('Needs coaching', c.coaching, 'declining or stalled') + '</div>'
+    + '<div class="card" style="margin-bottom:12px"><h2>Market Centre: ' + esc(m.name) + '</h2>' + jChart('jcOffice', office, null, u, 'Market Centre ' + m.name.toLowerCase(), '') + '<p class="small muted" style="margin:6px 0 0">' + esc(m.kind === 'flow' ? 'Lifetime running total for all agents. ' : 'Sum of recorded values per day (agents with a record that day). ') + esc(m.source) + '.</p></div>'
+    + '<div class="card tablebox"><table><thead><tr><th>Agent</th><th>Joined</th><th class="num">Weeks</th><th>First record</th><th class="num" data-js="start_value">Start</th><th class="num" data-js="' + (m.kind === 'flow' ? 'total' : 'current') + '">' + (m.kind === 'flow' ? 'Lifetime' : 'Current') + '</th><th class="num" data-js="net">Growth</th><th class="num" data-js="first_window">First ' + st.days + 'd</th><th class="num" data-js="latest_window">Latest ' + st.days + 'd</th><th>Trend</th></tr></thead><tbody>'
+    + (list.length ? list.map(a => '<tr class="click" data-ja="' + esc(a.link_id) + '"><td>' + esc(a.name) + '</td><td class="small">' + (a.joined ? esc(fmtD(a.joined) + ' ' + a.joined.slice(0, 4)) : '-') + '</td><td class="num">' + a.weeks_done + '</td><td class="small">' + (a.start_date ? esc(fmtD(a.start_date) + ' ' + a.start_date.slice(0, 4)) : '-') + '</td><td class="num">' + jNum(a.start_value, u) + '</td><td class="num">' + jNum(m.kind === 'flow' ? a.total : a.current, u) + '</td>'
+      + '<td class="num ' + jDir(a.net) + '">' + (a.start_date ? (a.growth_pct != null ? (a.growth_pct > 0 ? '+' : '') + a.growth_pct + '%' : jSigned(a.net, u)) : '-') + '</td><td class="num">' + jNum(a.first_window, u) + '</td><td class="num">' + jNum(a.latest_window, u) + (a.start_date && !a.window_complete ? ' <span class="muted" title="Shorter history than the window">*</span>' : '') + '</td><td><span class="jtag ' + a.trend + (a.needs_coaching ? ' coach' : '') + '">' + (a.needs_coaching ? 'Needs coaching' : tr[a.trend]) + '</span></td></tr>').join('') : '<tr><td colspan="10" class="muted">No agents match these filters.</td></tr>')
+    + '</tbody></table></div><p class="small muted">' + esc(j.method) + ' * = shorter history than the window. Click a column heading to sort.</p>' + await jRulesCard();
+};
+VIEWS.journeys.after = () => {
+  if (S.arg) { if (S.jData) jWire(S.jData, S.arg); return; }
+  jChartWire('jcOffice'); const st = S.jb, j = S.jbData;
+  const set = (k, v) => { st[k] = v; render(); };
+  $('jbM').onchange = e => set('metric', e.target.value); $('jbD').onchange = e => set('days', Number(e.target.value)); $('jbV').onchange = e => set('ver', e.target.value); $('jbT').onchange = e => set('trend', e.target.value); $('jbJ').onchange = e => set('joined', e.target.value);
+  document.querySelectorAll('[data-js]').forEach(th => { th.style.cursor = 'pointer'; th.onclick = () => set('sort', th.dataset.js); });
+  document.querySelectorAll('[data-ja]').forEach(r => r.onclick = () => go('journeys', r.dataset.ja));
+  $('jbCsv').onclick = () => {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', m = j.metric;
+    const rows = [['Agent', 'Verified', 'Joined KW Edge', 'Onboarding weeks', 'First record', 'Start', m.kind === 'flow' ? 'Lifetime total' : 'Current', 'Growth', 'Growth %', 'First ' + j.days + ' days', 'Latest ' + j.days + ' days', 'Trend', 'Needs coaching', 'Last updated']]
+      .concat(j.agents.map(a => [a.name, a.verified ? 'yes' : 'no', a.joined, a.weeks_done, a.start_date, a.start_value, m.kind === 'flow' ? a.total : a.current, a.net, a.growth_pct, a.first_window, a.latest_window, a.trend, a.needs_coaching ? 'yes' : 'no', a.last_updated]));
+    const b = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'growth-' + m.key + '-' + j.today + '.csv'; a.click();
+  };
+  const rf = $('jrF'); if (rf) rf.onsubmit = async e => { e.preventDefault(); try { await jcall('rule_set', { metric: $('jrM').value, threshold: Number($('jrN').value), title: $('jrT').value, icon: $('jrI').value }); toast('Milestone added. It shows on every agent\'s timeline who has reached it.'); render(); } catch (er) { toast(er.message); } };
+  document.querySelectorAll('[data-jrd]').forEach(b => b.onclick = async () => { try { await jcall('rule_delete', { id: b.dataset.jrd }); render(); } catch (er) { toast(er.message); } });
+};
+async function jRulesCard() {
+  const r = await jcall('rules');
+  return '<div class="card" style="margin-top:14px"><h2>Your own milestones</h2><p class="small muted">Add milestones without code changes. Each one appears on an agent\'s timeline on the first day they reach it (current totals use the value, activity uses the lifetime total).</p>'
+    + (r.rules.length ? '<ul class="vlist">' + r.rules.map(x => '<li>' + esc(x.title) + ' <span class="muted">(' + esc((r.metrics.find(m => m.key === x.metric) || {}).name || x.metric) + ' reaches ' + Number(x.threshold).toLocaleString('en-ZA') + ')</span> <button class="btn sm" data-jrd="' + esc(x.id) + '">Remove</button></li>').join('') + '</ul>' : '')
+    + '<form id="jrF" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="small">Metric <select id="jrM">' + r.metrics.map(m => '<option value="' + m.key + '">' + esc(m.name) + '</option>').join('') + '</select></label><label class="small">Reaches <input id="jrN" type="number" min="1" step="any" required style="width:110px"></label><label class="small">Title <input id="jrT" required minlength="3" maxlength="120" placeholder="e.g. 300 contacts"></label><label class="small">Icon <select id="jrI">' + ['flag', 'star', 'trophy', 'rocket', 'target', 'fire', 'medal'].map(i => '<option>' + i + '</option>').join('') + '</select></label><button class="btn red sm">Add milestone</button></form></div>';
+}
 
 window.addEventListener('hashchange', () => { if (/^#(invite|verify|reset)=/.test(location.hash)) boot(); });
 boot();
