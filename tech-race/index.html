@@ -348,6 +348,7 @@ body.tvmode .shell { display: block; min-height: 0; } body.tvmode .main { max-wi
 .tvw .chip b { font: italic 800 1.4em var(--race); text-transform: uppercase; }
 .tvw .chip i { font: italic 700 1.2em var(--race); font-style: italic; color: var(--pos); }
 /* F1 loader */
+.vbadges { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: -.14em; } .vbadges .vtick { margin-left: 0; }
 .vtick { width: 1em; height: 1em; display: inline-block; vertical-align: -.14em; margin-left: 5px; flex: none; }
 h1 .vtick { width: .8em; height: .8em; }
 .vlist { list-style: none; margin: 0; padding: 0; } .vlist li { padding: 8px 0; border-bottom: 1px solid var(--line); } .vlist li.off { color: var(--ink-3); } .vlist li.on { color: var(--ink); }
@@ -1855,6 +1856,7 @@ VIEWS.club = async () => {
   const tab = S.arg || 'overview', j = await club('me', { period: S.clubP || 'month' }); S.club = j;
   const m = j.member, st = m ? m.status : null, r = j.rules, inClub = st && ['active', 'reinstating'].includes(st);
   const head = '<div class="ph"><div><h1>Club 201</h1><p>Earn your place. Every single day. ' + r.daily_target + ' new contacts in KW Command, submitted with evidence by ' + r.deadline + ', every day of the week.</p></div>' + (m ? '<span class="tag' + (st === 'active' ? ' verified' : st === 'disqualified' ? ' needs_improvement' : '') + '">' + esc(C_ST[st] || st) + '</span>' : '') + '</div>';
+  if (!m && !j.me.verified) return head + '<div class="card"><h2>Club 201 is locked</h2><p>Club 201 opens once you are a <b>KW Edge Verified Agent</b>: complete all six weeks of the Tech Race technology onboarding to earn your blue tick, then apply here.</p><button class="btn red" data-ct="verified" data-cv="verified">See my verification progress</button></div>';
   if (!m || st === 'applicant' || st === 'declined' || st === 'left') {
     const a = j.application;
     return head + (a && a.status === 'pending' ? '<div class="alert info">Your application (' + a.database_count + ' contacts) is waiting for your MCTT to verify it. You will get an email.</div>' : a && a.status === 'rejected' ? '<div class="alert warn">Your last application could not be verified.' + (a.review_note ? ' Note: ' + esc(a.review_note) : '') + ' You can apply again.</div>' : '')
@@ -2010,17 +2012,22 @@ async function vcall(action, x) {
   if (!j.ok) { const e = new Error(j.message || 'Something went wrong.'); e.code = j.error; throw e; }
   return j;
 }
-const TICK = '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="Verified agent"><title>Verified agent: every Tech Race verification week completed</title><path fill="#1d9bf0" d="M12 1.5l2.4 1.8 3-.2 1 2.8 2.6 1.6-.7 2.9 1.4 2.6-1.9 2.3.1 3-2.9.8-1.3 2.7-3-.5L12 22.5l-2.3-1.9-3 .5-1.3-2.7-2.9-.8.1-3L.7 12.3l1.4-2.6-.7-2.9L4 5.2l1-2.8 3 .2z"/><path d="M7.6 12.3l3 3 5.8-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-S.ticks = { names: new Set(), ids: new Set(), loaded: false };
+const TICK = '<svg class="vtick" viewBox="0 0 24 24" role="img" aria-label="KW Edge Verified Agent"><title>KW Edge Verified Agent | Six-Week Technology Onboarding Completed</title><path fill="#1d9bf0" d="M12 1.5l2.4 1.8 3-.2 1 2.8 2.6 1.6-.7 2.9 1.4 2.6-1.9 2.3.1 3-2.9.8-1.3 2.7-3-.5L12 22.5l-2.3-1.9-3 .5-1.3-2.7-2.9-.8.1-3L.7 12.3l1.4-2.6-.7-2.9L4 5.2l1-2.8 3 .2z"/><path d="M7.6 12.3l3 3 5.8-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CLUBTICK = TICK.replace('class="vtick"', 'class="vtick ctick"').replace('aria-label="KW Edge Verified Agent"', 'aria-label="Club201 Verified Member"').replace(/<title>[^<]*<\/title>/, '<title>Club201 Verified Member | MCTT Approved</title>').replace('fill="#1d9bf0"', 'fill="url(#cgold)"').replace('<path fill', '<defs><linearGradient id="cgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d365"/><stop offset=".5" stop-color="#d4a017"/><stop offset="1" stop-color="#9c6b05"/></linearGradient></defs><path fill');
+S.ticks = { names: new Set(), ids: new Set(), club: new Set(), clubIds: new Set(), loaded: false };
 async function loadTicks() {
-  try { const j = await vcall('ticks'); S.ticks = { names: new Set(j.verified.map(v => v.name.trim().toLowerCase())), ids: new Set(j.verified.map(v => v.id)), loaded: true }; tickDecorate(document.getElementById('main')); }
+  try { const j = await vcall('ticks'); S.ticks = { names: new Set(j.verified.map(v => v.name.trim().toLowerCase())), ids: new Set(j.verified.map(v => v.id)), club: new Set((j.club || []).map(v => v.name.trim().toLowerCase())), clubIds: new Set((j.club || []).map(v => v.id)), loaded: true }; tickDecorate(document.getElementById('main')); }
   catch (e) { /* no ticks is better than a broken page */ }
 }
+function badgesFor(name) { const n = name.trim().toLowerCase(); return (S.ticks.names.has(n) ? TICK : '') + (S.ticks.club.has(n) ? CLUBTICK : ''); }
+/* One reusable badge helper; the decorator adds badges to any leaf element whose whole text is an agent's name. */
 function tickDecorate(root) {
-  if (!root || !S.ticks.names.size) return;
-  root.querySelectorAll('b, td, h1, h2, .nm, .name, [data-mem], [data-agent] b, .pod b, .who').forEach(el => {
-    if (el.querySelector('.vtick') || el.children.length > 1) return;
-    const t = el.textContent.trim().toLowerCase(); if (t && S.ticks.names.has(t)) el.insertAdjacentHTML('beforeend', TICK);
+  if (!root || (!S.ticks.names.size && !S.ticks.club.size)) return;
+  root.querySelectorAll('*').forEach(el => {
+    if (el.children.length > 1 || /^(OPTION|TEXTAREA|INPUT|SELECT|SCRIPT|STYLE|TITLE|svg|path|text|defs|LABEL)$/i.test(el.tagName) || el.closest('svg, select, .vtick')) return;
+    if (el.children.length === 1 && !el.querySelector('.vtick')) return;
+    if (el.querySelector('.vtick')) return;
+    const b = badgesFor(el.textContent || ''); if (b) el.insertAdjacentHTML('beforeend', '<span class="vbadges">' + b + '</span>');
   });
 }
 const isVerified = () => S.me && S.ticks.ids.has(S.me.id);
@@ -2032,20 +2039,22 @@ VIEWS.verified = async () => {
     + '<ol class="path">' + j.required.map(r => '<li class="' + (r.done ? 'verified' : 'locked') + '"><span class="dot">' + (r.done ? '&#10003;' : '') + '</span><div><div class="t">' + esc(r.title) + '</div><div class="d">' + (r.done ? 'Verified' : 'Not verified yet') + '</div></div></li>').join('') + '</ol>'
     + (j.verified ? '' : '<p class="small muted" style="margin:10px 0 0">Your progress updates every night from the Tech Race.</p><button class="btn red" id="vGo" style="margin-top:8px">Continue my verification</button>') + '</div>'
     + '<div class="card"><h2>' + (j.verified ? 'Unlocked for you' : 'Unlocks with your blue tick') + '</h2><ul class="vlist">' + j.unlocks.map(u => '<li class="' + (j.verified ? 'on' : 'off') + '">' + (j.verified ? '&#10003; ' : '<span aria-hidden="true">&#128274;</span> ') + esc(u) + '</li>').join('') + '</ul>'
-    + (j.verified ? '<a class="btn red" href="/agentos/" style="margin-top:10px">Open AgentOS</a>' : '<p class="small muted" style="margin:10px 0 0">Training, verification lessons, your Tech Race, Club 201 and your account stay open while you work towards it.</p>') + '</div></div>';
+    + (j.verified ? '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn red" id="vClub">Apply for Club 201</button><a class="btn" href="/agentos/">Open AgentOS</a></div>' : '<p class="small muted" style="margin:10px 0 0">Training, verification lessons, your Tech Race, Club 201 and your account stay open while you work towards it.</p>') + '</div></div>';
 };
-VIEWS.verified.after = () => { const g = $('vGo'); if (g) g.onclick = () => go('home'); };
+VIEWS.verified.after = () => { const g = $('vGo'); if (g) g.onclick = () => go('home'); const c = $('vClub'); if (c) c.onclick = () => go('club'); };
 
 VIEWS.verification = async () => {
   const j = await vcall(S.vAct || 'admin', S.vArgs || {}); S.vAct = null; S.vArgs = null; S.vData = j; const f = S.vFilter || 'all';
   const list = j.agents.filter(a => f === 'all' || (f === 'verified' ? a.verified : !a.verified)), name = id => (j.challenges.find(c => c.id === id) || {}).title || id, s = j.sync;
   return '<div class="ph"><div><h1>Verification</h1><p>Blue ticks come from the Tech Race: every required week verified by you. You can grant or revoke one manually with a reason.</p></div></div>'
     + '<div class="grid g4" style="margin-bottom:12px"><div class="kpi"><div class="l">Verified agents</div><div class="v num">' + j.counts.verified + '</div><div class="s">of ' + j.counts.agents + ' agents</div></div><div class="kpi"><div class="l">Required weeks</div><div class="v num">' + j.required.length + '</div><div class="s">' + (j.custom_rules ? 'your own list' : 'all required Tech Race weeks') + '</div></div>'
-    + '<div class="kpi"><div class="l">Tech Race copy</div><div class="v" style="font-size:20px">' + (j.sync.copy ? esc(fmtDT(j.sync.copy.copied_at)) : 'none') + '</div><div class="s">' + (s.paired ? 'nightly sync on' + (s.last_sync_at ? ', last ' + esc(fmtDT(s.last_sync_at)) : '') : 'nightly sync not connected') + '</div></div></div>'
+    + '<div class="kpi"><div class="l">Not verified yet</div><div class="v num">' + j.counts.unverified + '</div><div class="s">average ' + j.counts.avg_weeks + ' of ' + j.required.length + ' weeks done</div></div><div class="kpi"><div class="l">Tech Race copy</div><div class="v" style="font-size:20px">' + (j.sync.copy ? esc(fmtDT(j.sync.copy.copied_at)) : 'none') + '</div><div class="s">' + (s.paired ? 'nightly sync on' + (s.last_sync_at ? ', last ' + esc(fmtDT(s.last_sync_at)) : '') : 'nightly sync not connected') + '</div></div></div>'
     + (s.pending ? '<div class="alert warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px"><b>The Tech Race sync is asking to connect</b> (fingerprint ' + esc(s.pending.fingerprint) + ', ' + s.pending.seen + ' request' + (s.pending.seen === 1 ? '' : 's') + '). Approve only if this matches the fingerprint in your Apps Script log.</span><button class="btn red sm" id="vPair" data-fp="' + esc(s.pending.fingerprint) + '">Approve ' + esc(s.pending.fingerprint) + '</button></div>' : !s.paired ? '<div class="alert info">The nightly Tech Race sync is not set up yet, so ticks use the copy from ' + (j.sync.copy ? esc(fmtD(j.sync.copy.copied_at)) : 'never') + '.</div>' : '')
     + '<div class="card"><h2>Agents</h2><div class="filters no-print"><select id="vF"><option value="all"' + (f === 'all' ? ' selected' : '') + '>All agents</option><option value="verified"' + (f === 'verified' ? ' selected' : '') + '>Verified</option><option value="unverified"' + (f === 'unverified' ? ' selected' : '') + '>Not verified yet</option></select></div>'
     + '<div class="tablebox"><table><thead><tr><th>Agent</th><th>Weeks</th><th>Missing</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(a => '<tr><td><b>' + esc(a.name) + '</b></td><td class="num">' + a.count + ' / ' + a.need + '</td><td class="small">' + esc(j.required.filter(r => !a.done.includes(r)).map(name).join(', ') || '-') + '</td><td>' + (a.verified ? '<span class="tag verified">verified</span>' : '<span class="tag">not yet</span>') + (a.manual !== null && a.manual !== undefined ? '<div class="small muted">manual: ' + esc(a.reason || '') + '</div>' : '') + '</td><td class="row">'
       + (a.manual === null || a.manual === undefined ? (a.verified ? '<button class="btn sm" data-vo="' + esc(a.techrace_user_id) + '" data-val="false">Revoke</button>' : '<button class="btn sm" data-vo="' + esc(a.techrace_user_id) + '" data-val="true">Grant</button>') : '<button class="btn sm" data-vo="' + esc(a.techrace_user_id) + '" data-val="null">Back to automatic</button>') + '</td></tr>').join('') + '</tbody></table></div></div>'
+    + '<div class="grid g4" style="margin-bottom:12px"><div class="kpi"><div class="l">Club 201 applications</div><div class="v num">' + j.club.pending + '</div><div class="s">waiting for you</div></div><div class="kpi"><div class="l">Club 201 members ' + CLUBTICK + '</div><div class="v num">' + j.club.active + '</div><div class="s">active</div></div><div class="kpi"><div class="l">Removed</div><div class="v num">' + j.club.removed + '</div><div class="s">lost their Club 201 badge</div></div><div class="kpi"><div class="l">Reinstating</div><div class="v num">' + j.club.reinstating + '</div><div class="s">50 contacts in 7 days</div></div></div>'
+    + '<div class="card"><h2>Verification and membership history</h2>' + (j.history.length ? '<table><tbody>' + j.history.map(h => '<tr><td class="small">' + esc(fmtDT(h.at)) + '</td><td><b>' + esc(h.name) + '</b></td><td>' + esc(({ verified: 'Blue tick awarded (six weeks completed)', verified_manual: 'Blue tick granted by the MCTT', applied: 'Applied for Club 201', qualified: 'Club 201 approved: badge awarded', application_declined: 'Club 201 application not verified', disqualified: 'Club 201 badge removed', reinstatement_started: 'Reinstatement started', reinstated: 'Club 201 reinstated: badge restored', reinstatement_failed: 'Reinstatement challenge ended', status_set: 'Club 201 status changed by the MCTT' })[h.kind] || h.kind) + (h.detail ? '<div class="small muted">' + esc(h.detail) + '</div>' : '') + '</td></tr>').join('') + '</tbody></table>' : empty('Nothing yet.')) + '</div>'
     + '<form class="card" id="vRules"><h2>Required weeks</h2><p class="small muted" style="margin-top:0">Choose the challenges an agent must have verified for the blue tick.</p>' + j.challenges.filter(c => c.active).map(c => '<label class="check"><input type="checkbox" value="' + esc(c.id) + '"' + (j.required.includes(c.id) ? ' checked' : '') + '><span>' + esc(c.title) + (c.required ? '' : ' <span class="tag">optional in the Tech Race</span>') + '</span></label>').join('') + '<button class="btn red" type="submit">Save required weeks</button></form>';
 };
 VIEWS.verification.after = () => {
