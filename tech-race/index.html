@@ -424,6 +424,25 @@ td.up { color: var(--ok); } td.down { color: var(--red-ink); }
 .jkey1, .jkey2 { display: inline-block; width: 18px; height: 3px; vertical-align: middle; background: var(--red-2, #e0163f); } .jkey2 { background: var(--blue); }
 @media (prefers-reduced-motion: reduce) { .jline, .jarea { animation: none; } .jcard { transition: none; } }
 @media (max-width: 640px) { .jcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .jcard .v { font-size: 24px; } .jrange button { padding: 8px 9px; } }
+.jnext { margin-top: 14px; border-top: 3px solid var(--red); }
+.jfut { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.jf { padding: 12px 14px; border-radius: var(--r); background: var(--card-2); border-left: 4px solid var(--line-2); }
+.jf .l { font: 700 11px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .1em; } .jf .s { font-size: 11.5px; color: var(--ink-3); margin: 2px 0 6px; } .jf .v { font-size: 14px; line-height: 1.5; } .jf .v b { font: italic 800 19px var(--race); }
+.jf.plan { border-left-color: var(--ok); } .jf.plan .l { color: var(--ok); } .jf.pace { border-left-color: var(--blue); } .jf.pace .l { color: var(--blue); }
+.jf.trend { border-left-color: var(--warn); } .jf.trend .l { color: var(--warn); } .jf.stop { border-left-color: var(--red-2, #e0163f); } .jf.stop .l { color: var(--red-ink); }
+.jmsg { margin-bottom: 12px; }
+.jdet { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; } .jdet summary { cursor: pointer; font: 700 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 4px 0; }
+.jlvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 14px; margin-top: 10px; }
+.jlv { display: grid; gap: 3px; font-size: 13px; } .jlv span { font-weight: 700; } .jlv input { width: 100%; } .jlv i { font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+.jnt th.plan { color: var(--ok); } .jnt th.pace { color: var(--blue); } .jnt th.trend { color: var(--warn); } .jnt th.stop { color: var(--red-ink); } .jnt td.up { color: var(--ok); } .jnt td.down { color: var(--red-ink); }
+.jp { fill: none; stroke-width: 2.4; stroke-dasharray: 7 5; } .jp.plan { stroke: var(--ok); stroke-dasharray: none; } .jp.pace { stroke: var(--blue); } .jp.trend { stroke: var(--warn); } .jp.stop { stroke: var(--red-2, #e0163f); stroke-dasharray: 3 4; }
+.jtoday { stroke: var(--ink-3); stroke-dasharray: 2 3; }
+.jleg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; margin-top: 6px; } .jleg i { display: inline-block; width: 16px; height: 3px; margin-right: 5px; vertical-align: middle; background: var(--ink-3); }
+.jleg .plan i { background: var(--ok); } .jleg .pace i { background: var(--blue); } .jleg .trend i { background: var(--warn); } .jleg .stop i { background: var(--red-2, #e0163f); } .jleg .hist i { background: var(--red-2, #e0163f); height: 4px; }
+.jtip .tplan { color: #35ce84; } .jtip .tpace { color: #9cc3ff; } .jtip .ttrend { color: #f2b84b; } .jtip .tstop { color: #ff7b7b; }
+.jrev { margin-top: 16px; } .jrev h3, .jtrack h3 { margin: 0 0 8px; } .jtrack { margin-top: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); }
+@media (max-width: 900px) { .jfut { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .jfut { grid-template-columns: minmax(0, 1fr); } }
 .c2chart { width: 100%; height: auto; display: block; margin-top: 8px; }
 .c2chart .c2ct { font: 700 10.5px var(--sans); fill: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; }
 .c2chart .c2ax { font: 11px var(--sans); fill: var(--ink-3); } .c2chart .c2grid { stroke: var(--line); stroke-dasharray: 2 3; } .c2chart .c2base { stroke: var(--line-2); }
@@ -2215,6 +2234,7 @@ async function jView(j, back) {
       + jChart('jc1', a, b2, sel.unit, sel.name, cm ? cm.name : '') + (cm ? '<p class="small muted" style="margin:6px 0 0"><span class="jkey1"></span> ' + esc(sel.name) + ' &nbsp; <span class="jkey2"></span> ' + esc(cm.name) + '</p>' : '')
       + '<p class="small muted" style="margin:6px 0 0">Every point is a real record; nothing is smoothed. Hollow points are your own numbers awaiting verification or approximate dates.</p>' + jDetail(sel) + '</div>';
   }
+  h += jNextSection(j);
   h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Growth intelligence</h2>' + jInsights(j.insights) + '<div id="jAi"></div><button class="btn sm" id="jAiB" style="margin-top:10px">Get AI advice</button><p class="small muted" style="margin:6px 0 0">The observations are calculated from your records. The AI advice is written on request from the same figures.</p></div>'
     + '<div class="card"><h2>Milestones</h2>' + jTimeline(j.milestones) + '</div></div>';
   h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Technology</h2><ul class="vlist"><li class="' + (t.verified ? 'on' : 'off') + '">' + (t.verified ? 'KW Edge Verified Agent ' + TICK : 'Not verified yet: ' + t.weeks_done + ' of ' + t.weeks_needed + ' weeks') + '</li><li>' + t.lessons + ' training lessons completed</li><li>' + t.achievements + ' achievements unlocked</li></ul></div>'
@@ -2223,7 +2243,7 @@ async function jView(j, back) {
   return h;
 }
 function jWire(j, linkId) {
-  const st = S.jv; jChartWire('jc1');
+  const st = S.jv; jChartWire('jc1'); jNextWire(j, linkId);
   document.querySelectorAll('[data-jg]').forEach(b => b.onclick = () => { st.group = b.dataset.jg; const f = j.metrics.find(m => m.group === st.group); if (f) st.metric = f.key; st.cmp = ''; render(); });
   document.querySelectorAll('[data-jm]').forEach(b => b.onclick = () => { st.metric = b.dataset.jm; st.cmp = ''; render(); });
   document.querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { st.range = b.dataset.jr; render(); });
@@ -2252,7 +2272,7 @@ VIEWS.journeys = async () => {
     + '<label class="small">Performance <select id="jbT"><option value="all">All</option>' + [['growing', 'Growing'], ['flat', 'Unchanged'], ['declining', 'Declining'], ['coach', 'Needs coaching'], ['early', 'Too early to tell'], ['no_data', 'No records']].map(o => '<option value="' + o[0] + '"' + (st.trend === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
     + '<label class="small">Joined KW Edge from <input type="date" id="jbJ" value="' + esc(st.joined) + '"></label></div>'
     + '<div class="grid g4" style="margin-bottom:12px">' + kpi('Agents with records', c.with_data, 'of ' + c.agents + ' agents') + kpi('Growing', c.growing, 'unchanged ' + c.flat + (c.early ? ', too early ' + c.early : '')) + kpi('Declining', c.declining, 'on ' + esc(m.name.toLowerCase())) + kpi('Needs coaching', c.coaching, 'declining or stalled') + '</div>'
-    + '<div class="card" style="margin-bottom:12px"><h2>Market Centre: ' + esc(m.name) + '</h2>' + jChart('jcOffice', office, null, u, 'Market Centre ' + m.name.toLowerCase(), '') + '<p class="small muted" style="margin:6px 0 0">' + esc(m.kind === 'flow' ? 'Lifetime running total for all agents. ' : 'Sum of recorded values per day (agents with a record that day). ') + esc(m.source) + '.</p></div>'
+    + '<div class="card" style="margin-bottom:12px"><h2>Market Centre: ' + esc(m.name) + '</h2>' + jChart('jcOffice', office, null, u, 'Market Centre ' + m.name.toLowerCase(), '') + '<p class="small muted" style="margin:6px 0 0">' + esc(m.kind === 'flow' ? 'Lifetime running total for all agents. ' : 'Sum of recorded values per day (agents with a record that day). ') + esc(m.source) + '.</p></div>' + jOfficeNext(j)
     + '<div class="card tablebox"><table><thead><tr><th>Agent</th><th>Joined</th><th class="num">Weeks</th><th>First record</th><th class="num" data-js="start_value">Start</th><th class="num" data-js="' + (m.kind === 'flow' ? 'total' : 'current') + '">' + (m.kind === 'flow' ? 'Lifetime' : 'Current') + '</th><th class="num" data-js="net">Growth</th><th class="num" data-js="first_window">First ' + st.days + 'd</th><th class="num" data-js="latest_window">Latest ' + st.days + 'd</th><th>Trend</th></tr></thead><tbody>'
     + (list.length ? list.map(a => '<tr class="click" data-ja="' + esc(a.link_id) + '"><td>' + esc(a.name) + '</td><td class="small">' + (a.joined ? esc(fmtD(a.joined) + ' ' + a.joined.slice(0, 4)) : '-') + '</td><td class="num">' + a.weeks_done + '</td><td class="small">' + (a.start_date ? esc(fmtD(a.start_date) + ' ' + a.start_date.slice(0, 4)) : '-') + '</td><td class="num">' + jNum(a.start_value, u) + '</td><td class="num">' + jNum(m.kind === 'flow' ? a.total : a.current, u) + '</td>'
       + '<td class="num ' + jDir(a.net) + '">' + (a.start_date ? (a.growth_pct != null ? (a.growth_pct > 0 ? '+' : '') + a.growth_pct + '%' : jSigned(a.net, u)) : '-') + '</td><td class="num">' + jNum(a.first_window, u) + '</td><td class="num">' + jNum(a.latest_window, u) + (a.start_date && !a.window_complete ? ' <span class="muted" title="Shorter history than the window">*</span>' : '') + '</td><td><span class="jtag ' + a.trend + (a.needs_coaching ? ' coach' : '') + '">' + (a.needs_coaching ? 'Needs coaching' : tr[a.trend]) + '</span></td></tr>').join('') : '<tr><td colspan="10" class="muted">No agents match these filters.</td></tr>')
@@ -2260,7 +2280,7 @@ VIEWS.journeys = async () => {
 };
 VIEWS.journeys.after = () => {
   if (S.arg) { if (S.jData) jWire(S.jData, S.arg); return; }
-  jChartWire('jcOffice'); const st = S.jb, j = S.jbData;
+  jChartWire('jcOffice'); jOfficeNextWire(); const st = S.jb, j = S.jbData;
   const set = (k, v) => { st[k] = v; render(); };
   $('jbM').onchange = e => set('metric', e.target.value); $('jbD').onchange = e => set('days', Number(e.target.value)); $('jbV').onchange = e => set('ver', e.target.value); $('jbT').onchange = e => set('trend', e.target.value); $('jbJ').onchange = e => set('joined', e.target.value);
   document.querySelectorAll('[data-js]').forEach(th => { th.style.cursor = 'pointer'; th.onclick = () => set('sort', th.dataset.js); });
@@ -2279,6 +2299,217 @@ async function jRulesCard() {
   return '<div class="card" style="margin-top:14px"><h2>Your own milestones</h2><p class="small muted">Add milestones without code changes. Each one appears on an agent\'s timeline on the first day they reach it (current totals use the value, activity uses the lifetime total).</p>'
     + (r.rules.length ? '<ul class="vlist">' + r.rules.map(x => '<li>' + esc(x.title) + ' <span class="muted">(' + esc((r.metrics.find(m => m.key === x.metric) || {}).name || x.metric) + ' reaches ' + Number(x.threshold).toLocaleString('en-ZA') + ')</span> <button class="btn sm" data-jrd="' + esc(x.id) + '">Remove</button></li>').join('') + '</ul>' : '')
     + '<form id="jrF" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="small">Metric <select id="jrM">' + r.metrics.map(m => '<option value="' + m.key + '">' + esc(m.name) + '</option>').join('') + '</select></label><label class="small">Reaches <input id="jrN" type="number" min="1" step="any" required style="width:110px"></label><label class="small">Title <input id="jrT" required minlength="3" maxlength="120" placeholder="e.g. 300 contacts"></label><label class="small">Icon <select id="jrI">' + ['flag', 'star', 'trophy', 'rocket', 'target', 'fire', 'medal'].map(i => '<option>' + i + '</option>').join('') + '</select></label><button class="btn red sm">Add milestone</button></form></div>';
+}
+
+/* ---------- What happens next: trajectories and scenarios for My Growth Journey ----------
+   Four scenarios from the agent's own baselines (agentos-journey): the plan ("if you do this"), current pace ("if nothing
+   changes"), trend continues ("if it keeps sliding" or "keeps climbing") and activity stops ("if nothing happens").
+   Pure arithmetic on recorded figures and the ratios shown with their sources. Projections are not promises. */
+const JP = (() => {
+  const DAY = 864e5, M = 30.44;
+  const add = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+  const SC = ['plan', 'pace', 'trend', 'stop'];
+  // value of a metric d days from now under a scenario. planDay: the planned amount per day (flows) or added per day (stocks).
+  function at(bl, sc, d, planDay) {
+    if (!bl) return null; const cur = bl.current, out = bl.out_day || 0;
+    if (sc === 'pace') return Math.max(0, cur + bl.pace_day * d);
+    if (sc === 'stop') return bl.kind === 'flow' ? cur : Math.max(0, cur - out * d);
+    if (sc === 'plan') { if (planDay == null) return null; return Math.max(0, cur + (bl.kind === 'flow' ? planDay : planDay - out) * d); }
+    // trend: the weekly figure keeps changing by the fitted slope (activity never below zero); without 4 complete weeks it equals pace
+    if (bl.slope_week == null) return Math.max(0, cur + bl.pace_day * d);
+    let v = cur, r = bl.rate_week_fit != null ? bl.rate_week_fit : bl.pace_day * 7; const full = Math.floor(d / 7), part = (d - full * 7) / 7;
+    for (let k = 1; k <= full; k++) { const w = bl.kind === 'flow' ? Math.max(0, r + bl.slope_week * k) : r + bl.slope_week * k; v += w; }
+    if (part) { const w = bl.kind === 'flow' ? Math.max(0, r + bl.slope_week * (full + 1)) : r + bl.slope_week * (full + 1); v += w * part; }
+    return Math.max(0, v);
+  }
+  function path(bl, sc, h, planDay, today) { const pts = []; for (let d = 0; d <= h; d += (h > 120 ? 7 : h > 40 ? 3 : 1)) pts.push({ day: add(today, d), value: at(bl, sc, d, planDay) }); if ((pts[pts.length - 1] || {}).day !== add(today, h)) pts.push({ day: add(today, h), value: at(bl, sc, h, planDay) }); return pts.filter(p => p.value != null); }
+  function eta(bl, sc, target, planDay, max) { if (!bl) return null; if (bl.current >= target) return 0; for (let d = 1; d <= (max || 1095); d++) { const v = at(bl, sc, d, planDay); if (v != null && v >= target) return d; } return null; }
+  // the business chain. rates per day for each scenario: calls -> conversations -> appointments -> listings -> sales -> GCI
+  function chain(o) {
+    const r = o.ratios || {}, h = o.h, lag = Math.max(0, Number(r.days_to_sale) || 0), res = {};
+    const actOver = (perDay) => perDay == null ? null : perDay * h;
+    for (const sc of SC) {
+      const callsDay = o.callsDay[sc], listDay = o.listingsDay[sc];
+      const calls = actOver(callsDay), conv = calls != null && r.calls_to_conv ? calls * r.calls_to_conv : null, appts = conv != null && r.conv_to_appt ? conv * r.conv_to_appt : null;
+      const fromCalls = appts != null && r.appt_to_listing ? appts * r.appt_to_listing : null;
+      const listings = listDay != null ? listDay * h : fromCalls;
+      const sellWindow = Math.max(0, h - lag), sales = listings != null && r.listing_to_sale ? (listDay != null ? listDay : (fromCalls != null ? fromCalls / h : 0)) * sellWindow * r.listing_to_sale : null;
+      const gci = sales != null && r.avg_price && r.commission_pct ? sales * r.avg_price * r.commission_pct / 100 : null;
+      res[sc] = { calls, conv, appts, listings, listings_from_calls: fromCalls, sales, gci, share: gci != null && r.split_pct ? gci * r.split_pct / 100 : null };
+    }
+    return res;
+  }
+  // reverse: what it takes to reach a 12-month GCI goal with these ratios
+  function reverse(goal, r) {
+    if (!(goal > 0) || !r.avg_price || !r.commission_pct) return null;
+    const sales = goal / (r.avg_price * r.commission_pct / 100), listings = r.listing_to_sale ? sales / r.listing_to_sale : null, appts = listings != null && r.appt_to_listing ? listings / r.appt_to_listing : null;
+    const conv = appts != null && r.conv_to_appt ? appts / r.conv_to_appt : null, calls = conv != null && r.calls_to_conv ? conv / r.calls_to_conv : null;
+    return { sales, listings, appts, conv, calls, per_month: { listings: listings != null ? listings / 12 : null, appts: appts != null ? appts / 12 : null }, per_day: { calls: calls != null ? calls / 250 : null, conv: conv != null ? conv / 250 : null }, working_days: 250 };
+  }
+  return { at, path, eta, chain, reverse, add, SC, M };
+})();
+if (typeof module !== 'undefined') module.exports = JP;
+
+const JN_LABEL = { plan: 'If you do this', pace: 'If nothing changes', trend: 'If the trend continues', stop: 'If activity stops' };
+const JN_SUB = { plan: 'your plan below', pace: 'your current pace', trend: 'the weekly trend carries on', stop: 'no new activity' };
+const JN_H = [30, 90, 180, 365];
+function jnNum(v, unit) { return v == null ? '<span class="muted">needs data</span>' : unit === 'rand' ? 'R ' + Math.round(v).toLocaleString('en-ZA') : (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('en-ZA'); }
+function jnState(j) {
+  const b = j.baselines || {}, f = j.funnel || {}, p = j.plan, key = j.person.link_id;
+  if (!S.jn || S.jn.who !== key) {
+    const lv = p ? p.levers : {}, as = p ? p.assumptions : {};
+    const lp = b.mapp_new_listings ? (b.mapp_new_listings.pace_day_90 != null ? b.mapp_new_listings.pace_day_90 : b.mapp_new_listings.pace_day) * JP.M : null;
+    const v = (x, d) => x != null ? x : d;
+    S.jn = { who: key, h: p ? p.horizon_days : 90,
+      lv: { contacts_per_day: v(lv.contacts_per_day, 10), calls_per_day: v(lv.calls_per_day, b.calls ? Math.ceil(b.calls.pace_day) || null : null), listings_per_month: v(lv.listings_per_month, lp != null ? Math.max(1, Math.round(lp * 1.25 * 10) / 10) : null), weeks_per_week: v(lv.weeks_per_week, 1) },
+      as: { calls_to_conv: v(as.calls_to_conv, f.calls_to_conv && f.calls_to_conv.value), conv_to_appt: v(as.conv_to_appt, f.conv_to_appt && f.conv_to_appt.value), appt_to_listing: v(as.appt_to_listing, f.appt_to_listing && f.appt_to_listing.value), listing_to_sale: v(as.listing_to_sale, f.listing_to_sale && f.listing_to_sale.value),
+        avg_price: v(as.avg_price, f.avg_price && f.avg_price.value), commission_pct: v(as.commission_pct, f.commission_pct && f.commission_pct.value), split_pct: v(as.split_pct, f.split_pct && f.split_pct.value), days_to_sale: v(as.days_to_sale, null), gci_goal: v(as.gci_goal, null) } };
+  }
+  return S.jn;
+}
+function jnModel(j) {
+  const st = jnState(j), b = j.baselines || {}, h = st.h, lv = st.lv;
+  const rateDay = (bl, sc, plan) => !bl ? (sc === 'plan' ? plan : sc === 'stop' ? 0 : null) : sc === 'plan' ? plan : sc === 'stop' ? 0 : sc === 'pace' ? bl.pace_day : (JP.at(bl, 'trend', h) - bl.current) / h;
+  const lst = b.mapp_new_listings, lstPace = lst ? Object.assign({}, lst, { pace_day: lst.pace_day_90 != null ? lst.pace_day_90 : lst.pace_day }) : null;
+  const callsDay = {}, listingsDay = {};
+  for (const sc of JP.SC) { callsDay[sc] = rateDay(b.calls, sc, lv.calls_per_day); listingsDay[sc] = sc === 'plan' ? (lv.listings_per_month != null ? lv.listings_per_month / JP.M : null) : rateDay(lstPace, sc, null); }
+  const chain = JP.chain({ h, ratios: st.as, callsDay, listingsDay });
+  const db = b.db_contacts, dbAt = {}; for (const sc of JP.SC) dbAt[sc] = db ? JP.at(db, sc, h, sc === 'plan' ? lv.contacts_per_day : null) : null;
+  return { st, h, chain, db, dbAt, lstPace, callsDay, listingsDay };
+}
+function jNextSection(j) {
+  if (!j.baselines || !Object.keys(j.baselines).length) return '';
+  const md = jnModel(j), st = md.st, h = md.h, f = j.funnel || {}, b = j.baselines, c = md.chain, sel = (S.jv && S.jv.metric && b[S.jv.metric]) ? S.jv.metric : Object.keys(b)[0];
+  const head = '<div class="card jnext" id="jNext"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><h2 style="margin:0">What happens next</h2><div class="small muted">Trajectories from your recorded figures. Change the actions and assumptions to see what follows. Projections are not promises.</div></div>'
+    + '<div class="seg" role="group" aria-label="Horizon">' + JN_H.map(x => '<button data-jnh="' + x + '" aria-pressed="' + (x === h) + '">' + (x === 365 ? '12 months' : x + ' days') + '</button>').join('') + '</div></div>';
+  // the headline: four futures
+  const line = sc => { const parts = []; if (md.dbAt[sc] != null) parts.push('<b>' + jnNum(md.dbAt[sc]) + '</b> contacts'); const x = c[sc];
+    if (x.listings != null) parts.push('<b>' + jnNum(x.listings) + '</b> new listings'); if (x.sales != null) parts.push('<b>' + jnNum(x.sales) + '</b> sales'); if (x.gci != null) parts.push('<b>' + jnNum(x.gci, 'rand') + '</b> GCI');
+    if (!parts.length) { const bl = b[sel]; if (bl) parts.push('<b>' + jnNum(JP.at(bl, sc, h, jnPlanDay(sel, st))) + '</b> ' + esc(jnName(j, sel).toLowerCase())); }
+    return parts.length ? parts.join(' &middot; ') : '<span class="muted">needs a plan or more history</span>'; };
+  let s = head + '<div class="jfut">' + JP.SC.map(sc => '<div class="jf ' + sc + '"><div class="l">' + JN_LABEL[sc] + '</div><div class="s">' + JN_SUB[sc] + ', in ' + (h === 365 ? '12 months' : h + ' days') + '</div><div class="v">' + line(sc) + '</div></div>').join('') + '</div>';
+  const pl = c.plan, pa = c.pace, tr = c.trend;
+  const gap = (a, bb, unit) => a != null && bb != null ? (a - bb >= 0 ? '+' : '-') + jnNum(Math.abs(a - bb), unit) : null;
+  const msg = []; const gL = gap(pl.listings, pa.listings), gG = gap(pl.gci, pa.gci, 'rand'), sL = gap(tr.listings, pa.listings), sG = gap(tr.gci, pa.gci, 'rand');
+  if (gL) msg.push('<li class="good"><b>Doing the plan</b> instead of carrying on: ' + gL + ' listings' + (gG ? ', ' + gG + ' GCI' : '') + ' in ' + (h === 365 ? '12 months' : h + ' days') + '.</li>');
+  if (sL && tr.listings != null && pa.listings != null && tr.listings < pa.listings) msg.push('<li class="bad"><b>If the slide continues</b>: ' + sL + ' listings' + (sG ? ', ' + sG + ' GCI' : '') + ' against today\'s pace.</li>');
+  if (c.stop.listings != null && pa.listings) msg.push('<li class="bad"><b>If activity stops</b>: no new listings, ' + jnNum(pa.listings) + ' fewer than today\'s pace' + (pa.gci ? ' (' + jnNum(pa.gci, 'rand') + ' GCI not earned)' : '') + '.</li>');
+  if (md.db && md.db.out_day) msg.push('<li class="warn"><b>Database:</b> contacts are being removed at about ' + jnNum(md.db.out_day * 7) + ' a week; with no new contacts it shrinks to ' + jnNum(md.dbAt.stop) + '.</li>');
+  if (msg.length) s += '<ul class="jins jmsg">' + msg.join('') + '</ul>';
+  // levers and assumptions
+  const num = (id, v, step, lab, help) => '<label class="jlv"><span>' + lab + '</span><input type="number" min="0" step="' + step + '" id="' + id + '" value="' + (v == null ? '' : Math.round(v * 1000) / 1000) + '"><i>' + help + '</i></label>';
+  const src = k => { const x = f[k]; return x && x.value != null && st.as[k] === x.value ? esc(x.source + (x.sample ? ' (' + x.sample + ')' : '')) : st.as[k] != null ? 'your own figure' : 'no data yet: enter your figure'; };
+  const pct = k => st.as[k] != null ? Math.round(st.as[k] * 1000) / 10 : null;
+  const curP = (k, mult, unit) => b[k] ? 'now ' + jnNum(b[k].pace_day * mult) + unit : 'no history yet';
+  s += '<details class="jdet" open><summary>Your actions (X, Y and Z)</summary><div class="jlvs">'
+    + num('jlC', st.lv.contacts_per_day, '1', 'New contacts per day', curP('contacts_added', 1, ' a day'))
+    + num('jlK', st.lv.calls_per_day, '1', 'Calls per day', curP('calls', 1, ' a day'))
+    + num('jlL', st.lv.listings_per_month, '0.5', 'New listings per month', md.lstPace ? 'now ' + jnNum(md.lstPace.pace_day * JP.M) + ' a month (MAPP)' : 'no MAPP history')
+    + num('jlW', st.lv.weeks_per_week, '0.5', 'Onboarding weeks per week', j.technology ? j.technology.weeks_done + ' of ' + j.technology.weeks_needed + ' done' : '') + '</div></details>'
+    + '<details class="jdet"><summary>Assumptions (with their sources)</summary><div class="jlvs">'
+    + num('jaA', pct('calls_to_conv'), '0.1', 'Calls to conversations %', src('calls_to_conv')) + num('jaB', pct('conv_to_appt'), '0.1', 'Conversations to appointments %', src('conv_to_appt'))
+    + num('jaC', pct('appt_to_listing'), '0.1', 'Appointments to listings %', src('appt_to_listing')) + num('jaD', pct('listing_to_sale'), '0.1', 'Listings that sell %', src('listing_to_sale'))
+    + num('jaP', st.as.avg_price, '10000', 'Average price (R)', src('avg_price')) + num('jaQ', st.as.commission_pct, '0.1', 'Commission %', src('commission_pct'))
+    + num('jaS', st.as.split_pct, '1', 'Your split %', src('split_pct')) + num('jaT', st.as.days_to_sale, '1', 'Days from listing to sale', st.as.days_to_sale != null ? 'your own figure' : 'not recorded yet: sales are counted without a delay')
+    + num('jaG', st.as.gci_goal, '10000', '12-month GCI goal (R)', 'shows what it takes') + '</div><p class="small muted" style="margin:6px 0 0">Sources in order: your Club 201 numbers, your MAPP listings, your AgentOS business plan, then KW Edge as a whole. List price stands in for the sale price.</p></details>';
+  // outcomes table
+  const rows = [['Database size', md.dbAt, null], ['Calls', c, 'calls'], ['Conversations', c, 'conv'], ['Appointments', c, 'appts'], ['New listings', c, 'listings'], ['Sales', c, 'sales'], ['GCI', c, 'gci', 'rand'], ['Your share after split', c, 'share', 'rand']];
+  s += '<div class="tablebox"><table class="jnt"><thead><tr><th>In ' + (h === 365 ? '12 months' : h + ' days') + '</th>' + JP.SC.map(sc => '<th class="num ' + sc + '">' + JN_LABEL[sc] + '</th>').join('') + '<th class="num">Plan vs carrying on</th></tr></thead><tbody>'
+    + rows.map(r => { const v = sc => r[2] ? r[1][sc][r[2]] : r[1][sc]; if (JP.SC.every(sc => v(sc) == null)) return ''; const g = v('plan') != null && v('pace') != null ? v('plan') - v('pace') : null;
+      return '<tr><td>' + r[0] + '</td>' + JP.SC.map(sc => '<td class="num">' + jnNum(v(sc), r[3]) + '</td>').join('') + '<td class="num ' + (g == null ? '' : g > 0 ? 'up' : g < 0 ? 'down' : '') + '">' + (g == null ? '-' : (g >= 0 ? '+' : '-') + jnNum(Math.abs(g), r[3])) + '</td></tr>'; }).join('')
+    + '</tbody></table></div>';
+  // trajectory chart for the selected metric
+  const opts = Object.keys(b).filter(k => jnName(j, k));
+  s += '<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px"><h3 style="margin:0">Trajectory</h3><label class="small">Metric <select id="jnM">' + opts.map(k => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(jnName(j, k)) + '</option>').join('') + '</select></label></div>' + jnChart(j, sel, st);
+  // milestones by scenario and reverse planning
+  const eta = jnEtas(j, md); if (eta) s += eta;
+  const rv = JP.reverse(st.as.gci_goal, st.as);
+  if (st.as.gci_goal) s += '<div class="jrev"><h3>What a ' + jnNum(st.as.gci_goal, 'rand') + ' year takes</h3>' + (rv ? '<div class="grid g4">' + [['Sales', rv.sales, 'in 12 months'], ['Listings', rv.listings, rv.per_month.listings != null ? jnNum(rv.per_month.listings) + ' a month' : 'needs the listing sale rate'], ['Appointments', rv.appts, rv.per_month.appts != null ? jnNum(rv.per_month.appts) + ' a month' : 'needs the appointment rate'], ['Calls', rv.calls, rv.per_day.calls != null ? jnNum(rv.per_day.calls) + ' a working day' : 'needs the call rates']].map(x => '<div class="kpi"><div class="l">' + x[0] + '</div><div class="v num">' + jnNum(x[1]) + '</div><div class="s">' + x[2] + '</div></div>').join('') + '</div><p class="small muted">Working back from the goal with the assumptions above (' + rv.working_days + ' working days).</p>' : '<p class="small muted">Add the average price and commission % to work this out.</p>') + '</div>';
+  // plan tracking
+  s += jnTracking(j);
+  s += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">' + (j.can_plan ? '<button class="btn red sm" id="jnSave">' + (j.plan ? 'Update the plan' : 'Commit to this plan') + '</button>' + (j.plan ? '<button class="btn sm" id="jnEnd">End the plan</button>' : '') : '') + '<button class="btn sm" id="jnReset">Back to my figures</button></div>'
+    + '<p class="small muted" style="margin:8px 0 0">How it works: <b>current pace</b> is your average over the latest 4 weeks (MAPP listings over 90 days); <b>trend</b> carries on the weekly change fitted to your last 4 to 12 complete weeks (it equals pace until there are 4 weeks); <b>activity stops</b> adds nothing new, and your database keeps losing contacts at your recorded removal rate. Sales and GCI follow from listings with the assumptions shown.</p></div>';
+  return s;
+}
+function jnName(j, k) { const m = j.metrics.find(x => x.key === k); return m ? m.name : ''; }
+function jnPlanDay(k, st) { return k === 'db_contacts' || k === 'contacts_added' ? st.lv.contacts_per_day : k === 'calls' ? st.lv.calls_per_day : k === 'mapp_new_listings' ? (st.lv.listings_per_month != null ? st.lv.listings_per_month / JP.M : null) : k === 'tr_weeks' ? (st.lv.weeks_per_week != null ? st.lv.weeks_per_week / 7 : null) : null; }
+function jnChart(j, k, st) {
+  const bl = j.baselines[k]; if (!bl) return '';
+  const m = j.metrics.find(x => x.key === k), unit = m ? m.unit : 'count', h = st.h, from = JP.add(j.today, -Math.max(60, h));
+  const hist = (j.series[k] || []).filter(p => p.day >= from).map(p => ({ day: p.day, value: p.value }));
+  if (bl.kind === 'flow' && hist.length && hist[hist.length - 1].day < j.today) hist.push({ day: j.today, value: bl.current });
+  const pd = jnPlanDay(k, st), lines = {}; JP.SC.forEach(sc => { const p = JP.path(bl, sc, h, sc === 'plan' ? pd : null, j.today); if (p.length) lines[sc] = p; });
+  const all = hist.concat(...Object.values(lines)); if (!all.length) return '';
+  const W = 760, H = 270, L = 58, R = 14, T = 14, B = H - 28, days = all.map(p => Date.parse(p.day)), t0 = Math.min(...days), t1 = Math.max(...days), vs = all.map(p => p.value), lo = Math.min(0, ...vs), hi = Math.max(1, ...vs) * 1.06;
+  const x = d => L + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => T + (B - T) * (1 - (v - lo) / (hi - lo));
+  const line = pts => pts.map((p, i) => (i ? 'L' : 'M') + x(p.day).toFixed(1) + ' ' + y(p.value).toFixed(1)).join(' ');
+  let s = '<div class="jchart" id="jnC"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc((m ? m.name : k) + ': history and four projections') + '">';
+  [lo, (lo + hi) / 2, hi].forEach(v => s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="jgrid"/><text x="' + (L - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" class="jax" text-anchor="end">' + esc((unit === 'rand' ? 'R ' : '') + cAxisNum(v)) + '</text>');
+  s += '<line x1="' + x(j.today).toFixed(1) + '" x2="' + x(j.today).toFixed(1) + '" y1="' + T + '" y2="' + B + '" class="jtoday"/><text x="' + (x(j.today) + 4).toFixed(1) + '" y="' + (T + 10) + '" class="jax">today</text>';
+  [JP.add(j.today, -Math.max(60, h)), j.today, JP.add(j.today, h)].forEach(d => s += '<text x="' + x(d).toFixed(1) + '" y="' + (H - 8) + '" class="jax" text-anchor="middle">' + esc(fmtD(d) + ' ' + d.slice(2, 4)) + '</text>');
+  if (hist.length > 1) s += '<path d="' + line(hist) + '" class="jline"/>';
+  ['stop', 'trend', 'pace', 'plan'].forEach(sc => { if (lines[sc]) s += '<path d="' + line(lines[sc]) + '" class="jp ' + sc + '"/>'; });
+  s += '<line class="jcur" x1="0" x2="0" y1="' + T + '" y2="' + B + '" style="display:none"/></svg><div class="jtip" hidden></div></div>'
+    + '<div class="jleg">' + JP.SC.filter(sc => lines[sc]).map(sc => '<span class="' + sc + '"><i></i>' + JN_LABEL[sc] + '</span>').join('') + '<span class="hist"><i></i>Recorded</span></div>'
+    + '<p class="small muted" style="margin:4px 0 0">' + esc(m ? m.name : k) + (bl.kind === 'flow' ? ': lifetime total. ' : ': current total. ') + 'Pace ' + jnNum(bl.pace_day * 7) + ' a week' + (bl.slope_week != null ? ', trend ' + (bl.slope_week >= 0 ? '+' : '') + jnNum(bl.slope_week) + ' a week per week over ' + bl.weeks_used + ' weeks' : ', trend needs 4 complete weeks (has ' + bl.weeks_used + ')') + '. Recorded up to ' + esc(fmtD(bl.as_of)) + '.</p>';
+  jnChart.d = { lines, hist, x, W, unit, today: j.today };
+  return s;
+}
+function jnChartWire() {
+  const box = $('jnC'), d = jnChart.d; if (!box || !d) return; const svg = box.querySelector('svg'), tip = box.querySelector('.jtip'), cur = svg.querySelector('.jcur');
+  const show = ev => { const r = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left, vx = px / r.width * d.W;
+    const near = pts => pts.reduce((a, p) => Math.abs(d.x(p.day) - vx) < Math.abs(d.x(a.day) - vx) ? p : a, pts[0]);
+    const anyP = near(Object.values(d.lines).flat().concat(d.hist)); cur.setAttribute('x1', d.x(anyP.day)); cur.setAttribute('x2', d.x(anyP.day)); cur.style.display = '';
+    let h = '<b>' + esc(fmtD(anyP.day) + ' ' + anyP.day.slice(0, 4)) + '</b>';
+    if (anyP.day <= d.today) { const p = near(d.hist.length ? d.hist : [anyP]); h += '<div>Recorded: <b>' + jnNum(p.value, d.unit) + '</b></div>'; }
+    else JP.SC.forEach(sc => { if (!d.lines[sc]) return; const p = near(d.lines[sc]); h += '<div class="t' + sc + '">' + JN_LABEL[sc] + ': <b>' + jnNum(p.value, d.unit) + '</b></div>'; });
+    tip.innerHTML = h; tip.hidden = false; tip.style.left = Math.min(Math.max(8, px + 14), r.width - tip.offsetWidth - 8) + 'px'; tip.style.top = '8px'; };
+  svg.addEventListener('mousemove', show); svg.addEventListener('touchstart', show, { passive: true }); svg.addEventListener('mouseleave', () => { tip.hidden = true; cur.style.display = 'none'; });
+}
+function jnEtas(j, md) {
+  const st = md.st, b = j.baselines, rows = [];
+  if (b.db_contacts) { const next = [201, 500, 1000, 2000, 5000, 10000].find(t => t > b.db_contacts.current); if (next) rows.push([next.toLocaleString('en-ZA') + ' database contacts', sc => JP.eta(b.db_contacts, sc, next, st.lv.contacts_per_day)]); }
+  if (j.technology && j.technology.weeks_done < j.technology.weeks_needed) { const left = j.technology.weeks_needed - j.technology.weeks_done, wb = b.tr_weeks;
+    rows.push(['Blue tick (' + left + ' more week' + (left === 1 ? '' : 's') + ')', sc => { if (sc === 'stop') return null; const perDay = sc === 'plan' ? (st.lv.weeks_per_week || 0) / 7 : wb ? (sc === 'pace' ? wb.pace_day : (JP.at(wb, 'trend', 28) - wb.current) / 28) : 0; return perDay > 0 ? Math.ceil(left / perDay) : null; }]); }
+  const xp = b.tr_xp; if (xp) { const next = [500, 1000, 2500, 5000, 10000].find(t => t > xp.current); if (next) rows.push([next.toLocaleString('en-ZA') + ' Tech Race XP', sc => sc === 'plan' ? null : JP.eta(xp, sc, next, null)]); }
+  if (!rows.length) return '';
+  const fmt = d => d == null ? '<span class="muted">not reached</span>' : d === 0 ? 'reached' : esc(fmtD(JP.add(j.today, d)) + ' ' + JP.add(j.today, d).slice(0, 4)) + ' <span class="muted">(' + d + ' days)</span>';
+  return '<h3 style="margin:16px 0 6px">When you get there</h3><div class="tablebox"><table class="jnt"><thead><tr><th>Milestone</th>' + JP.SC.map(sc => '<th class="' + sc + '">' + JN_LABEL[sc] + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td>' + JP.SC.map(sc => '<td>' + fmt(r[1](sc)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function jnTracking(j) {
+  const p = j.plan, t = j.tracking; if (!p || !t) return '';
+  const LB = { contacts_per_day: 'New contacts', calls_per_day: 'Calls', listings_per_month: 'New listings (MAPP)' }, ST = { on_track: 'On track', behind: 'Behind', off_track: 'Off track', started: 'Just started', no_levers: 'Nothing to measure yet' };
+  return '<div class="jtrack ' + t.status + '"><h3>Plan against actual <span class="jtag ' + (t.status === 'on_track' ? 'growing' : t.status === 'behind' || t.status === 'off_track' ? 'declining' : '') + '">' + ST[t.status] + '</span></h3><p class="small muted">Committed on ' + esc(fmtD(p.start_day) + ' ' + p.start_day.slice(0, 4)) + ' by ' + esc(p.created_by || '') + ', day ' + t.days + ' of ' + p.horizon_days + '.</p>'
+    + (t.levers.length ? '<div class="tablebox"><table class="jnt"><thead><tr><th>Action</th><th class="num">Planned so far</th><th class="num">Recorded</th><th class="num">Progress</th></tr></thead><tbody>' + t.levers.map(l => '<tr><td>' + LB[l.lever] + '</td><td class="num">' + jnNum(l.planned) + '</td><td class="num">' + jnNum(l.actual) + '</td><td class="num ' + (l.pct >= 90 ? 'up' : 'down') + '">' + (l.pct == null ? '-' : l.pct + '%') + '</td></tr>').join('') + '</tbody></table></div>' : '') + '</div>';
+}
+function jNextWire(j, linkId) {
+  if (!$('jNext')) return; const st = jnState(j), rer = () => { const y = window.scrollY; render().then(() => window.scrollTo(0, y)); };
+  document.querySelectorAll('[data-jnh]').forEach(b => b.onclick = () => { st.h = Number(b.dataset.jnh); rer(); });
+  const bind = (id, set) => { const e = $(id); if (e) e.onchange = () => { const v = e.value === '' ? null : Number(e.value); set(v != null && isFinite(v) && v >= 0 ? v : null); rer(); }; };
+  bind('jlC', v => st.lv.contacts_per_day = v); bind('jlK', v => st.lv.calls_per_day = v); bind('jlL', v => st.lv.listings_per_month = v); bind('jlW', v => st.lv.weeks_per_week = v);
+  bind('jaA', v => st.as.calls_to_conv = v == null ? null : v / 100); bind('jaB', v => st.as.conv_to_appt = v == null ? null : v / 100); bind('jaC', v => st.as.appt_to_listing = v == null ? null : v / 100); bind('jaD', v => st.as.listing_to_sale = v == null ? null : v / 100);
+  bind('jaP', v => st.as.avg_price = v); bind('jaQ', v => st.as.commission_pct = v); bind('jaS', v => st.as.split_pct = v); bind('jaT', v => st.as.days_to_sale = v); bind('jaG', v => st.as.gci_goal = v);
+  const m = $('jnM'); if (m) m.onchange = () => { S.jv.metric = m.value; rer(); };
+  const reset = $('jnReset'); if (reset) reset.onclick = () => { S.jn = null; rer(); };
+  const save = $('jnSave'); if (save) save.onclick = async () => { try { const r = await jcall('plan_save', Object.assign({ levers: st.lv, assumptions: st.as, horizon: st.h }, linkId ? { link_id: linkId } : {})); S.jData = r; S.jn = null; toast('Plan saved. Progress is tracked from today.'); rer(); } catch (e) { toast(e.message); } };
+  const end = $('jnEnd'); if (end) end.onclick = async () => { if (!confirm('End this plan? It stays in the history.')) return; try { const r = await jcall('plan_end', linkId ? { link_id: linkId } : {}); S.jData = r; S.jn = null; rer(); } catch (e) { toast(e.message); } };
+  jnChartWire();
+}
+/* ---------- Market Centre scenarios (leadership) ---------- */
+function jOfficeNext(j) {
+  const bl = j.office_baseline, m = j.metric; if (!bl) return m.kind === 'stock' ? '' : '';
+  const st = S.jbn = Object.assign({ h: 90, per: null, agents: j.active_agents || 0 }, S.jbn && S.jbn.key === m.key ? S.jbn : {}, { key: m.key }); if (st.per == null) st.per = Math.max(1, Math.round(bl.pace_day * 7 / Math.max(1, j.active_agents) * 10) / 10);
+  const h = st.h, planDay = bl.pace_day + st.per * st.agents / 7, v = sc => JP.at(bl, sc, h, sc === 'plan' ? planDay : null), base = bl.current;
+  const fmtH = h === 365 ? '12 months' : h + ' days', u = m.unit;
+  return '<div class="card jnext" id="jbNext" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><h2 style="margin:0">Market Centre: what happens next</h2><div class="small muted">' + esc(m.name) + ', from the office\'s recorded figures.</div></div><div class="seg">' + JN_H.map(x => '<button data-jbh="' + x + '" aria-pressed="' + (x === h) + '">' + (x === 365 ? '12 months' : x + ' days') + '</button>').join('') + '</div></div>'
+    + '<div class="row" style="gap:10px;flex-wrap:wrap;margin:10px 0"><label class="small">If <input type="number" min="0" id="jbA" value="' + st.agents + '" style="width:70px"> agents each add <input type="number" min="0" step="0.5" id="jbP" value="' + st.per + '" style="width:80px"> ' + esc(m.name.toLowerCase()) + ' a week on top of today\'s pace</label></div>'
+    + '<div class="jfut">' + JP.SC.map(sc => { const val = v(sc); return '<div class="jf ' + sc + '"><div class="l">' + JN_LABEL[sc] + '</div><div class="s">in ' + fmtH + '</div><div class="v"><b>' + jnNum(val != null ? val - base : null, u) + '</b> more ' + esc(m.name.toLowerCase()) + '</div></div>'; }).join('') + '</div>'
+    + '<p class="small muted" style="margin:6px 0 0">Office pace: ' + jnNum(bl.pace_day * 7, u) + ' a week (' + jnNum(bl.pace_day * 30.44, u) + ' a month)' + (bl.pace_day_90 != null ? ', 90-day pace ' + jnNum(bl.pace_day_90 * 30.44, u) + ' a month' : '') + (bl.slope_week != null ? ', weekly trend ' + (bl.slope_week >= 0 ? '+' : '') + jnNum(bl.slope_week, u) + ' per week' : '') + '. Plan vs carrying on: <b class="up">+' + jnNum((v('plan') || 0) - (v('pace') || 0), u) + '</b>; if the trend continues: <b class="' + ((v('trend') || 0) < (v('pace') || 0) ? 'down' : 'up') + '">' + ((v('trend') || 0) - (v('pace') || 0) >= 0 ? '+' : '-') + jnNum(Math.abs((v('trend') || 0) - (v('pace') || 0)), u) + '</b> against today\'s pace. ' + j.plans + ' agent' + (j.plans === 1 ? ' has' : 's have') + ' a committed plan.</p></div>';
+}
+function jOfficeNextWire() {
+  if (!$('jbNext')) return; const st = S.jbn, rer = () => { const y = window.scrollY; render().then(() => window.scrollTo(0, y)); };
+  document.querySelectorAll('[data-jbh]').forEach(b => b.onclick = () => { st.h = Number(b.dataset.jbh); rer(); });
+  const a = $('jbA'), p = $('jbP'); if (a) a.onchange = () => { st.agents = Math.max(0, Number(a.value) || 0); rer(); }; if (p) p.onchange = () => { st.per = Math.max(0, Number(p.value) || 0); rer(); };
 }
 
 window.addEventListener('hashchange', () => { if (/^#(invite|verify|reset)=/.test(location.hash)) boot(); });
