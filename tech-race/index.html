@@ -2167,7 +2167,7 @@ function jCard(s, sel) {
   return '<button class="jcard' + (sel ? ' on' : '') + '" data-jm="' + esc(s.key) + '"><span class="l">' + esc(s.name) + (s.private ? ' <span class="muted">(private)</span>' : '') + '</span>'
     + '<span class="v num">' + jNum(s.kind === 'flow' ? s.total : s.current, s.unit) + '</span>'
     + '<span class="s">' + (s.kind === 'flow' ? 'lifetime total' : 'current total') + '</span>'
-    + '<span class="g ' + d + '">' + jArrow(d) + ' ' + esc(growth) + (s.kind === 'flow' ? (s.overlap ? ' <i>too early to compare</i>' : ' <i>last ' + jWin(s.window_days) + ' vs first</i>') : ' <i>since ' + esc(fmtD(s.start_date)) + '</i>') + '</span></button>';
+    + (s.kind === 'flow' && s.overlap ? '<span class="g flat"><i>too early to compare</i></span>' : '<span class="g ' + d + '">' + jArrow(d) + ' ' + esc(growth) + (s.kind === 'flow' ? ' <i>last ' + jWin(s.window_days) + ' vs first</i>' : ' <i>since ' + esc(fmtD(s.start_date)) + '</i>') + '</span>') + '</button>';
 }
 function jDetail(s) {
   const u = s.unit, row = (k, v) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>';
