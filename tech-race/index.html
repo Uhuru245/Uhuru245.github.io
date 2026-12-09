@@ -2394,6 +2394,7 @@ function jNextSection(j) {
   if (gL) msg.push('<li class="good"><b>Doing the plan</b> instead of carrying on: ' + gL + ' listings' + (gG ? ', ' + gG + ' GCI' : '') + ' in ' + (h === 365 ? '12 months' : h + ' days') + '.</li>');
   if (sL && tr.listings != null && pa.listings != null && tr.listings < pa.listings) msg.push('<li class="bad"><b>If the slide continues</b>: ' + sL + ' listings' + (sG ? ', ' + sG + ' GCI' : '') + ' against today\'s pace.</li>');
   if (c.stop.listings != null && pa.listings) msg.push('<li class="bad"><b>If activity stops</b>: no new listings, ' + jnNum(pa.listings) + ' fewer than today\'s pace' + (pa.gci ? ' (' + jnNum(pa.gci, 'rand') + ' GCI not earned)' : '') + '.</li>');
+  if (st.as.days_to_sale == null && JP.SC.some(sc => c[sc].sales)) msg.push('<li class="warn"><b>Sales assume no delay:</b> every listing in the period is counted as able to sell within it. Enter your usual days from listing to sale under Assumptions for a truer picture.</li>');
   if (md.db && md.db.out_day) msg.push('<li class="warn"><b>Database:</b> contacts are being removed at about ' + jnNum(md.db.out_day * 7) + ' a week; with no new contacts it shrinks to ' + jnNum(md.dbAt.stop) + '.</li>');
   if (msg.length) s += '<ul class="jins jmsg">' + msg.join('') + '</ul>';
   // levers and assumptions
