@@ -350,6 +350,9 @@ body.tvmode .shell { display: block; min-height: 0; } body.tvmode .main { max-wi
 /* F1 loader */
 .vbadges { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: -.14em; } .vbadges .vtick { margin-left: 0; }
 .vtick { width: 1em; height: 1em; display: inline-block; vertical-align: -.14em; margin-left: 5px; flex: none; }
+/* badges are icons: never let a view's own 'svg { width: 100% }' rule (circuit, rings, charts) blow them up */
+svg.vtick, .vbadges svg.vtick { width: 1em !important; height: 1em !important; min-width: 0; max-width: 1em; display: inline-block; flex: none; transform: none; }
+.vbadges { white-space: nowrap; line-height: 1; }
 h1 .vtick { width: .8em; height: .8em; }
 .vlist { list-style: none; margin: 0; padding: 0; } .vlist li { padding: 8px 0; border-bottom: 1px solid var(--line); } .vlist li.off { color: var(--ink-3); } .vlist li.on { color: var(--ink); }
 .f1loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--bg); padding: 16px; transition: opacity .45s ease; --f1rate: .32s; }
