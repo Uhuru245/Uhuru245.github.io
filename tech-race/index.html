@@ -2188,6 +2188,29 @@ VIEWS.teams.after = () => {
   };
 })();
 
+/* Tenure cohorts: when the MCTT opens Command Centre (once a day per browser tab), agents are placed in New, Year 1,
+   Growing or Established from their KW join date. A cohort the MCTT picks in Placement is never changed; "No cohort" hands
+   the agent back to automatic. */
+(function () {
+  const base = VIEWS.centre.after;
+  VIEWS.centre.after = async () => {
+    if (base) base();
+    if (!isAdmin() || S.cohDay === new Date().toDateString()) return;
+    S.cohDay = new Date().toDateString();
+    let moved = 0, j;
+    try { for (let i = 0; i < 8; i++) { j = await tcall('cohorts'); moved += j.moved; if (!j.remaining || !j.moved) break; } }
+    catch (e) { S.cohDay = ''; return; }
+    if (moved) { S.ov = null; await render(); toast(moved + ' agent' + (moved === 1 ? '' : 's') + ' placed in their cohort by time at KW.'); }
+    else if (j && j.missing_cohorts && j.missing_cohorts.length) S.cohDay = '';
+  };
+  const baseA = VIEWS.agent.after;
+  VIEWS.agent.after = async () => {
+    await baseA();
+    const c = $('aCoh'); if (!c || c.parentNode.querySelector('.cohhint')) return;
+    c.insertAdjacentHTML('afterend', '<span class="small muted cohhint" style="display:block;margin-top:4px">Set automatically from time at KW. Pick another to fix it by hand; pick No cohort to go back to automatic.</span>');
+  };
+})();
+
 /* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
    Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
    smoothed or estimated: a metric with no records is not shown, and every figure shows its source and last-updated date. */
