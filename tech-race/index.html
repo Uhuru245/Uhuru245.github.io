@@ -653,7 +653,7 @@ function navItems() {
   const items = [];
   if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
   if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre']);
-  if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['verification', 'Verification'], ['journeys', 'Growth Journeys']);
+  if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['verification', 'Verification'], ['teams', 'Performance teams'], ['journeys', 'Growth Journeys']);
   if (isAdmin()) items.push(['comms', 'Messages']);
   if (isAdmin()) items.push(['reviews', 'Reviews'], ['challenges', 'Challenges'], ['content', 'Learning content'], ['points', 'Points']);
   if (isAdmin() || has('leader')) items.push(['race', 'Leaderboards'], ['homes', 'KW Homes Race'], ['tv', 'Office display']);
@@ -2118,6 +2118,75 @@ VIEWS.verification.after = () => {
   const p = $('vPair'); if (p) p.onclick = () => { if (confirm('Approve the Tech Race sync with fingerprint ' + p.dataset.fp + '?')) again('pair_sync', { fingerprint: p.dataset.fp }, 'Nightly sync approved.'); };
   const r = $('vRules'); if (r) r.onsubmit = e => { e.preventDefault(); const req = [...r.querySelectorAll('input:checked')].map(i => i.value); if (!req.length) return toast('Choose at least one week.'); again('rules', { required: req }, 'Required weeks saved. Ticks recalculated.'); };
 };
+
+/* ---------- Performance teams (MRET AgentOS agentos-teams) ----------
+   Every active agent is placed weekly in Pole Position, Podium, Midfield or Pit Lane from onboarding progress, Tech Race XP
+   in the last 4 weeks, new MAPP listings in 90 days and Club 201. The MCTT can override a team. The KW team from MAPP
+   (Placement, Team) is not changed. */
+const TEAMS_URL = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-teams';
+const T_ORDER = ['pole', 'podium', 'midfield', 'pit'], T_NAME = { pole: 'Pole Position', podium: 'Podium', midfield: 'Midfield', pit: 'Pit Lane' };
+const T_COL = { pole: '#d4af37', podium: '#bcc4cc', midfield: '#b88457', pit: '#5e6670' };
+async function tcall(action, x) {
+  let j; busy(1);
+  try { const r = await fetch(TEAMS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, token: S.token }, x || {})) }); j = await r.json(); }
+  catch (e) { throw new Error('Could not reach AgentOS. Check your connection and try again.'); }
+  finally { busy(-1); }
+  if (j.error === 'signin') { const e = new Error('Please sign in again.'); e.code = 'signin'; throw e; }
+  if (!j.ok) { const e = new Error(j.message || 'Something went wrong.'); e.code = j.error; throw e; }
+  return j;
+}
+const tMove = m => !m.previous_tier || m.previous_tier === m.tier ? '' : T_ORDER.indexOf(m.tier) < T_ORDER.indexOf(m.previous_tier) ? ' <span class="up small" title="Up from ' + T_NAME[m.previous_tier] + '">&#9650;</span>' : ' <span class="down small" title="Down from ' + T_NAME[m.previous_tier] + '">&#9660;</span>';
+const tParts = p => !p ? '' : '<ul class="small muted" style="margin:6px 0 0;padding-left:16px">'
+  + '<li>Onboarding ' + p.onboarding.value + '%: ' + p.onboarding.points + ' of ' + p.onboarding.of + '</li>'
+  + '<li>Tech Race XP, last 4 weeks ' + p.xp_4_weeks.value + ' (office bar ' + p.xp_4_weeks.bar + '): ' + p.xp_4_weeks.points + ' of ' + p.xp_4_weeks.of + '</li>'
+  + '<li>New MAPP listings, 90 days ' + p.listings_90_days.value + ' (office bar ' + p.listings_90_days.bar + '): ' + p.listings_90_days.points + ' of ' + p.listings_90_days.of + '</li>'
+  + '<li>Club 201 (' + esc(p.club201.value) + '): ' + p.club201.points + ' of ' + p.club201.of + '</li></ul>';
+
+VIEWS.teams = async () => {
+  const j = await tcall('board', S.tRecalc ? { recalc: true } : {}); S.tRecalc = false; S.tBoard = j;
+  return '<div class="ph"><div><h1>Performance teams</h1><p>Every active agent races in one of four teams, set every Monday from their performance and progression: onboarding progress (30 points), Tech Race XP in the last 4 weeks (30), new MAPP listings in the last 90 days (25) and Club 201 (15). Roughly the top 15% race in Pole Position, the next 25% on the Podium, the next 35% in Midfield and the rest in the Pit Lane, with a minimum score for each. Their KW team in Placement does not change.</p></div>'
+    + '<div class="row no-print"><span class="small muted">' + (j.computed_at ? 'Set ' + esc(fmtDT(j.computed_at)) : '') + '</span><button class="btn" id="tRe">Recalculate now</button></div></div>'
+    + '<div class="grid g4">' + j.tiers.map(t => '<div class="card" style="border-top:4px solid ' + T_COL[t.id] + '"><h2 style="margin-bottom:2px">' + esc(t.name) + '</h2><p class="small muted" style="margin:0 0 8px">' + t.members.length + ' agent' + (t.members.length === 1 ? '' : 's') + '</p>'
+      + (t.members.length ? t.members.map(m => '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" data-tagent="' + esc(m.techrace_user_id) + '"><span>' + esc(m.name) + tMove(m) + (m.override ? ' <span class="tag" title="' + esc('Set by ' + (m.override.by || 'the MCTT') + (m.override.reason ? ': ' + m.override.reason : '')) + '">set by you</span>' : '') + '</span><span class="num small">' + m.score + '</span></div>').join('') : empty('Nobody this week.')) + '</div>').join('') + '</div>'
+    + '<p class="small muted">Click an agent to see their score and to move them to another team. A team you set stays until you set it back to automatic.</p>';
+};
+VIEWS.teams.after = () => {
+  const b = $('tRe'); if (b) b.onclick = () => { S.tRecalc = true; render().then(() => toast('Teams recalculated.')); };
+  document.querySelectorAll('[data-tagent]').forEach(x => x.onclick = () => go('agent', x.dataset.tagent));
+};
+
+/* the agent page (MCTT): the performance team next to Placement, with the score and an override */
+(function () {
+  const base = VIEWS.agent.after;
+  VIEWS.agent.after = async () => {
+    if (base) base();
+    if (!isAdmin() || !document.querySelector('#aTeam')) return;
+    const id = S.arg; let j = S.tBoard;
+    try { if (!j || !j.tiers) j = S.tBoard = await tcall('board'); } catch (e) { return; }
+    const m = j.tiers.flatMap(t => t.members).find(x => x.techrace_user_id === id);
+    const card = document.querySelector('#aTeam').closest('.card'); if (!card) return;
+    card.insertAdjacentHTML('beforeend', '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><h3 style="margin:0 0 6px">Performance team</h3>'
+      + (!m ? '<p class="small muted" style="margin:0">Not in a performance team (only active agents are placed).</p>'
+        : '<div class="grid g3" style="align-items:end"><div><div class="v" style="font:italic 800 22px var(--race);color:' + T_COL[m.tier] + '">' + esc(T_NAME[m.tier]) + tMove(m) + '</div><div class="small muted">Score ' + m.score + ' of 100' + (m.override ? ' · automatic team: ' + esc(T_NAME[m.auto_tier]) : '') + '</div></div>'
+        + '<label class="f">Team<select id="tSel"><option value="auto"' + (!m.override ? ' selected' : '') + '>Automatic (' + esc(T_NAME[m.auto_tier]) + ')</option>' + T_ORDER.map(t => '<option value="' + t + '"' + (m.override && m.override.tier === t ? ' selected' : '') + '>' + T_NAME[t] + '</option>').join('') + '</select></label>'
+        + '<label class="f">Reason (if you set it)<input type="text" id="tWhy" maxlength="300" value="' + esc(m.override && m.override.reason || '') + '"></label></div><button class="btn" id="tSave" style="margin-top:8px">Save team</button>' + tParts(m.parts))
+      + '</div>');
+    const s = $('tSave'); if (s) s.onclick = async () => { try { S.tBoard = await tcall('set', { techrace_user_id: id, tier: $('tSel').value, reason: $('tWhy').value }); toast('Performance team saved.'); render(); } catch (e) { toast(e.message); } };
+  };
+})();
+
+/* the agent's own team, on their Verification page */
+(function () {
+  const base = VIEWS.verified && VIEWS.verified.after;
+  if (!VIEWS.verified) return;
+  VIEWS.verified.after = async () => {
+    if (base) base();
+    let j; try { j = await tcall('mine'); } catch (e) { return; }
+    const m = j.team, ph = document.querySelector('main .ph'); if (!m || !ph) return;
+    ph.insertAdjacentHTML('afterend', '<div class="card" style="border-left:4px solid ' + T_COL[m.tier] + '"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><div class="small muted">Your performance team this week</div><div style="font:italic 800 26px var(--race);color:' + T_COL[m.tier] + '">' + esc(T_NAME[m.tier]) + tMove(m) + '</div></div><div class="num" style="font-size:20px">' + m.score + '<span class="small muted"> of 100</span></div></div>'
+      + '<p class="small" style="margin:8px 0 4px"><b>' + (m.tier === 'pole' ? 'To stay here:' : 'To move up:') + '</b></p><ul class="small" style="margin:0;padding-left:18px">' + m.next.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + tParts(m.parts) + '<p class="small muted" style="margin:8px 0 0">Teams are set every Monday.</p></div>');
+  };
+})();
 
 /* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
    Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
