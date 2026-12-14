@@ -1,7 +1,60 @@
 {
-  "updated": "2026-12-07T06:45:00Z",
+  "updated": "2026-12-14T06:45:00Z",
   "source": "AI weekly plan for the KW Edge Tech Race. Written every Monday from the KWHomes Analytics Weekly Digest and the KW Homes Race figures.",
   "plans": [
+    {
+      "week_from": "2026-12-14",
+      "week_to": "2026-12-20",
+      "made_at": "2026-12-14T06:45:00Z",
+      "headline": "Visits rose to 1,678, but phone visits fell from 532 to 383 and Facebook sent none, so this week is about getting your links back into buyers' hands on WhatsApp and social.",
+      "advice": [
+        {
+          "title": "Get back on Facebook",
+          "text": "Facebook went from 55 visits to none last week. Post one listing with your KW Homes link on Tuesday and again on Thursday. A direct link counts for you; a screenshot does not."
+        },
+        {
+          "title": "Phone visits dropped a quarter",
+          "text": "Mobile visits fell from 532 to 383. Send your KW Homes site link with two matching listings to five active buyers on WhatsApp this week. Buyers open these on their phones."
+        },
+        {
+          "title": "Weekends finally woke up",
+          "text": "Friday to Sunday brought 480 visits, up from 105 the week before. Keep it going: share a fresh listing on Friday afternoon and your vCard on Saturday morning, when buyers plan viewings."
+        },
+        {
+          "title": "Google is starting to notice",
+          "text": "Google sent 11 visits, its best week since mid-November. Give every listing a full description with suburb, key features and price band, so local searches can find it."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "ai-site-25",
+          "name": "Site Surge",
+          "metric": "site",
+          "target": 25,
+          "xp": 30,
+          "rule": "Reach 25 or more site views this week",
+          "tip": "Put your KW Homes site link in your WhatsApp status and email signature, and send it to five active buyers with two matching listings."
+        },
+        {
+          "id": "ai-leads-2",
+          "name": "Two Leads",
+          "metric": "leads",
+          "target": 2,
+          "xp": 40,
+          "rule": "Get 2 or more leads through KW Homes this week",
+          "tip": "End every listing share with a clear ask: tap the enquiry or WhatsApp button on the page to book a viewing."
+        },
+        {
+          "id": "ai-pages-120",
+          "name": "Deep Browse",
+          "metric": "pages",
+          "target": 120,
+          "xp": 20,
+          "rule": "Reach 120 or more page views this week",
+          "tip": "Send buyers your full site, not one listing, so they browse several of your properties in one visit."
+        }
+      ]
+    },
     {
       "week_from": "2026-12-07",
       "week_to": "2026-12-13",
