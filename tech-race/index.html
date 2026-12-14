@@ -652,7 +652,7 @@ function signOut(msg) { if (S.token) ACC.save(ACC.list().filter(a => a.token !==
 function navItems() {
   const items = [];
   if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
-  if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre']);
+  if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre'], ['mctt', 'Command Centre 2027']);
   if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['verification', 'Verification'], ['teams', 'Performance teams'], ['journeys', 'Growth Journeys']);
   if (isAdmin()) items.push(['comms', 'Messages']);
   if (isAdmin()) items.push(['reviews', 'Reviews'], ['challenges', 'Challenges'], ['content', 'Learning content'], ['points', 'Points']);
@@ -2210,6 +2210,147 @@ VIEWS.teams.after = () => {
     c.insertAdjacentHTML('afterend', '<span class="small muted cohhint" style="display:block;margin-top:4px">Set automatically from time at KW. Pick another to fix it by hand; pick No cohort to go back to automatic.</span>');
   };
 })();
+
+/* ---------- MCTT Command Centre 2027 (MRET AgentOS agentos-mctt) ----------
+   The MCTT's annual objectives, 1-3-5, monthly focuses and weekly 4-1-1, a scorecard measured from existing records,
+   early warnings, a Chief of Staff (AI drafts need approval) and scheduled reports. Organiser only; leadership read-only
+   when the MCTT lists their email. */
+const MCTT_URL = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-mctt';
+async function mcall(action, x) {
+  let j; busy(1);
+  try { const r = await fetch(MCTT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, token: S.token, year: S.mYear || 2027 }, x || {})) }); j = await r.json(); }
+  catch (e) { throw new Error('Could not reach AgentOS. Check your connection and try again.'); }
+  finally { busy(-1); }
+  if (j.error === 'signin') { const e = new Error('Please sign in again.'); e.code = 'signin'; throw e; }
+  if (!j.ok) { const e = new Error(j.message || 'Something went wrong.'); e.code = j.error; throw e; }
+  return j;
+}
+const M_RAG = { green: 'var(--ok)', amber: 'var(--warn)', red: 'var(--red-ink)', grey: 'var(--ink-3)' };
+const M_RAGT = { green: 'On track', amber: 'Watch', red: 'Behind', grey: 'Not measured' };
+const M_ST = { planned: 'Planned', in_progress: 'In progress', done: 'Done', not_done: 'Not done', rescheduled: 'Moved' };
+const M_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const mVal = (v, u) => v === null || v === undefined ? '<span class="muted">no data</span>' : u === 'R' ? 'R' + Math.round(v).toLocaleString('en-ZA') : u === '%' ? v + '%' : esc(String(v));
+const mRag = r => '<span class="tag" style="color:' + M_RAG[r] + ';border-color:' + M_RAG[r] + '">' + M_RAGT[r] + '</span>';
+const mSrc = s => s === 'auto' ? '<span class="tag" title="Measured automatically from existing records">Auto</span>' : s === 'manual' ? '<span class="tag" title="Submitted by you with evidence">Submitted</span>' : '<span class="tag" title="No source yet">No data</span>';
+const mPct = p => p === null || p === undefined ? '<span class="muted">not measured</span>' : Math.round(p * 100) + '%';
+const mTile = (label, value, sub, r) => '<div class="kpi" style="border-left:4px solid ' + M_RAG[r || 'grey'] + '"><div class="l">' + esc(label) + '</div><div class="v" style="font-size:30px">' + value + '</div><div class="s">' + sub + '</div></div>';
+
+VIEWS.mctt = async () => {
+  const j = S.mOv = await mcall('overview'); const tab = S.mTab || 'dash', ro = j.role !== 'organiser';
+  const tabs = [['dash', 'Dashboard'], ['135', 'My 1-3-5'], ['411', 'My 4-1-1'], ['score', 'Scorecard'], ['cos', 'Chief of Staff']].concat(ro ? [] : [['set', 'Settings']]);
+  let body = '';
+  if (tab === 'dash') body = mDash(j); else if (tab === '135') body = m135(j); else if (tab === '411') body = await m411(j); else if (tab === 'score') body = mScore(j); else if (tab === 'cos') body = mCos(j); else body = mSet(j);
+  return '<div class="ph"><div><h1>MCTT Command Centre ' + j.year + '</h1><p class="small" style="max-width:80ch"><b>My ONE Thing:</b> ' + esc(j.plan.one_thing) + '</p></div>'
+    + (ro ? '<span class="tag">Leadership view (read-only)</span>' : '') + '</div>'
+    + '<div class="row no-print" style="flex-wrap:wrap;gap:6px;margin-bottom:14px">' + tabs.map(t => '<button class="btn' + (t[0] === tab ? ' dark' : '') + '" data-mtab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' + body;
+};
+function mDash(j) {
+  const k = key => j.kpis.find(x => x.key === key), t = x => mTile(x.label, mVal(x.value, x.unit), (x.target !== null ? 'Target ' + mVal(x.target, x.unit) + (x.annual && j.frac > 0 ? ' · expected now ' + mVal(x.expected, x.unit) : '') : '') + ' · ' + (x.source === 'auto' ? 'auto' : x.source === 'manual' ? 'submitted' : 'no data'), x.rag);
+  const ap = j.annual_pct, ex = Math.round(j.frac * 100);
+  const hist = j.history.length ? '<div class="row" style="align-items:flex-end;gap:4px;height:80px">' + j.history.map(h => '<div title="Week ' + h.n + ' (' + h.week + '): ' + (h.score === null ? 'nothing approved' : h.score + '%') + '" style="flex:1;min-width:6px;background:' + (h.score === null ? 'var(--line)' : h.score >= 90 ? 'var(--ok)' : h.score >= 70 ? 'var(--warn)' : 'var(--red)') + ';height:' + Math.max(4, h.score || 0) + '%"></div>').join('') + '</div><div class="small muted">Weekly execution, last ' + j.history.length + ' weeks</div>' : '<p class="small muted">Weekly execution history starts with your first 4-1-1 week (' + (j.weeks[0] ? j.weeks[0].start : '') + ').</p>';
+  const al = j.alerts.length ? j.alerts.map(a => '<div class="alert ' + (a.level === 'red' ? 'bad' : a.level === 'amber' ? 'warn' : 'info') + '"><b>' + esc(a.title) + '</b><div class="small">' + esc(a.detail) + '</div>' + (a.names && a.names.length ? '<div class="small" style="margin-top:4px">' + a.names.map(esc).join(', ') + '</div>' : '') + '</div>').join('') : '<div class="alert ok">Nothing needs your attention right now.</div>';
+  const src = j.sources, srcL = 'Tech Race ' + (src.techrace_live ? 'live' : 'copy ' + (src.techrace_copy ? fmtD(src.techrace_copy.slice(0, 10)) : 'missing')) + ' · Company Dollar ' + (src.company_dollar ? fmtD(src.company_dollar) : 'none') + ' · Cappers ' + (src.cappers ? fmtD(src.cappers) : 'none') + ' · Associates ' + (src.associates ? fmtD(src.associates) : 'none');
+  const mo = j.months.find(m => m.month === Number(j.today.slice(5, 7)) && String(j.year) === j.today.slice(0, 4));
+  return (mo ? '<div class="alert info"><b>' + M_MON[mo.month - 1] + ' focus:</b> ' + esc(mo.focus) + '</div>' : '')
+    + '<div class="grid g4" style="margin-bottom:12px">'
+    + mTile('Annual strategic completion', ap === null ? '<span class="muted">-</span>' : ap + '%', j.frac > 0 ? ex + '% of the year gone' : 'The year starts ' + (j.weeks[0] ? fmtD(j.weeks[0].start) : ''), ap === null ? 'grey' : j.frac > 0 ? (ap / ex >= j.plan.thresholds.green ? 'green' : ap / ex >= j.plan.thresholds.amber ? 'amber' : 'red') : 'grey')
+    + mTile('Weekly execution', j.weekly_score === null ? '<span class="muted">-</span>' : j.weekly_score + '%', j.this_week.filter(c => c.approved).length + ' commitments this week' + (j.drafts ? ' · ' + j.drafts + ' drafts to approve' : ''), j.weekly_score === null ? 'grey' : j.weekly_score >= 90 ? 'green' : j.weekly_score >= 70 ? 'amber' : 'red')
+    + mTile('Monthly performance', j.monthly_score === null ? '<span class="muted">-</span>' : j.monthly_score + '%', 'Approved commitments done this month', j.monthly_score === null ? 'grey' : j.monthly_score >= 90 ? 'green' : j.monthly_score >= 70 ? 'amber' : 'red')
+    + t(k('company_dollar_ytd')) + t(k('command_adoption')) + t(k('verification_rate')) + t(k('club201_participation')) + t(k('onboarding_avg')) + t(k('cappers_pct')) + t(k('reports_automated_pct')) + t(k('associates')) + t(k('company_dollar_month'))
+    + '</div><div class="grid g2"><div class="card"><h2>Needs your attention</h2>' + al + '</div><div class="card"><h2>Trend</h2>' + hist
+    + '<h3 style="margin-top:14px">Outstanding commitments</h3>' + (j.this_week.filter(c => c.approved && ['planned', 'in_progress'].includes(c.status)).map(c => '<div class="small">' + esc(c.title) + (c.deadline ? ' <span class="muted">due ' + fmtD(c.deadline) + '</span>' : '') + '</div>').join('') || '<p class="small muted">None open this week.</p>')
+    + '</div></div><p class="small muted">Sources: ' + srcL + '. Strategic completion is weighted from linked KPIs; strategies without a KPI use their approved commitments.</p>';
+}
+function m135(j) {
+  const ro = j.role !== 'organiser', P = ['Technology adoption and agent development', 'Production through technology', 'Automation, intelligence and profitability'];
+  return '<div class="grid g3">' + [1, 2, 3].map(p => '<div class="card"><h2>Priority ' + p + '</h2><p class="small muted" style="margin-top:-6px">' + P[p - 1] + '</p>'
+    + j.strategies.filter(s => s.priority === p).map(s => '<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><b class="small">' + p + '.' + s.seq + ' ' + esc(s.title) + '</b>' + mRag(s.rag) + '</div>'
+      + '<div class="bar" style="margin:6px 0"><i style="width:' + Math.round((s.progress || 0) * 100) + '%"></i></div><div class="small muted">' + mPct(s.progress) + (s.basis === 'kpi' ? ' · ' + esc(s.kpi.label) + ': ' + mVal(s.kpi.value, s.kpi.unit) + ' of ' + mVal(s.kpi.target, s.kpi.unit) : s.basis === 'commitments' ? ' · ' + s.done + ' of ' + s.commitments + ' commitments done' : ' · link a KPI or add commitments') + '</div>'
+      + (ro ? '' : '<button class="btn link small" data-mstrat="' + s.id + '">Edit</button>') + '</div>').join('')
+    + (ro ? '' : '<button class="btn small" data-mstrat="new:' + p + '">Add a strategy</button>') + '</div>').join('') + '</div>'
+    + '<div class="card"><h2>Monthly focus ' + j.year + '</h2><div class="tablebox"><table><thead><tr><th>Month</th><th>Focus</th><th>Notes</th><th></th></tr></thead><tbody>' + j.months.map(m => '<tr><td>' + M_MON[m.month - 1] + '</td><td><b>' + esc(m.focus) + '</b></td><td class="small">' + esc(m.notes || '') + '</td><td>' + (ro ? '' : '<button class="btn link small" data-mmonth="' + m.month + '">Edit</button>') + '</td></tr>').join('') + '</tbody></table></div></div>';
+}
+async function m411(j) {
+  const ws = S.mWeek || j.week, w = j.weeks.find(x => x.start === ws), ro = j.role !== 'organiser';
+  const wk = await mcall('week', { week_start: ws }); S.mWk = wk; const cs = wk.commitments, sn = id => { const s = j.strategies.find(x => x.id === id); return s ? s.priority + '.' + s.seq : '-'; };
+  const mon = j.months.find(m => m.month === Number(ws.slice(5, 7)));
+  const drafts = cs.filter(c => !c.approved);
+  return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="row" style="gap:6px"><button class="btn" data-mwk="-7">&larr;</button><select id="mWsel">' + j.weeks.map(x => '<option value="' + x.start + '"' + (x.start === ws ? ' selected' : '') + '>Week ' + x.n + ' · ' + fmtD(x.start) + ' to ' + fmtD(x.end) + '</option>').join('') + (w ? '' : '<option selected value="' + ws + '">Week of ' + fmtD(ws) + '</option>') + '</select><button class="btn" data-mwk="7">&rarr;</button></div>'
+    + (ro ? '' : '<div class="row" style="gap:6px"><button class="btn" id="mAi">Draft with Chief of Staff</button><button class="btn red" id="mAdd">Add commitment</button></div>') + '</div>'
+    + (mon ? '<p class="small" style="margin:8px 0 0"><b>' + M_MON[mon.month - 1] + ' focus:</b> ' + esc(mon.focus) + '</p>' : '')
+    + '<p class="small muted">Execution this week: ' + (wk.score === null ? 'nothing approved yet' : wk.score + '%') + '</p></div>'
+    + (drafts.length && !ro ? '<div class="alert warn"><b>' + drafts.length + ' AI draft' + (drafts.length === 1 ? '' : 's') + ' waiting for your approval.</b> Drafts are not official and do not count until you approve them. Edit or delete any you do not want. <button class="btn small" id="mApprove">Approve all drafts</button></div>' : '')
+    + '<div class="tablebox"><table><thead><tr><th>1-3-5</th><th>Commitment</th><th>KPI</th><th>Target</th><th>Actual</th><th>Status</th><th>Deadline</th><th></th></tr></thead><tbody>'
+    + (cs.length ? cs.map(c => '<tr' + (c.approved ? '' : ' style="opacity:.75"') + '><td>' + sn(c.strategy_id) + '</td><td><b>' + esc(c.title) + '</b>' + (c.approved ? '' : ' <span class="tag">AI draft</span>') + (c.evidence ? '<div class="small muted">Evidence: ' + esc(c.evidence) + '</div>' : '') + (c.reason ? '<div class="small muted">Why: ' + esc(c.reason) + '</div>' : '') + (c.corrective ? '<div class="small muted">Next: ' + esc(c.corrective) + '</div>' : '') + '</td><td class="small">' + esc(c.kpi || '') + '</td><td>' + (c.target ?? '') + '</td><td>' + (c.actual ?? '') + '</td><td><span class="tag ' + (c.status === 'done' ? 'verified' : c.status === 'not_done' ? 'overdue' : c.status === 'in_progress' ? 'in_progress' : '') + '">' + M_ST[c.status] + '</span></td><td class="small">' + (c.deadline ? fmtD(c.deadline) : '') + '</td><td>' + (ro || c.status === 'rescheduled' ? '' : '<button class="btn link small" data-mc="' + c.id + '">Edit</button>') + '</td></tr>').join('') : '<tr><td colspan="8" class="muted">No commitments for this week yet.</td></tr>')
+    + '</tbody></table></div>';
+}
+function mScore(j) {
+  const ro = j.role !== 'organiser';
+  return '<div class="tablebox"><table><thead><tr><th>Measure</th><th>Now</th><th>Target</th><th>Expected now</th><th>Status</th><th>Source</th><th>As of</th><th></th></tr></thead><tbody>' + j.kpis.map(k => '<tr><td><b>' + esc(k.label) + '</b><div class="small muted">' + esc(k.how) + (k.note ? ' ' + esc(k.note) : '') + '</div></td><td>' + mVal(k.value, k.unit) + '</td><td>' + (k.target === null ? '' : mVal(k.target, k.unit)) + '</td><td>' + (k.annual && k.target !== null ? (j.frac > 0 ? mVal(k.expected, k.unit) : '<span class="muted">from Jan</span>') : '') + '</td><td>' + mRag(k.rag) + '</td><td>' + mSrc(k.source) + '</td><td class="small">' + (k.as_of ? fmtD(String(k.as_of).slice(0, 10)) : '') + '</td><td>' + (ro ? '' : '<button class="btn link small" data-mkpi="' + k.key + '">Submit figure</button>') + '</td></tr>').join('') + '</tbody></table></div>'
+    + '<p class="small muted">Auto measures come from the Tech Race, Club 201, verification, MAPP and KW Homes records. A submitted figure needs evidence and is used only where no automatic measure exists. Thresholds: green at ' + Math.round(j.plan.thresholds.green * 100) + '% of target, amber at ' + Math.round(j.plan.thresholds.amber * 100) + '%. Annual totals are compared with the share of the year gone.</p>';
+}
+function mCos(j) {
+  const ro = j.role !== 'organiser', b = (k, l) => '<button class="btn" data-mai="' + k + '">' + l + '</button>', r = (k, l) => '<button class="btn" data-mrep="' + k + '">' + l + '</button>';
+  return (ro ? '' : '<div class="card"><h2>Ask your Chief of Staff</h2><p class="small muted">Written by AI from your recorded numbers only. Nothing becomes a commitment until you approve it.</p><div class="row" style="flex-wrap:wrap;gap:6px">' + b('morning', 'Morning review') + b('challenge', 'Challenge my week') + b('agenda', 'Leadership meeting agenda') + b('report_week', 'Weekly report') + b('report_month', 'Monthly report') + b('report_quarter', 'Quarterly review') + '</div><div id="mAiOut" style="margin-top:12px"></div></div>')
+    + '<div class="card"><h2>Scheduled reports</h2><p class="small muted">Sent to you by your AgentOS Mailer (Africa/Johannesburg): weekdays 07:00 priorities and overdue commitments; Monday 07:00 your 4-1-1; Friday 15:00 weekly review; last working day 16:00 monthly report (and quarterly in March, June, September and December). ' + (j.plan.reports_enabled ? 'They start in ' + j.year + '.' : 'Reports are switched off in Settings.') + '</p><div class="row" style="flex-wrap:wrap;gap:6px">' + r('daily', 'Preview daily') + r('weekly_plan', 'Preview weekly plan') + r('weekly_review', 'Preview weekly review') + r('monthly', 'Preview monthly') + r('quarterly', 'Preview quarterly') + '</div><pre id="mRepOut" class="small" style="white-space:pre-wrap;margin-top:12px"></pre></div>'
+    + '<div class="card"><h2>Recent notes</h2><div id="mNotes" class="small muted">Loading...</div></div>';
+}
+function mSet(j) {
+  const o = j.plan.objectives, f = (k, l) => '<label class="f">' + l + '<input type="number" min="0" id="mo_' + k + '" value="' + (o[k] ?? '') + '"></label>';
+  return '<div class="card"><h2>Annual objectives ' + j.year + '</h2><div class="grid g4">' + f('company_dollar_year', 'Company Dollar (year, R)') + f('company_dollar_month', 'Company Dollar (month, R)') + f('associates', 'Associates') + f('productive_agents', 'Productive agents') + f('rookies', 'Rookies') + f('closed_units', 'Closed units') + f('cappers_pct', 'Cappers (%)') + '</div>'
+    + '<label class="f">My ONE Thing<textarea id="mOne" rows="3">' + esc(j.plan.one_thing) + '</textarea></label>'
+    + '<div class="grid g3"><label class="f">Green from (share of target)<input type="number" step="0.05" id="mG" value="' + j.plan.thresholds.green + '"></label><label class="f">Amber from<input type="number" step="0.05" id="mA" value="' + j.plan.thresholds.amber + '"></label><label class="f">Scheduled reports<select id="mRep"><option value="1"' + (j.plan.reports_enabled ? ' selected' : '') + '>On</option><option value="0"' + (j.plan.reports_enabled ? '' : ' selected') + '>Off</option></select></label></div>'
+    + '<label class="f">Leadership access (read-only), one Tech Race email per line<textarea id="mLead" rows="3">' + esc((j.plan.leadership_emails || []).join('\n')) + '</textarea></label><p class="small muted">Only the people listed here, signed in with that Tech Race email, can view the Command Centre. They cannot change anything. Every change is logged.</p>'
+    + '<button class="btn red" id="mSave">Save settings</button></div>';
+}
+VIEWS.mctt.after = () => {
+  const j = S.mOv; if (!j) return;
+  document.querySelectorAll('[data-mtab]').forEach(b => b.onclick = () => { S.mTab = b.dataset.mtab; render(); });
+  const reload = async (fn, msg) => { try { await fn(); if (msg) toast(msg); render(); } catch (e) { toast(e.message); } };
+  // 1-3-5
+  document.querySelectorAll('[data-mstrat]').forEach(b => b.onclick = () => {
+    const v = b.dataset.mstrat, isNew = v.startsWith('new:'), s = isNew ? { priority: Number(v.slice(4)), seq: j.strategies.filter(x => x.priority === Number(v.slice(4))).length + 1, title: '', kpi_key: '', target: '', weight: 1 } : j.strategies.find(x => x.id === v);
+    const kk = j.kpis.map(k => '<option value="' + k.key + '"' + (s.kpi_key === k.key ? ' selected' : '') + '>' + esc(k.label) + '</option>').join('');
+    dlg((isNew ? 'Add' : 'Edit') + ' strategy ' + s.priority + '.' + s.seq, '<div class="form"><label class="f">Strategy<textarea id="sT" rows="2">' + esc(s.title) + '</textarea></label><div class="grid g3"><label class="f">Number<input type="number" min="1" max="9" id="sQ" value="' + s.seq + '"></label><label class="f">Measured by<select id="sK"><option value="">Its commitments</option>' + kk + '</select></label><label class="f">Target<input type="number" id="sV" value="' + (s.target ?? '') + '"></label></div><label class="f">Weight in the annual score<input type="number" step="0.5" min="0" id="sW" value="' + (s.weight ?? 1) + '"></label></div>',
+      '<button class="btn" data-close>Cancel</button><button class="btn red" id="sGo">Save</button>', () => { $('sGo').onclick = () => reload(async () => { await mcall('strategy_save', { id: isNew ? null : s.id, priority: s.priority, seq: Number($('sQ').value), title: $('sT').value, kpi_key: $('sK').value || null, target: $('sV').value === '' ? null : Number($('sV').value), weight: Number($('sW').value) }); $('dlg').close(); }, 'Strategy saved.'); });
+  });
+  document.querySelectorAll('[data-mmonth]').forEach(b => b.onclick = () => { const m = j.months.find(x => x.month === Number(b.dataset.mmonth));
+    dlg(M_MON[m.month - 1] + ' focus', '<div class="form"><label class="f">Focus<input type="text" id="fF" value="' + esc(m.focus) + '"></label><label class="f">Notes<textarea id="fN" rows="3">' + esc(m.notes || '') + '</textarea></label></div>', '<button class="btn" data-close>Cancel</button><button class="btn red" id="fGo">Save</button>',
+      () => { $('fGo').onclick = () => reload(async () => { await mcall('month_save', { month: m.month, focus: $('fF').value, notes: $('fN').value }); $('dlg').close(); }, 'Saved.'); }); });
+  // 4-1-1
+  const ws = $('mWsel'); if (ws) ws.onchange = () => { S.mWeek = ws.value; render(); };
+  document.querySelectorAll('[data-mwk]').forEach(b => b.onclick = () => { const d = new Date((S.mWeek || j.week) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + Number(b.dataset.mwk)); S.mWeek = d.toISOString().slice(0, 10); render(); });
+  const cDlg = c => { const week = S.mWeek || j.week; c = c || { week_start: week, status: 'planned', deadline: '' };
+    const so = j.strategies.map(s => '<option value="' + s.id + '"' + (c.strategy_id === s.id ? ' selected' : '') + '>' + s.priority + '.' + s.seq + ' ' + esc(s.title.slice(0, 70)) + '</option>').join('');
+    const st = ['planned', 'in_progress', 'done', 'not_done'].map(x => '<option value="' + x + '"' + (c.status === x ? ' selected' : '') + '>' + M_ST[x] + '</option>').join('');
+    dlg(c.id ? 'Edit commitment' : 'Add commitment', '<div class="form"><label class="f">Linked 1-3-5 strategy<select id="cS"><option value="">None</option>' + so + '</select></label><label class="f">Commitment<input type="text" id="cT" value="' + esc(c.title || '') + '"></label>'
+      + '<div class="grid g3"><label class="f">KPI<input type="text" id="cK" value="' + esc(c.kpi || '') + '"></label><label class="f">Target<input type="number" id="cV" value="' + (c.target ?? '') + '"></label><label class="f">Actual<input type="number" id="cA" value="' + (c.actual ?? '') + '"></label></div>'
+      + '<div class="grid g3"><label class="f">Status<select id="cSt">' + st + '</select></label><label class="f">Deadline<input type="date" id="cD" value="' + (c.deadline || '') + '"></label><label class="f">Week of<input type="date" id="cW" value="' + (c.week_start || week) + '"></label></div>'
+      + '<label class="f">Supporting evidence<input type="text" id="cE" value="' + esc(c.evidence || '') + '"></label><label class="f">Notes<textarea id="cN" rows="2">' + esc(c.notes || '') + '</textarea></label>'
+      + '<div class="grid g2"><label class="f">Reason for non-completion<textarea id="cR" rows="2">' + esc(c.reason || '') + '</textarea></label><label class="f">Corrective action<textarea id="cC" rows="2">' + esc(c.corrective || '') + '</textarea></label></div></div>',
+      (c.id ? '<button class="btn" id="cDel">Delete</button><button class="btn" id="cMove">Move to another week</button>' : '') + '<button class="btn" data-close>Cancel</button><button class="btn red" id="cGo">' + (c.id && !c.approved ? 'Save and approve' : 'Save') + '</button>', () => {
+        $('cGo').onclick = () => reload(async () => { const r = await mcall('commit_save', { commitment: { id: c.id || null, strategy_id: $('cS').value || null, title: $('cT').value, kpi: $('cK').value, target: $('cV').value === '' ? null : Number($('cV').value), actual: $('cA').value === '' ? null : Number($('cA').value), status: $('cSt').value, deadline: $('cD').value || null, week_start: $('cW').value || week, evidence: $('cE').value, notes: $('cN').value, reason: $('cR').value, corrective: $('cC').value } });
+          if (c.id && !c.approved) await mcall('commit_approve', { ids: [c.id] }); S.mWeek = r.week_start; $('dlg').close(); }, 'Commitment saved.');
+        if (c.id) { $('cDel').onclick = () => { if (confirm('Delete this commitment? It is kept in the audit log.')) reload(async () => { await mcall('commit_delete', { id: c.id }); $('dlg').close(); }, 'Deleted.'); };
+          $('cMove').onclick = () => { const to = $('cW').value; if (!to || to === c.week_start) return toast('Change "Week of" to the new week first.'); reload(async () => { const r = await mcall('commit_reschedule', { id: c.id, week_start: to }); $('dlg').close(); S.mWeek = to; }, 'Moved. The original stays in its week as moved.'); }; }
+      }); };
+  const add = $('mAdd'); if (add) add.onclick = () => cDlg(null);
+  document.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => cDlg((S.mWk.commitments || []).find(x => x.id === b.dataset.mc)));
+  const ap = $('mApprove'); if (ap) ap.onclick = () => reload(() => mcall('commit_approve', { ids: S.mWk.commitments.filter(c => !c.approved).map(c => c.id) }), 'Drafts approved: they are now official commitments.');
+  const ai = $('mAi'); if (ai) ai.onclick = () => reload(async () => { const r = await mcall('ai', { kind: 'plan_week', week_start: S.mWeek || j.week }); toast(r.drafted + ' draft commitments added. Review and approve them.'); });
+  // scorecard
+  document.querySelectorAll('[data-mkpi]').forEach(b => b.onclick = () => { const k = j.kpis.find(x => x.key === b.dataset.mkpi);
+    dlg('Submit: ' + k.label, '<div class="form"><p class="small muted">' + esc(k.how) + '</p><div class="grid g2"><label class="f">Value' + (k.unit ? ' (' + k.unit + ')' : '') + '<input type="number" id="kV" min="0"></label><label class="f">Date<input type="date" id="kD" value="' + j.today + '"></label></div><label class="f">Evidence (report, link or source)<input type="text" id="kE"></label><label class="f">Note<input type="text" id="kN"></label></div>',
+      '<button class="btn" data-close>Cancel</button><button class="btn red" id="kGo">Submit</button>', () => { $('kGo').onclick = () => reload(async () => { await mcall('kpi_submit', { kpi_key: k.key, value: Number($('kV').value), day: $('kD').value, evidence: $('kE').value, note: $('kN').value }); $('dlg').close(); }, 'Figure submitted.'); }); });
+  // chief of staff
+  document.querySelectorAll('[data-mai]').forEach(b => b.onclick = async () => { const o = $('mAiOut'); o.innerHTML = '<p class="small muted">Your Chief of Staff is thinking...</p>';
+    try { const r = await mcall('ai', { kind: b.dataset.mai }); o.innerHTML = '<div class="card" style="white-space:pre-wrap;background:var(--card-2)">' + esc(r.text) + '</div>'; } catch (e) { o.innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; } });
+  document.querySelectorAll('[data-mrep]').forEach(b => b.onclick = async () => { try { const r = await mcall('report_preview', { kind: b.dataset.mrep }); $('mRepOut').textContent = r.subject + '\n\n' + r.text; } catch (e) { toast(e.message); } });
+  const nn = $('mNotes'); if (nn) mcall('notes').then(r => { nn.innerHTML = r.notes.length ? r.notes.map(n => '<details><summary>' + esc(n.kind.replace('_', ' ')) + ' · ' + fmtDT(n.created_at) + '</summary><div style="white-space:pre-wrap">' + esc(n.body) + '</div></details>').join('') : 'No notes yet.'; }).catch(() => { nn.textContent = 'Notes are for the MCTT.'; });
+  // settings
+  const sv = $('mSave'); if (sv) sv.onclick = () => { const ob = {}; ['company_dollar_year', 'company_dollar_month', 'associates', 'productive_agents', 'rookies', 'closed_units', 'cappers_pct'].forEach(k => { const v = $('mo_' + k).value; if (v !== '') ob[k] = Number(v); });
+    reload(() => mcall('plan_save', { one_thing: $('mOne').value, objectives: ob, thresholds: { green: Number($('mG').value), amber: Number($('mA').value) }, reports_enabled: $('mRep').value === '1', leadership_emails: $('mLead').value.split(/[\s,;]+/).filter(Boolean) }), 'Settings saved.'); };
+};
 
 /* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
    Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
