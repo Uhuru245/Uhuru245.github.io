@@ -2415,7 +2415,7 @@ function lEditor(j) {
     + '<h3 style="margin-top:14px">Photos <span class="small muted">(' + photos.length + '; drag to reorder, the first is the hero image)</span></h3>'
     + '<div class="row" id="lPh" style="flex-wrap:wrap;gap:8px">' + photos.map((p, i) => '<div class="lph" draggable="' + (ed ? 'true' : 'false') + '" data-pid="' + p.id + '" style="width:120px;position:relative;border:2px solid ' + (i === 0 ? 'var(--red)' : 'var(--line)') + '"><img src="' + esc(p.url || '') + '" alt="Photo ' + (i + 1) + '" style="width:100%;height:84px;object-fit:cover;display:block"><div class="small" style="display:flex;justify-content:space-between;padding:2px 4px"><span>' + (i === 0 ? 'Hero' : i + 1) + '</span>' + (ed ? '<span><button class="btn link small" data-pmv="-1" aria-label="Move left">&larr;</button><button class="btn link small" data-pmv="1" aria-label="Move right">&rarr;</button><button class="btn link small" data-lrm="' + p.id + '" aria-label="Remove">x</button></span>' : '') + '</div></div>').join('')
     + (ed ? '<label class="btn" style="align-self:center">Add photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-lup="photo" hidden></label>' : '') + '</div>'
-    + (ed && j.files.some(f => f.kind === 'loom') ? '<div style="margin-top:14px"><button class="btn dark" id="lExtract">Read the Loom report</button> <span class="small muted">Fills the address, erf, sizes, zoning and ownership. Never overwrites what you typed.</span></div>' : '') + '</div>';
+    + (ed && org && j.files.some(f => f.kind === 'loom') ? '<div style="margin-top:14px"><button class="btn dark" id="lExtract">Read the Loom report</button> <span class="small muted">Fills the address, erf, sizes, zoning and ownership. Never overwrites what you typed.</span></div>' : '') + '</div>';
   const tabs = j.tabs.map(t => { const fs = j.fields.filter(f => f.tab === t); const miss = j.missing.filter(m => m.tab === t).length;
     return '<div class="card"><h2>' + esc(t) + (miss ? ' <span class="tag overdue">' + miss + ' missing</span>' : ' <span class="tag verified">Complete</span>') + '</h2>'
       + (t === 'Listing Info' && ed ? '<p class="small"><button class="btn" id="lCopy">Write the copy</button> <span class="muted">Prestige title, short title and descriptions from the facts only. Edit freely.</span></p>' : '')
@@ -2428,7 +2428,8 @@ function lEditor(j) {
   const submit = !org && ed ? '<div class="card"><h2>List for me</h2><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lConf"> I confirm this is accurate.</label><div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="lSave">Save changes</button><button class="btn red" id="lGo"' + (j.request.completeness < 100 ? ' disabled title="Complete every required field first"' : '') + '>List for me</button></div></div>' : (ed ? '<div class="row" style="margin:10px 0"><button class="btn" id="lSave">Save changes</button></div>' : '');
   return '<div class="ph"><div><button class="btn link" data-go="' + back + '">&larr; ' + (back === 'listqueue' ? 'Listing Queue' : 'My listings') + '</button><h1 style="margin-top:6px">' + esc([v.unit_number && 'Unit ' + v.unit_number, v.complex_name, [v.street_number, v.street_name].filter(Boolean).join(' '), v.suburb].filter(Boolean).join(', ') || 'New listing') + '</h1><p>' + (r.kind === 'sale' ? 'For Sale' : 'Rental') + ' · ' + lTag(r.status, r.status_name) + '</p></div>'
     + '<div style="min-width:180px"><div class="small muted">Complete</div><div class="num" style="font:italic 800 34px var(--race)">' + r.completeness + '%</div><div class="bar"><i style="width:' + r.completeness + '%"></i></div></div></div>'
-    + orgBar + (r.status === 'needs_info' || r.status === 'live' || org ? hist : '') + filesCard + lockWarn + miss + warn + tabs + submit + (r.status !== 'needs_info' && r.status !== 'live' && !org && r.status !== 'draft' ? hist : '');
+    + orgBar + (r.status === 'needs_info' || r.status === 'live' || org ? hist : '') + filesCard
+    + (org ? lockWarn + miss + warn + tabs + submit : (ed ? lVoiceCard(j) : '') + lCaptured(j) + (r.status !== 'needs_info' && r.status !== 'live' && r.status !== 'draft' ? hist : ''));
 }
 async function lUpload(kind, file) {
   if (file.size > 15 * 1024 * 1024) throw new Error(file.name + ' is bigger than 15 MB.');
@@ -2450,7 +2451,8 @@ const lAfter = () => {
   const j = S.lj; if (!j || !S.arg || j.request.id !== S.arg) return;
   const id = j.request.id, again = async (p, msg) => { try { await p; if (msg) toast(msg); await render(); } catch (e) { toast(e.message); } };
   const save = () => lcall('fields_save', { id, fields: lCollect() });
-  document.querySelectorAll('[data-lup]').forEach(inp => inp.onchange = () => again((async () => { if (document.querySelector('[data-lf]:not([disabled])')) await save(); for (const f of inp.files) await lUpload(inp.dataset.lup, f); })(), 'Uploaded.'));
+  document.querySelectorAll('[data-lup]').forEach(inp => inp.onchange = () => again((async () => { if (document.querySelector('[data-lf]:not([disabled])')) await save(); for (const f of inp.files) await lUpload(inp.dataset.lup, f);
+    S.lAutoNext = inp.dataset.lup !== 'photo'; if (inp.dataset.lup === 'loom') { const r = await lcall('extract', { id }); toast('Read the Loom report: ' + r.extracted + ' details captured' + (r.seller_id_from_loom ? ', including the seller ID (encrypted).' : '.')); } })(), inp.dataset.lup === 'loom' ? '' : 'Uploaded.'));
   document.querySelectorAll('[data-lrm]').forEach(b => b.onclick = () => again(lcall('file_remove', { id, file_id: b.dataset.lrm }), 'Removed.'));
   const order = () => [...document.querySelectorAll('#lPh .lph')].map(x => x.dataset.pid);
   document.querySelectorAll('[data-pmv]').forEach(b => b.onclick = () => { const ids = order(), pid = b.closest('.lph').dataset.pid, i = ids.indexOf(pid), k = i + Number(b.dataset.pmv); if (k < 0 || k >= ids.length) return; ids.splice(k, 0, ids.splice(i, 1)[0]); again(lcall('photos_order', { id, ids })); });
@@ -2472,6 +2474,74 @@ const lAfter = () => {
     () => { $('lBackGo').onclick = () => { again(lcall('status', { id, to: 'needs_info', note: $('lN').value }), 'Sent back.'); $('dlg').close(); }; });
 };
 VIEWS.listforme.after = lAfter; VIEWS.listqueue.after = lAfter;
+
+/* ---------- voice intake (browser speech, South African English) ---------- */
+const lSR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+function lVoiceCard(j) {
+  const hasLoom = j.files.some(f => f.kind === 'loom');
+  return '<div class="card" id="lVoice"><h2>2. Talk it through</h2>'
+    + (hasLoom ? '<p class="small muted">The property and owner details come from the Loom report. Tap the microphone and answer the questions: price, mandate, the seller\'s contact details, rooms, features and viewing. Say "confirm" at the end to send it.</p>' : '<div class="alert warn">Upload the Loom Property Insight report first. Then we can talk.</div>')
+    + '<div id="lTalk" style="max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0"></div>'
+    + (hasLoom ? '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><button class="btn red" id="lMic" style="min-width:150px">' + (lSR() ? 'Tap to talk' : 'Voice not supported') + '</button>'
+      + '<input type="text" id="lSay" placeholder="Or type your answer" style="flex:1;min-width:180px"><button class="btn" id="lSend">Send</button>'
+      + '<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lSpeak" checked> Read replies aloud</label></div>'
+      + '<p class="small muted" id="lHear" style="min-height:1.2em;margin:6px 0 0"></p>' : '')
+    + '</div>';
+}
+function lCaptured(j) {
+  const v = j.values, rows = j.fields.filter(f => v[f.key] && !['description', 'short_description'].includes(f.key)).map(f => '<div class="small"><span class="muted">' + esc(f.label) + ':</span> ' + esc(String(v[f.key]).replace(/\n/g, ', ')) + '</div>').join('');
+  return '<details class="card"><summary class="small">What has been captured (' + j.request.completeness + '% complete' + (j.request.seller_id_captured ? ', seller ID captured and encrypted' : '') + ')</summary><div style="margin-top:8px">' + (rows || '<span class="small muted">Nothing yet.</span>') + '</div></details>';
+}
+function lBubble(role, text) {
+  const me = role === 'agent';
+  return '<div style="align-self:' + (me ? 'flex-end' : 'flex-start') + ';max-width:85%;padding:8px 12px;border-radius:2px;background:' + (me ? 'var(--red-bg)' : 'var(--card-2)') + ';border:1px solid var(--line)"><div class="small muted">' + (me ? 'You' : 'Assistant') + '</div>' + esc(text) + '</div>';
+}
+function lShowTurns(turns) { const el = $('lTalk'); if (!el) return; el.innerHTML = turns.filter(t => !/^Read the Loom report:/.test(t.text)).map(t => lBubble(t.role, t.text)).join(''); el.scrollTop = el.scrollHeight; }
+function lSpeak(text, then) {
+  if (!$('lSpeak') || !$('lSpeak').checked || !window.speechSynthesis) { if (then) then(); return; }
+  const u = new SpeechSynthesisUtterance(text), vs = speechSynthesis.getVoices();
+  u.voice = vs.find(x => /en-ZA/i.test(x.lang)) || vs.find(x => /en-GB/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang)) || null; u.lang = (u.voice && u.voice.lang) || 'en-ZA'; u.rate = 1.02;
+  u.onend = () => { if (then) then(); }; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+async function lSendSaid(text) {
+  const id = S.lj.request.id; $('lHear').textContent = text ? 'Working on it...' : '';
+  try {
+    const j = await lcall('voice', { id, text });
+    S.lj = Object.assign(S.lj, j); lShowTurns(j.turns);
+    if (j.submitted) { lSpeak(j.reply); toast('Sent to your MCTT.'); return render(); }
+    const cap = document.querySelector('#main details.card, main details.card'); if (cap) cap.outerHTML = lCaptured(Object.assign({}, S.lj, j));
+    const pc = document.querySelector('.ph .num'); if (pc) pc.textContent = j.request.completeness + '%';
+    const bar = document.querySelector('.ph .bar i'); if (bar) bar.style.width = j.request.completeness + '%';
+    $('lHear').textContent = '';
+    lSpeak(j.reply, () => { if (S.lHands) lListen(); });
+  } catch (e) { $('lHear').textContent = e.message; }
+}
+function lListen() {
+  const SR = lSR(); if (!SR) { toast('Voice is not supported in this browser. Type your answer, or use Chrome, Edge or Safari.'); return; }
+  if (S.lRec) { try { S.lRec.stop(); } catch (e) {} }
+  const rec = new SR(); S.lRec = rec; rec.lang = 'en-ZA'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  let final = ''; const btn = $('lMic');
+  rec.onstart = () => { if (btn) { btn.textContent = 'Listening... tap to stop'; btn.classList.add('dark'); } $('lHear').textContent = 'Listening...'; };
+  rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) final += e.results[i][0].transcript; else interim += e.results[i][0].transcript; } $('lHear').textContent = (final + ' ' + interim).trim(); };
+  rec.onerror = e => { $('lHear').textContent = e.error === 'not-allowed' ? 'Allow the microphone for this site, then try again.' : e.error === 'no-speech' ? 'I did not hear anything. Tap to talk again.' : 'Voice error: ' + e.error; S.lHands = false; };
+  rec.onend = () => { S.lRec = null; if (btn) { btn.textContent = 'Tap to talk'; btn.classList.remove('dark'); } if (final.trim()) lSendSaid(final.trim()); };
+  try { rec.start(); } catch (e) { $('lHear').textContent = e.message; }
+}
+(function () {
+  const base = lAfter;
+  const after = async () => {
+    base();
+    const j = S.lj; if (!j || !S.arg || !$('lVoice')) return;
+    const mic = $('lMic'); if (mic) mic.onclick = () => { if (S.lRec) { S.lHands = false; try { S.lRec.stop(); } catch (e) {} return; } if (window.speechSynthesis) speechSynthesis.cancel(); S.lHands = true; lListen(); };
+    const send = () => { const v = $('lSay').value.trim(); if (!v) return; $('lSay').value = ''; S.lHands = false; lSendSaid(v); };
+    const sb = $('lSend'); if (sb) sb.onclick = send; const say = $('lSay'); if (say) say.onkeydown = e => { if (e.key === 'Enter') send(); };
+    if (!j.files.some(f => f.kind === 'loom')) return;
+    const t = await lcall('turns', { id: j.request.id }).catch(() => ({ turns: [] }));
+    lShowTurns(t.turns);
+    if (S.lAutoNext || !t.turns.some(x => x.role === 'assistant' && !/^Read the Loom report:/.test(x.text))) { S.lAutoNext = false; lSendSaid(''); }
+  };
+  VIEWS.listforme.after = after; VIEWS.listqueue.after = after;
+})();
 
 /* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
    Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
