@@ -651,9 +651,9 @@ function signOut(msg) { if (S.token) ACC.save(ACC.list().filter(a => a.token !==
 /* ---------- shell ---------- */
 function navItems() {
   const items = [];
-  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
+  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ...(S.lfmOk ? [['listforme', 'List for me']] : []), ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
   if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre'], ['mctt', 'Command Centre 2027']);
-  if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['verification', 'Verification'], ['teams', 'Performance teams'], ['journeys', 'Growth Journeys']);
+  if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['listqueue', 'Listing Queue'], ['verification', 'Verification'], ['teams', 'Performance teams'], ['journeys', 'Growth Journeys']);
   if (isAdmin()) items.push(['comms', 'Messages']);
   if (isAdmin()) items.push(['reviews', 'Reviews'], ['challenges', 'Challenges'], ['content', 'Learning content'], ['points', 'Points']);
   if (isAdmin() || has('leader')) items.push(['race', 'Leaderboards'], ['homes', 'KW Homes Race'], ['tv', 'Office display']);
@@ -783,6 +783,7 @@ async function boot() {
   const h = (location.hash || '').slice(1).split(':'); S.view = VIEWS[h[0]] && navItems().some(i => i[0] === h[0]) || h[0] === 'challenge' ? h[0] : (isAgent() ? 'home' : 'centre'); S.arg = h[1] || null;
   try { await render(); } finally { F1L.done(); }
   loadTicks();
+  S.lfmOk = false; if (isAgent()) lfmCheck();
 }
 
 /* ---------- dialogs ---------- */
@@ -2351,6 +2352,126 @@ VIEWS.mctt.after = () => {
   const sv = $('mSave'); if (sv) sv.onclick = () => { const ob = {}; ['company_dollar_year', 'company_dollar_month', 'associates', 'productive_agents', 'rookies', 'closed_units', 'cappers_pct'].forEach(k => { const v = $('mo_' + k).value; if (v !== '') ob[k] = Number(v); });
     reload(() => mcall('plan_save', { one_thing: $('mOne').value, objectives: ob, thresholds: { green: Number($('mG').value), amber: Number($('mA').value) }, reports_enabled: $('mRep').value === '1', leadership_emails: $('mLead').value.split(/[\s,;]+/).filter(Boolean) }), 'Settings saved.'); };
 };
+
+/* ---------- List for me (Club 201) and the Listing Queue (MRET AgentOS agentos-listing) ----------
+   Club 201 members upload the Loom report, photos and documents; Claude reads the Loom report into MAPP's fields and
+   writes the copy; the agent completes every required field, confirms and presses "List for me". The MCTT works the
+   Listing Queue and enters the listing in MAPP. Nothing here touches MAPP. */
+const LFM_URL = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/agentos-listing';
+async function lcall(action, x) {
+  let j; busy(1);
+  try { const r = await fetch(LFM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, token: S.token }, x || {})) }); j = await r.json(); }
+  catch (e) { throw new Error('Could not reach AgentOS. Check your connection and try again.'); }
+  finally { busy(-1); }
+  if (j.error === 'signin') { const e = new Error('Please sign in again.'); e.code = 'signin'; throw e; }
+  if (!j.ok) { const e = new Error(j.message || 'Something went wrong.'); e.code = j.error; e.data = j; throw e; }
+  return j;
+}
+async function lfmCheck() {
+  try { const j = await lcall('access'); S.lfmOk = !!j.allowed && j.role === 'member'; } catch (e) { S.lfmOk = false; }
+  renderNav();
+  const h = (location.hash || '').slice(1).split(':'); if (h[0] === 'listforme' && S.lfmOk && S.view !== 'listforme') go('listforme', h[1] || null);
+}
+const L_ST = { draft: 'tag', submitted: 'tag submitted', in_queue: 'tag in_progress', in_mapp: 'tag in_progress', live: 'tag verified', needs_info: 'tag overdue' };
+const lTag = (s, n) => '<span class="' + (L_ST[s] || 'tag') + '">' + esc(n || s) + '</span>';
+const L_FILES = [['loom', 'Loom Property Insight report', 'PDF, required', 'application/pdf'], ['mandate', 'Signed mandate', 'PDF, required', 'application/pdf'], ['rates', 'Rates bill', 'optional', 'application/pdf,image/png,image/jpeg'], ['levy', 'Levy statement', 'optional', 'application/pdf,image/png,image/jpeg']];
+
+VIEWS.listforme = async () => {
+  if (S.arg) return lEditor(await lcall('get', { id: S.arg }));
+  const j = await lcall('mine');
+  return '<div class="ph"><div><h1>List for me</h1><p>Upload the Loom Property Insight report, photos and documents. We read the Loom report, check every field MAPP needs and write prestige portal copy. When it is 100% complete, press "List for me" and your MCTT lists it on MAPP for Property24, Private Property, KWW and Entegral.</p></div></div>'
+    + '<div class="row" style="gap:8px;margin-bottom:14px"><button class="btn red" data-lnew="sale">New listing: For Sale</button><button class="btn" data-lnew="rental">New listing: Rental</button></div>'
+    + '<div class="tablebox"><table><thead><tr><th>Property</th><th>Type</th><th>Complete</th><th>Status</th><th>References</th></tr></thead><tbody>'
+    + (j.requests.length ? j.requests.map(r => '<tr data-lopen="' + r.id + '" style="cursor:pointer"><td><b>' + esc(r.address) + '</b><div class="small muted">Started ' + fmtD(r.created_at.slice(0, 10)) + '</div>' + (r.status === 'needs_info' && r.organiser_note ? '<div class="small" style="color:var(--red-ink)">' + esc(r.organiser_note) + '</div>' : '') + '</td><td>' + (r.kind === 'sale' ? 'For Sale' : 'Rental') + '</td><td>' + r.completeness + '%</td><td>' + lTag(r.status, r.status_name) + '</td><td class="small">' + [r.kwl_ref, r.p24_ref && 'P24 ' + r.p24_ref, r.pp_ref && 'PP ' + r.pp_ref].filter(Boolean).map(esc).join('<br>') + '</td></tr>').join('') : '<tr><td colspan="5" class="muted">No listings yet. Start one above.</td></tr>')
+    + '</tbody></table></div>';
+};
+VIEWS.listqueue = async () => {
+  if (S.arg) return lEditor(await lcall('get', { id: S.arg }));
+  const j = await lcall('queue'), open = j.requests.filter(r => r.status !== 'live'), live = j.requests.filter(r => r.status === 'live');
+  const rows = rs => rs.map(r => '<tr data-lqopen="' + r.id + '" style="cursor:pointer"><td>' + (r.submitted_at ? fmtDT(r.submitted_at) : '') + '</td><td><b>' + esc(r.agent_name || '') + '</b></td><td>' + esc(r.address || 'No address') + '</td><td>' + (r.kind === 'sale' ? 'For Sale' : 'Rental') + '</td><td>' + r.completeness + '%</td><td>' + lTag(r.status, r.status_name) + (r.kwl_ref ? ' <span class="small">' + esc(r.kwl_ref) + '</span>' : '') + '</td></tr>').join('');
+  return '<div class="ph"><div><h1>Listing Queue</h1><p>Club 201 "List for me" requests, oldest first. Download the pack, enter it in MAPP, then mark it live with the KWL number.</p></div></div>'
+    + '<div class="tablebox"><table><thead><tr><th>Submitted</th><th>Agent</th><th>Property</th><th>Type</th><th>Complete</th><th>Status</th></tr></thead><tbody>' + (open.length ? rows(open) : '<tr><td colspan="6" class="muted">Nothing waiting.</td></tr>') + '</tbody></table></div>'
+    + (live.length ? '<h2 style="margin-top:18px">Live</h2><div class="tablebox"><table><tbody>' + rows(live) + '</tbody></table></div>' : '');
+};
+function lField(f, v, src, ed, j) {
+  const id = 'lf_' + f.key, val = v[f.key] ?? '', dis = ed ? '' : ' disabled', req = f.req === true || (f.req === 'conditional' && j.missing.some(m => m.key === f.key)) ? ' <span style="color:var(--red-ink)">*</span>' : '';
+  const miss = j.missing.some(m => m.key === f.key), from = src[f.key] === 'loom' ? ' <span class="tag" title="Read from the Loom report">Loom</span>' : src[f.key] === 'ai' ? ' <span class="tag" title="Written by AI; edit as you like">AI</span>' : '';
+  const box = 'style="' + (f.lock ? 'border-color:var(--warn);' : '') + (miss ? 'outline:1px solid var(--red-ink);' : '') + '"';
+  let input;
+  if (f.key === 'seller_id') input = '<input type="text" id="' + id + '" data-lf="seller_id" autocomplete="off" placeholder="' + (j.request.seller_id_captured ? 'Captured (hidden). Type again to replace.' : 'ID or registration number') + '"' + dis + ' ' + box + '>';
+  else if (f.type === 'select') input = '<select id="' + id + '" data-lf="' + f.key + '"' + dis + ' ' + box + '><option value="">Choose</option>' + f.options.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  else if (f.type === 'bool') input = '<select id="' + id + '" data-lf="' + f.key + '"' + dis + '><option value="">Not set</option><option' + (val === 'Yes' ? ' selected' : '') + '>Yes</option><option' + (val === 'No' ? ' selected' : '') + '>No</option></select>';
+  else if (f.type === 'textarea') input = '<textarea id="' + id + '" data-lf="' + f.key + '" rows="' + (f.key === 'description' ? 9 : 3) + '"' + dis + ' ' + box + '>' + esc(val) + '</textarea>';
+  else if (f.type === 'features') { const on = String(val).split('\n'); return '<div class="f" style="grid-column:1/-1"><span>' + esc(f.label) + '</span><div class="row" style="flex-wrap:wrap;gap:6px 14px;margin-top:6px">' + f.options.map(o => '<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lfeat value="' + esc(o) + '"' + (on.includes(o) ? ' checked' : '') + dis + '>' + esc(o) + '</label>').join('') + '</div></div>'; }
+  else input = '<input type="' + (f.type === 'number' ? 'text' : f.type === 'date' ? 'date' : f.type === 'email' ? 'email' : f.type === 'tel' ? 'tel' : 'text') + '"' + (f.type === 'number' ? ' inputmode="decimal"' : '') + ' id="' + id + '" data-lf="' + f.key + '" value="' + esc(val) + '"' + (f.suggest ? ' list="dl_' + f.key + '"' : '') + dis + ' ' + box + '>' + (f.suggest ? '<datalist id="dl_' + f.key + '">' + f.suggest.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist>' : '');
+  return '<label class="f"' + (f.type === 'textarea' ? ' style="grid-column:1/-1"' : '') + '>' + esc(f.label) + req + from + input + (f.hint ? '<span class="small muted">' + esc(f.hint) + '</span>' : '') + '</label>';
+}
+function lEditor(j) {
+  S.lj = j; const r = j.request, org = j.role === 'organiser', ed = j.editable && !(org && r.status === 'draft'), v = j.values, src = j.sources;
+  const photos = j.files.filter(f => f.kind === 'photo').sort((a, b) => a.sort - b.sort), back = org ? 'listqueue' : 'listforme';
+  const lockWarn = '<div class="alert warn"><b>MAPP validation cannot be changed later.</b> Confirm the address, suburb, ownership type and price are correct (outlined in amber).</div>';
+  const filesCard = '<div class="card"><h2>1. Files</h2><div class="grid g2">' + L_FILES.map(([k, l, h, acc]) => { const f = j.files.find(x => x.kind === k);
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="small">' + l + '</b> <span class="small muted">' + h + '</span><div class="small" style="margin-top:4px">' + (f ? '<a href="' + esc(f.url || '#') + '" target="_blank" rel="noopener">' + esc(f.name || 'file') + '</a>' + (ed ? ' <button class="btn link small" data-lrm="' + f.id + '">Remove</button>' : '') : (ed ? '<input type="file" accept="' + acc + '" data-lup="' + k + '">' : '<span class="muted">Not uploaded</span>')) + '</div></div>'; }).join('') + '</div>'
+    + '<h3 style="margin-top:14px">Photos <span class="small muted">(' + photos.length + '; drag to reorder, the first is the hero image)</span></h3>'
+    + '<div class="row" id="lPh" style="flex-wrap:wrap;gap:8px">' + photos.map((p, i) => '<div class="lph" draggable="' + (ed ? 'true' : 'false') + '" data-pid="' + p.id + '" style="width:120px;position:relative;border:2px solid ' + (i === 0 ? 'var(--red)' : 'var(--line)') + '"><img src="' + esc(p.url || '') + '" alt="Photo ' + (i + 1) + '" style="width:100%;height:84px;object-fit:cover;display:block"><div class="small" style="display:flex;justify-content:space-between;padding:2px 4px"><span>' + (i === 0 ? 'Hero' : i + 1) + '</span>' + (ed ? '<span><button class="btn link small" data-pmv="-1" aria-label="Move left">&larr;</button><button class="btn link small" data-pmv="1" aria-label="Move right">&rarr;</button><button class="btn link small" data-lrm="' + p.id + '" aria-label="Remove">x</button></span>' : '') + '</div></div>').join('')
+    + (ed ? '<label class="btn" style="align-self:center">Add photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-lup="photo" hidden></label>' : '') + '</div>'
+    + (ed && j.files.some(f => f.kind === 'loom') ? '<div style="margin-top:14px"><button class="btn dark" id="lExtract">Read the Loom report</button> <span class="small muted">Fills the address, erf, sizes, zoning and ownership. Never overwrites what you typed.</span></div>' : '') + '</div>';
+  const tabs = j.tabs.map(t => { const fs = j.fields.filter(f => f.tab === t); const miss = j.missing.filter(m => m.tab === t).length;
+    return '<div class="card"><h2>' + esc(t) + (miss ? ' <span class="tag overdue">' + miss + ' missing</span>' : ' <span class="tag verified">Complete</span>') + '</h2>'
+      + (t === 'Listing Info' && ed ? '<p class="small"><button class="btn" id="lCopy">Write the copy</button> <span class="muted">Prestige title, short title and descriptions from the facts only. Edit freely.</span></p>' : '')
+      + '<div class="grid g3">' + fs.map(f => lField(f, v, src, ed, j)).join('') + '</div></div>'; }).join('');
+  const miss = j.missing.length ? '<div class="alert bad"><b>' + j.missing.length + ' required item' + (j.missing.length === 1 ? '' : 's') + ' missing:</b> ' + j.missing.map(m => esc(m.tab + ': ' + m.label)).join('; ') + '</div>' : '<div class="alert ok">Every required MAPP field is complete.</div>';
+  const warn = j.warnings.length ? '<div class="alert warn">' + j.warnings.map(esc).join('<br>') + '</div>' : '';
+  const hist = '<div class="card"><h2>Status</h2>' + (r.organiser_note && r.status === 'needs_info' ? '<div class="alert bad"><b>Your MCTT needs:</b> ' + esc(r.organiser_note) + '</div>' : '') + (r.kwl_ref ? '<p><b>' + esc(r.kwl_ref) + '</b>' + (r.p24_ref ? ' · Property24 ' + esc(r.p24_ref) : '') + (r.pp_ref ? ' · Private Property ' + esc(r.pp_ref) : '') + '</p>' : '')
+    + '<ul class="trail">' + j.history.map(h => '<li><div>' + esc({ draft: 'Draft', submitted: 'Submitted', in_queue: 'In Queue', in_mapp: 'In MAPP (Draft)', live: 'Live', needs_info: 'Needs Info' }[h.to_status] || h.to_status) + ' <span class="small muted">' + fmtDT(h.at) + ' · ' + esc(h.by_name || '') + '</span></div>' + (h.note ? '<div class="small muted">' + esc(h.note) + '</div>' : '') + '</li>').join('') + '</ul></div>';
+  const orgBar = org ? '<div class="card"><h2>MCTT actions</h2><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn red" id="lPack">Download pack</button><button class="btn" id="lRev">Reveal seller ID</button><button class="btn" data-lst="in_mapp">Mark In MAPP</button><button class="btn" id="lLive">Mark Live</button><button class="btn" id="lBack">Send back (Needs Info)</button></div><p class="small muted">Agent: ' + esc(r.agent_name || '') + ' (' + esc(r.agent_email || '') + ')</p></div>' : '';
+  const submit = !org && ed ? '<div class="card"><h2>List for me</h2><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lConf"> I confirm this is accurate.</label><div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="lSave">Save changes</button><button class="btn red" id="lGo"' + (j.request.completeness < 100 ? ' disabled title="Complete every required field first"' : '') + '>List for me</button></div></div>' : (ed ? '<div class="row" style="margin:10px 0"><button class="btn" id="lSave">Save changes</button></div>' : '');
+  return '<div class="ph"><div><button class="btn link" data-go="' + back + '">&larr; ' + (org ? 'Listing Queue' : 'My listings') + '</button><h1 style="margin-top:6px">' + esc([v.unit_number && 'Unit ' + v.unit_number, v.complex_name, [v.street_number, v.street_name].filter(Boolean).join(' '), v.suburb].filter(Boolean).join(', ') || 'New listing') + '</h1><p>' + (r.kind === 'sale' ? 'For Sale' : 'Rental') + ' · ' + lTag(r.status, r.status_name) + '</p></div>'
+    + '<div style="min-width:180px"><div class="small muted">Complete</div><div class="num" style="font:italic 800 34px var(--race)">' + r.completeness + '%</div><div class="bar"><i style="width:' + r.completeness + '%"></i></div></div></div>'
+    + orgBar + (r.status === 'needs_info' || r.status === 'live' || org ? hist : '') + filesCard + lockWarn + miss + warn + tabs + submit + (r.status !== 'needs_info' && r.status !== 'live' && !org && r.status !== 'draft' ? hist : '');
+}
+async function lUpload(kind, file) {
+  if (file.size > 15 * 1024 * 1024) throw new Error(file.name + ' is bigger than 15 MB.');
+  const u = await lcall('upload_url', { id: S.lj.request.id, kind, type: file.type, size: file.size });
+  const fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', file);
+  busy(1); try { const r = await fetch(u.url, { method: 'PUT', body: fd, headers: { 'x-upsert': 'false' } }); if (!r.ok) throw new Error(file.name + ' did not upload. Try again.'); } finally { busy(-1); }
+  return lcall('file_add', { id: S.lj.request.id, kind, path: u.path, name: file.name, size: file.size, mime: file.type });
+}
+function lCollect() {
+  const f = {}; document.querySelectorAll('[data-lf]').forEach(el => { if (el.disabled) return; if (el.dataset.lf === 'seller_id') { if (el.value.trim()) f.seller_id = el.value.trim(); return; } f[el.dataset.lf] = el.value; });
+  const feats = [...document.querySelectorAll('[data-lfeat]')]; if (feats.length && !feats[0].disabled) f.features = feats.filter(x => x.checked).map(x => x.value);
+  return f;
+}
+async function lJsZip() { if (window.JSZip) return window.JSZip; await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = ok; s.onerror = () => no(new Error('The zip tool did not load.')); document.head.appendChild(s); }); return window.JSZip; }
+const lAfter = () => {
+  document.querySelectorAll('[data-lnew]').forEach(b => b.onclick = async () => { try { const j = await lcall('create', { kind: b.dataset.lnew }); go('listforme', j.request.id); } catch (e) { toast(e.message); } });
+  document.querySelectorAll('[data-lopen]').forEach(t => t.onclick = () => go('listforme', t.dataset.lopen));
+  document.querySelectorAll('[data-lqopen]').forEach(t => t.onclick = () => go('listqueue', t.dataset.lqopen));
+  const j = S.lj; if (!j || !S.arg || j.request.id !== S.arg) return;
+  const id = j.request.id, again = async (p, msg) => { try { await p; if (msg) toast(msg); await render(); } catch (e) { toast(e.message); } };
+  const save = () => lcall('fields_save', { id, fields: lCollect() });
+  document.querySelectorAll('[data-lup]').forEach(inp => inp.onchange = () => again((async () => { if (document.querySelector('[data-lf]:not([disabled])')) await save(); for (const f of inp.files) await lUpload(inp.dataset.lup, f); })(), 'Uploaded.'));
+  document.querySelectorAll('[data-lrm]').forEach(b => b.onclick = () => again(lcall('file_remove', { id, file_id: b.dataset.lrm }), 'Removed.'));
+  const order = () => [...document.querySelectorAll('#lPh .lph')].map(x => x.dataset.pid);
+  document.querySelectorAll('[data-pmv]').forEach(b => b.onclick = () => { const ids = order(), pid = b.closest('.lph').dataset.pid, i = ids.indexOf(pid), k = i + Number(b.dataset.pmv); if (k < 0 || k >= ids.length) return; ids.splice(k, 0, ids.splice(i, 1)[0]); again(lcall('photos_order', { id, ids })); });
+  let drag = null; document.querySelectorAll('#lPh .lph[draggable="true"]').forEach(el => { el.ondragstart = () => { drag = el; el.style.opacity = '.5'; }; el.ondragend = () => { el.style.opacity = ''; };
+    el.ondragover = e => e.preventDefault(); el.ondrop = e => { e.preventDefault(); if (!drag || drag === el) return; const ids = order(), a = ids.indexOf(drag.dataset.pid); ids.splice(a, 1); ids.splice(ids.indexOf(el.dataset.pid) + (a <= order().indexOf(el.dataset.pid) ? 1 : 0), 0, drag.dataset.pid); again(lcall('photos_order', { id, ids })); }; });
+  const ex = $('lExtract'); if (ex) ex.onclick = () => again((async () => { await save(); const r = await lcall('extract', { id }); toast(r.extracted + ' fields read from the Loom report.' + (r.notes && r.notes.length ? ' Check: ' + r.notes.join('; ') : '')); })());
+  const cp = $('lCopy'); if (cp) cp.onclick = () => again((async () => { await save(); await lcall('copy', { id }); })(), 'Copy written. Read it and edit anything you like.');
+  const sv = $('lSave'); if (sv) sv.onclick = () => again(save(), 'Saved.');
+  const go2 = $('lGo'); if (go2) go2.onclick = () => again((async () => { await save(); await lcall('submit', { id, confirm: $('lConf').checked }); })(), 'Sent to your MCTT. You will see the status here.');
+  // organiser
+  const pk = $('lPack'); if (pk) pk.onclick = async () => { try { const p = await lcall('pack', { id }); const JSZip = await lJsZip(), z = new JSZip(), root = z.folder(p.folder); root.file('pack.md', p.pack_md);
+      busy(1); try { for (const f of p.files) { const r = await fetch(f.url); if (!r.ok) throw new Error('Could not fetch ' + f.name); root.file(f.name, await r.blob()); } } finally { busy(-1); }
+      const blob = await z.generateAsync({ type: 'blob' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = p.folder + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Pack downloaded.'); render(); } catch (e) { toast(e.message); } };
+  const rv = $('lRev'); if (rv) rv.onclick = async () => { try { const r = await lcall('reveal_id', { id }); dlg('Seller ID', '<p style="font:700 22px var(--mono, monospace)">' + esc(r.seller_id) + '</p><p class="small muted">Type it into MAPP yourself. Viewing is logged.</p>'); } catch (e) { toast(e.message); } };
+  document.querySelectorAll('[data-lst]').forEach(b => b.onclick = () => again(lcall('status', { id, to: b.dataset.lst }), 'Status updated.'));
+  const lv = $('lLive'); if (lv) lv.onclick = () => dlg('Mark Live', '<div class="form"><label class="f">KWL number<input type="text" id="lK" placeholder="KWL..."></label><label class="f">Property24 reference<input type="text" id="lP"></label><label class="f">Private Property reference<input type="text" id="lPP"></label></div>', '<button class="btn" data-close>Cancel</button><button class="btn red" id="lLiveGo">Mark Live</button>',
+    () => { $('lLiveGo').onclick = () => { again(lcall('status', { id, to: 'live', kwl_ref: $('lK').value, p24_ref: $('lP').value, pp_ref: $('lPP').value }), 'Marked live.'); $('dlg').close(); }; });
+  const bk = $('lBack'); if (bk) bk.onclick = () => dlg('Send back to the agent', '<label class="f">What is needed<textarea id="lN" rows="3"></textarea></label>', '<button class="btn" data-close>Cancel</button><button class="btn red" id="lBackGo">Send back</button>',
+    () => { $('lBackGo').onclick = () => { again(lcall('status', { id, to: 'needs_info', note: $('lN').value }), 'Sent back.'); $('dlg').close(); }; });
+};
+VIEWS.listforme.after = lAfter; VIEWS.listqueue.after = lAfter;
 
 /* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
    Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
