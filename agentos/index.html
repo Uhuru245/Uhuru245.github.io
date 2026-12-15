@@ -73,6 +73,11 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}select.mini{font:i
 footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
 @media (max-width:560px){.kpi{font-size:24px}h1{font-size:19px}.tag{display:none}}
 </style>
+<script>/* Inside the Tech Race: no header, menu or footer of our own; the Tech Race menu drives the tabs; same theme. */
+(function () { var q = new URLSearchParams(location.search); window.EMBED = q.get('embed') === '1' && window.parent !== window;
+  if (window.EMBED) { var r = document.documentElement; r.classList.add('embed'); r.dataset.theme = q.get('theme') === 'light' ? 'light' : 'dark';
+    var b = document.createElement('base'); b.target = '_top'; document.head.appendChild(b); } })();</script>
+<style>html.embed header,html.embed #tabs,html.embed footer{display:none!important}html.embed body{background:transparent}html.embed main#app{padding-top:4px}</style>
 </head>
 <body>
 <header><div class="hd"><div><div class="logo">KW Edge <b>ONE</b></div><div class="tag">Learn. List. Produce. Scale.</div></div><span class="sp"></span><div class="acc" id="acc"></div></div></header>
@@ -710,6 +715,15 @@ async function integrationsView() {
     + '<div class="card" style="margin-top:14px"><h2>Data freshness</h2><div class="row"><span>Latest MAPP listing row</span><b>' + (f.listings_last_row ? D(f.listings_last_row.slice(0, 10)) : 'n/a') + '</b></div><div class="row"><span>Latest cap snapshot</span><b>' + (f.cap_last_snapshot ? D(f.cap_last_snapshot) : 'n/a') + '</b></div><div class="row"><span>Tech Race copy in AgentOS</span><b>' + (f.techrace_copy ? D(f.techrace_copy.copied_at.slice(0, 10)) + (f.techrace_copy.verification ? ', verified' : '') : 'none') + '</b></div><div class="row"><span>AI questions in 30 days</span><b>' + f.ai_calls_30_days + '</b></div></div>';
 }
 load();
+</script>
+<script>
+if (window.EMBED) {
+  // the Tech Race menu changes the tab through the address; we tell the Tech Race how tall we are
+  addEventListener('hashchange', () => { const v = location.hash.slice(1); if (S.home && VIEWS_OK().includes(v) && v !== S.view) go(v); });
+  let lastH = 0; const post = () => { const h = Math.ceil(document.documentElement.scrollHeight); if (Math.abs(h - lastH) > 2) { lastH = h; parent.postMessage({ type: 'agentos-height', h }, location.origin); } };
+  new ResizeObserver(post).observe(document.body); addEventListener('load', post); setInterval(post, 1500);
+  const _go = go; go = function (v) { _go(v); parent.postMessage({ type: 'agentos-view', view: v }, location.origin); setTimeout(post, 50); };
+}
 </script>
 </body>
 </html>

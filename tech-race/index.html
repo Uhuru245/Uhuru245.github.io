@@ -651,12 +651,13 @@ function signOut(msg) { if (S.token) ACC.save(ACC.list().filter(a => a.token !==
 /* ---------- shell ---------- */
 function navItems() {
   const items = [];
-  if (isAgent()) items.push(['home', 'Home'], ['agentos', 'AgentOS'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ...(S.lfmOk ? [['listforme', 'List for me']] : []), ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
-  if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre'], ['mctt', 'Command Centre 2027'], ...(isAgent() ? [] : [['agentos', 'AgentOS']]));
+  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ...(S.lfmOk ? [['listforme', 'List for me']] : []), ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
+  if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre'], ['mctt', 'Command Centre 2027']);
   if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['listqueue', 'Listing Queue'], ['listforme', 'List for me (preview)'], ['verification', 'Verification'], ['teams', 'Performance teams'], ['journeys', 'Growth Journeys']);
   if (isAdmin()) items.push(['comms', 'Messages']);
   if (isAdmin()) items.push(['reviews', 'Reviews'], ['challenges', 'Challenges'], ['content', 'Learning content'], ['points', 'Points']);
   if (isAdmin() || has('leader')) items.push(['race', 'Leaderboards'], ['homes', 'KW Homes Race'], ['tv', 'Office display']);
+  items.push(...bizItems());
   if (has('platform')) items.push(['sep', 'Platform'], ['platform', 'Settings and security']);
   if (!isAgent()) items.push(['me', 'My account']);
   const seen = {}; return items.filter(i => i[0] === 'sep' || (!seen[i[0]] && (seen[i[0]] = 1)));
@@ -2543,8 +2544,27 @@ function lListen() {
   VIEWS.listforme.after = after; VIEWS.listqueue.after = after;
 })();
 
-/* ---------- AgentOS (KW Edge ONE): same login, opens in the same tab ---------- */
-VIEWS.agentos = async () => { setTimeout(() => { location.href = '/agentos/'; }, 50); return '<div class="ph"><div><h1>AgentOS</h1><p>Opening KW Edge ONE with your Tech Race login...</p></div></div><p><a href="/agentos/">Open AgentOS</a></p>'; };
+/* ---------- My Business: AgentOS (KW Edge ONE) inside the Tech Race ----------
+   AgentOS runs in the page (same sign-in, same theme), with its own header and menu hidden. Its tabs live in the Tech
+   Race menu under "My Business"; switching between them keeps AgentOS loaded. */
+const BIZ_AGENT = [['home', 'My business'], ['plan', 'Business plan'], ['buyers', 'My buyers'], ['stock', 'Office stock'], ['health', 'Listing health'], ['tasks', 'Tasks'], ['ask', 'Ask AI']];
+const BIZ_ORG = [['growth', 'Growth'], ['team', 'Team'], ['autopilot', 'Autopilot'], ['email', 'Email'], ['queue', 'Task queue'], ['stock', 'Office stock'], ['health', 'Listing health'], ['ask', 'Ask AI'], ['integrations', 'Integrations']];
+function bizItems() { const t = isAdmin() ? BIZ_ORG : isAgent() ? BIZ_AGENT : []; return t.length ? [['sep', 'My Business']].concat(t.map(([k, l]) => ['biz-' + k, l])) : []; }
+function bizView(tab) {
+  return async () => {
+    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    return '<iframe id="bizFrame" title="KW Edge ONE" src="/agentos/?embed=1&theme=' + theme + '#' + tab + '" style="width:100%;min-height:70vh;height:' + (S.bizH || 900) + 'px;border:0;display:block;background:transparent" loading="eager"></iframe>';
+  };
+}
+BIZ_AGENT.concat(BIZ_ORG).forEach(([k]) => { if (!VIEWS['biz-' + k]) VIEWS['biz-' + k] = bizView(k); });
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return; const f = $('bizFrame');
+  if (e.data.type === 'agentos-height' && f) { S.bizH = Math.max(600, e.data.h + 20); f.style.height = S.bizH + 'px'; }
+  if (e.data.type === 'agentos-view' && f && S.view !== 'biz-' + e.data.view && VIEWS['biz-' + e.data.view]) { S.view = 'biz-' + e.data.view; try { history.replaceState(null, '', '#' + S.view); } catch (x) {} renderNav(); } });
+(function () { const _go = go;
+  go = function (v, arg) { const f = $('bizFrame');
+    if (f && /^biz-/.test(v) && /^biz-/.test(S.view || '')) { S.view = v; S.arg = null; try { history.replaceState(null, '', '#' + v); f.contentWindow.location.hash = v.slice(4); } catch (e) { return _go(v, arg); } renderNav(); window.scrollTo(0, 0); return; }
+    return _go(v, arg); };
+})();
 /* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
    Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
    smoothed or estimated: a metric with no records is not shown, and every figure shows its source and last-updated date. */
