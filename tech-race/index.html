@@ -651,8 +651,8 @@ function signOut(msg) { if (S.token) ACC.save(ACC.list().filter(a => a.token !==
 /* ---------- shell ---------- */
 function navItems() {
   const items = [];
-  if (isAgent()) items.push(['home', 'Home'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ...(S.lfmOk ? [['listforme', 'List for me']] : []), ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
-  if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre'], ['mctt', 'Command Centre 2027']);
+  if (isAgent()) items.push(['home', 'Home'], ['agentos', 'AgentOS'], ['learn', 'Learn'], ['race', 'Race'], ['homes', 'KW Homes Race'], ['club', 'Club 201'], ...(S.lfmOk ? [['listforme', 'List for me']] : []), ['journey', 'My Growth Journey'], ['verified', 'Verification'], ['book', 'Book'], ['me', 'Me']);
+  if (isAdmin() || has('leader')) items.push(['sep', 'MCTT'], ['centre', 'Command Centre'], ['mctt', 'Command Centre 2027'], ...(isAgent() ? [] : [['agentos', 'AgentOS']]));
   if (isAdmin()) items.push(['clubadmin', 'Club 201'], ['listqueue', 'Listing Queue'], ['listforme', 'List for me (preview)'], ['verification', 'Verification'], ['teams', 'Performance teams'], ['journeys', 'Growth Journeys']);
   if (isAdmin()) items.push(['comms', 'Messages']);
   if (isAdmin()) items.push(['reviews', 'Reviews'], ['challenges', 'Challenges'], ['content', 'Learning content'], ['points', 'Points']);
@@ -2543,6 +2543,8 @@ function lListen() {
   VIEWS.listforme.after = after; VIEWS.listqueue.after = after;
 })();
 
+/* ---------- AgentOS (KW Edge ONE): same login, opens in the same tab ---------- */
+VIEWS.agentos = async () => { setTimeout(() => { location.href = '/agentos/'; }, 50); return '<div class="ph"><div><h1>AgentOS</h1><p>Opening KW Edge ONE with your Tech Race login...</p></div></div><p><a href="/agentos/">Open AgentOS</a></p>'; };
 /* ---------- My Growth Journey: how far each agent has come, from their first recorded observation to today. ----------
    Data: MRET AgentOS (agentos-journey), from the nightly growth history (Club 201, Tech Race, KW Homes, MAPP). Nothing is
    smoothed or estimated: a metric with no records is not shown, and every figure shows its source and last-updated date. */
