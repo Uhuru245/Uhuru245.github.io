@@ -327,8 +327,8 @@ const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4
 const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check']]],
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
-  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up'], ['marketing', 'Marketing and Content', 'megaphone'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy'], ['training', 'Training', 'graduation-cap', '8b'], ['recruitment', 'Recruitment', 'user-plus', '8b']]],
-  ['Intelligence', [['time', 'Time Intelligence', 'timer'], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart'], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
+  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up'], ['marketing', 'Marketing and Content', 'megaphone'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy'], ['training', 'Training', 'graduation-cap'], ['recruitment', 'Recruitment', 'user-plus']]],
+  ['Intelligence', [['time', 'Time Intelligence', 'timer'], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart'], ['bi', 'Business Intelligence', 'bar-chart-3'], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range'], ['plans', 'Business Plans', 'notebook'], ['135', '1-3-5', 'list-ordered'], ['411', '4-1-1', 'list-checks'], ['kpis', 'KPIs', 'target']]],
   ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'settings']]]];
 const PLANNED = {
@@ -468,7 +468,7 @@ function realtime() {
       if (S.insp === p.new.item_id && S.inspTab === 'comments') inspector();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_members', filter: f }, async () => { const { data } = await sb.from('gc_members').select('*').eq('organisation_id', S.org).order('created_at'); if (data) S.members = data; soft(); })
-    ; chan = p7bRealtime(p7Realtime(p6Realtime(p5Realtime(p4Realtime(chan))))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
+    ; chan = p8bRealtime(p7bRealtime(p7Realtime(p6Realtime(p5Realtime(p4Realtime(chan)))))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
 }
 addEventListener('online', () => { S.sync = 'warn'; bar(); start(true); });
 addEventListener('offline', () => { S.sync = 'bad'; bar(); pill(); });
@@ -711,7 +711,7 @@ function page() {
   const ph = $('.ph-title'); if (ph) ph.textContent = title();
   const r = S.route;
   if (r === 'board' || r === 'mywork') pg.innerHTML = boardPage();
-  else if (r === 'cockpit') pg.innerHTML = cockpitPage();
+  else if (r === 'cockpit') { pg.innerHTML = cockpitPage(); if (Date.now() - S.ck.at > 120e3) p10Load().then(() => { if (S.route === 'cockpit' && !S.editing) page(); }); }
   else if (r === 'team') pg.innerHTML = teamPage();
   else if (r === 'audit') { pg.innerHTML = `<h1 class="big">Audit Centre</h1><p class="sub">Every change to work items, time, comments, dependencies and team membership. Append-only.</p><div id="audl" class="hw" style="padding:6px 16px"><p class="muted">Loading...</p></div>`; auditList(); }
   else if (r === 'settings') pg.innerHTML = settingsPage();
@@ -740,6 +740,9 @@ function page() {
   else if (r === 'cap') { pg.innerHTML = capPage(); wire(); wireCap(); icons(); return; }
   else if (r === 'kpis') { kpisPage(); return; }
   else if (r === 'growth') { growthPage(); return; }
+  else if (r === 'training') { pg.innerHTML = trainingPage(); wire(); wireTraining(); icons(); return; }
+  else if (r === 'recruitment') { pg.innerHTML = recruitmentPage(); wire(); wireRecruitment(); icons(); return; }
+  else if (r === 'bi') { biPage(); return; }
   else if (r === 'marketing') { pg.innerHTML = marketingPage(); wire(); wireMarketing(); icons(); return; }
   else if (r === 'support') { pg.innerHTML = supportPage(); wire(); wireSupport(); icons(); return; }
   else if (r === 'trajectory') { trajectoryPage(); return; }
@@ -880,7 +883,7 @@ function widgetBody(k) {
 }
 function cockpitPage() {
   const L = layout();
-  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">CEO Cockpit</h1><p class="sub" style="margin:0">Early version: work-board widgets only. Every figure opens its records.</p></div>
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">CEO Cockpit</h1><p class="sub" style="margin:0">Counted from the team's records. Every figure opens the records behind it.</p></div>
     <div class="row">${S.editing ? `<select class="f" id="wadd" style="min-height:38px;max-width:200px"><option value="">Add a widget</option>${Object.entries(WIDGETS).filter(([k]) => !L.some(w => w.k === k)).map(([k, w]) => `<option value="${k}">${esc(w.t)}</option>`).join('')}</select><button class="btn ghost" id="wreset">Reset layout</button>` : ''}<button class="btn ${S.editing ? 'pri' : ''}" id="wedit">${ic(S.editing ? 'check' : 'pencil', 'sm')}${S.editing ? 'Done' : 'Edit layout'}</button></div></div>
     <div class="grid ${S.editing ? 'editing' : ''}" id="wgrid">${L.filter(w => WIDGETS[w.k]).map((w, n) => `<div class="w hw s${w.s}" data-w="${n}" ${S.editing ? 'draggable="true"' : ''}><h5>${ic(WIDGETS[w.k].icn, 'sm')}${esc(WIDGETS[w.k].t)}</h5>${widgetBody(w.k)}
       <div class="edit"><button class="ib" style="width:30px;height:30px" data-wsize="${n}" aria-label="Resize" title="Size ${w.s}">${ic('scaling', 'sm')}</button><button class="ib" style="width:30px;height:30px" data-wrm="${n}" aria-label="Remove">${ic('x', 'sm')}</button></div></div>`).join('')}</div>
@@ -3678,6 +3681,279 @@ function kbForm(a, seed = {}) {
       if (r.error) return toast(errMsg(r.error), 'bad'); if (seed.ticket) await sb.from('gc_tickets').update({ kb_article_id: r.data.id }).eq('id', seed.ticket); closeModal(); await p7bLoad(); toast('Article saved.'); if (S.route === 'support') { tkTab = 'kb'; page(); } }; });
 }
 
+/* ================= Phase 8b: Training and Recruitment ================= */
+// Training: sessions, attendance, commitments and competency assessments (self and team leader). Recruitment: a candidate
+// pipeline for managers only; candidates not hired are anonymised when their retention date passes (POPIA).
+S.p8b = { sessions: [], att: [], comps: [], scores: [], cands: [], cevents: [] };
+const TRKIND = [['team_training', 'Team training'], ['one_on_one', 'One-on-one'], ['workshop', 'Workshop'], ['role_play', 'Role play'], ['external', 'External course'], ['self_study', 'Self-study']];
+const ATST = { invited: { label: 'Invited', tone: 'grey' }, attended: { label: 'Attended', tone: 'lime' }, absent: { label: 'Absent', tone: 'red' }, excused: { label: 'Excused', tone: 'amber' } };
+const CSTAGES = [['sourced', 'Sourced'], ['contacted', 'Contacted'], ['interview', 'Interview'], ['assessment', 'Assessment'], ['offer', 'Offer'], ['hired', 'Hired'], ['declined', 'Declined'], ['withdrawn', 'Withdrawn']];
+const CSRC = [['referral', 'Referral'], ['kw_edge', 'KW Edge'], ['social', 'Social media'], ['job_board', 'Job board'], ['walk_in', 'Walk-in'], ['other', 'Other']];
+const CRIT = [['communication', 'Communication'], ['drive', 'Drive and discipline'], ['coachability', 'Coachability'], ['tech', 'Technology'], ['fit', 'Team fit']];
+
+async function p8bLoad() {
+  if (!S.canWork) return;
+  const q = t => sb.from(t).select('*').eq('organisation_id', S.org);
+  const [s, a, c, sc] = await Promise.all([q('gc_training_sessions').order('starts_at', { ascending: false }).limit(300), q('gc_training_attendance').limit(3000), q('gc_competencies').order('position'), q('gc_competency_scores').order('assessed_at', { ascending: false }).limit(3000)]);
+  S.p8b.sessions = s.data || []; S.p8b.att = a.data || []; S.p8b.comps = (c.data || []).filter(x => x.active); S.p8b.scores = sc.data || [];
+  if (isMgr()) { const [cd, ce] = await Promise.all([q('gc_candidates').order('updated_at', { ascending: false }).limit(500), q('gc_candidate_events').order('at', { ascending: false }).limit(1000)]); S.p8b.cands = cd.data || []; S.p8b.cevents = ce.data || []; }
+}
+function p8bRealtime(ch) {
+  return ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_training_sessions', filter: 'organisation_id=eq.' + S.org }, async () => { await p8bLoad(); if (S.route === 'training' && !$('#modal.show')) page(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_candidates', filter: 'organisation_id=eq.' + S.org }, async () => { await p8bLoad(); if (S.route === 'recruitment' && !$('#modal.show')) page(); });
+}
+const latestScore = (mid, key, kind) => S.p8b.scores.find(s => s.member_id === mid && s.competency_key === key && s.kind === kind);
+
+/* ---------- Training ---------- */
+let trTab = 'calendar';
+function trainingPage() {
+  const now = Date.now(), up = S.p8b.sessions.filter(s => s.status === 'scheduled' && new Date(s.starts_at) >= now - 3600e3).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+  const past = S.p8b.sessions.filter(s => !up.includes(s));
+  const held = S.p8b.sessions.filter(s => s.status === 'held'), heldIds = new Set(held.map(s => s.id));
+  const attHeld = S.p8b.att.filter(a => heldIds.has(a.session_id)), rate = attHeld.length ? Math.round(attHeld.filter(a => a.status === 'attended').length / attHeld.length * 100) : null;
+  const commits = S.p8b.att.filter(a => a.commitment), open = commits.filter(a => !a.commitment_done_at), late = open.filter(a => a.commitment_due && a.commitment_due < today());
+  const tabs = [['calendar', 'Sessions'], ['commitments', 'Commitments'], ['competency', 'Competencies']];
+  let body = '';
+  if (trTab === 'calendar') body = `${up.length ? `<h3 style="margin:4px 0 8px">Coming up</h3>${up.map(sessionRow).join('')}` : '<div class="empty hw"><b>No sessions planned</b>Plan the next training: every session records who attended and what they committed to.</div>'}
+    ${past.length ? `<h3 style="margin:18px 0 8px">Earlier</h3>${past.slice(0, 30).map(sessionRow).join('')}` : ''}`;
+  else if (trTab === 'commitments') body = commits.length ? `<div class="tbl-wrap hw"><table class="tbl"><thead><tr><th>Who</th><th>Commitment</th><th>From session</th><th>Due</th><th></th></tr></thead><tbody>${commits.sort((a, b) => (a.commitment_done_at ? 1 : 0) - (b.commitment_done_at ? 1 : 0) || String(a.commitment_due || '9').localeCompare(String(b.commitment_due || '9'))).map(a => { const s = S.p8b.sessions.find(x => x.id === a.session_id) || {}; const lt = !a.commitment_done_at && a.commitment_due && a.commitment_due < today();
+      return `<tr><td>${av(mem(a.member_id))} ${esc((mem(a.member_id) || {}).display_name || '')}</td><td>${esc(a.commitment)}</td><td class="muted">${esc(s.title || '')}</td><td style="${lt ? 'color:var(--red)' : ''}">${a.commitment_due ? fmtD(a.commitment_due + 'T12:00:00+02:00') : ''}</td>
+      <td>${a.commitment_done_at ? badge('done', { done: { label: 'Done', tone: 'lime' } }) : a.member_id === S.me.id || isMgr() ? `<button class="btn ghost" data-cdone="${a.id}">Mark done</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty hw"><b>No commitments yet</b>Commitments are added to attendance after a session.</div>';
+  else body = competencyView();
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Training</h1><p class="sub" style="margin:0">Sessions, attendance, commitments and competencies. Everything here is recorded, nothing is estimated.</p></div>
+    <button class="btn pri" id="ntr">${ic('plus', 'sm')}Plan a session</button></div>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px">
+      ${stat('Sessions held', held.length, 'tx')}${stat('Attendance', rate == null ? 'No data' : rate + '%', rate == null ? 'tx2' : rate >= 80 ? 'lime' : rate >= 60 ? 'amber' : 'red')}${stat('Open commitments', open.length, 'tx')}${stat('Overdue commitments', late.length, late.length ? 'red' : 'lime')}</div>
+    <div class="seg" style="margin-bottom:12px">${tabs.map(([k, l]) => `<button data-trtab="${k}" class="${trTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
+}
+const stat = (l, v, tone) => `<div class="w hw" style="padding:14px 16px;min-height:0;height:auto"><h5 style="margin:0 0 4px">${esc(l)}</h5><div class="num" style="font-size:30px;color:var(--${tone})">${esc(String(v))}</div></div>`;
+function sessionRow(s) {
+  const at = S.p8b.att.filter(a => a.session_id === s.id), mine = at.find(a => a.member_id === S.me.id);
+  return `<div class="hw" style="padding:12px 16px;margin-bottom:8px;cursor:pointer" data-trs="${s.id}"><div class="row" style="justify-content:space-between;gap:10px"><div style="min-width:0"><b>${esc(s.title)}</b>
+    <div class="dim" style="font-size:12.5px">${fmtDT(s.starts_at)} · ${s.minutes} min · ${esc(Object.fromEntries(TRKIND)[s.kind])}${s.facilitator_id ? ' · ' + esc((mem(s.facilitator_id) || {}).display_name || '') : ''}${s.competency_key ? ' · ' + esc((S.p8b.comps.find(c => c.key === s.competency_key) || {}).name || '') : ''}</div></div>
+    <div class="row" style="gap:6px">${badge(s.status, { scheduled: { label: 'Scheduled', tone: 'ice' }, held: { label: 'Held', tone: 'lime' }, cancelled: { label: 'Cancelled', tone: 'grey' } })}<span class="dim" style="font-size:12.5px">${at.filter(a => a.status === 'attended').length}/${at.length} attended</span>${mine ? badge(mine.status, ATST) : ''}</div></div></div>`;
+}
+function competencyView() {
+  const people = isMgr() ? S.members.filter(m => m.status === 'active') : [S.me];
+  const comps = S.p8b.comps;
+  if (!comps.length) return '<div class="empty hw"><b>No competencies</b>The team leader sets the competency framework.</div>';
+  const cell = (m, c) => { const s = latestScore(m.id, c.key, 'self'), l = latestScore(m.id, c.key, 'leader'), v = l || s;
+    const tone = !v ? 'tx2' : v.score >= 4 ? 'lime' : v.score === 3 ? 'amber' : 'red';
+    return `<td style="text-align:center"><span style="color:var(--${tone});font-weight:600" title="${l ? 'Team leader: ' + l.score + '/5 on ' + fmtD(l.assessed_at) : ''}${s ? (l ? '; ' : '') + 'Self: ' + s.score + '/5' : ''}">${v ? v.score : '-'}</span>${s && l && s.score !== l.score ? `<span class="dim" style="font-size:11px"> (self ${s.score})</span>` : ''}</td>`; };
+  return `<p class="muted" style="font-size:13px;margin:0 0 10px">Scores from 1 to 5. The team leader's latest assessment is shown, with the self-assessment beside it where they differ. ${isMgr() ? 'Each member sees only their own scores.' : 'Only you and the team leader see your scores.'}</p>
+    <div class="tbl-wrap hw"><table class="tbl"><thead><tr><th>Competency</th>${people.map(m => `<th style="text-align:center">${esc(m.display_name.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>
+    ${comps.map(c => `<tr><td><b>${esc(c.name)}</b><div class="dim" style="font-size:12px">${esc(c.description || '')}</div></td>${people.map(m => cell(m, c)).join('')}</tr>`).join('')}</tbody></table></div>
+    <button class="btn" id="nsc" style="margin-top:12px">${ic('clipboard-check', 'sm')}Record an assessment</button>`;
+}
+function wireTraining() {
+  $$('[data-trtab]').forEach(b => b.onclick = () => { trTab = b.dataset.trtab; page(); });
+  $('#ntr') && ($('#ntr').onclick = () => sessionForm());
+  $$('[data-trs]').forEach(b => b.onclick = () => sessionSheet(b.dataset.trs));
+  $$('[data-cdone]').forEach(b => b.onclick = async () => { const r = await sb.from('gc_training_attendance').update({ commitment_done_at: new Date().toISOString() }).eq('id', b.dataset.cdone); if (r.error) return toast(errMsg(r.error), 'bad'); await p8bLoad(); page(); toast('Commitment marked done.'); });
+  $('#nsc') && ($('#nsc').onclick = () => scoreForm());
+}
+function sessionForm(s, seed = {}) {
+  const v = s || seed, d = v.starts_at ? toLocal(v.starts_at) : '';
+  modal(`<div class="sh"><h3>${s ? 'Edit session' : 'Plan a training session'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="ftr">
+    <label class="l">Title</label><input class="f" id="trt" required maxlength="200" value="${esc(v.title || '')}" placeholder="For example: Objection handling role play">
+    <div class="g2"><div><label class="l">Type</label><select class="f" id="trk">${opts(TRKIND, v.kind || 'team_training')}</select></div><div><label class="l">Competency</label><select class="f" id="trc"><option value="">None</option>${opts(S.p8b.comps.map(c => [c.key, c.name]), v.competency_key || '')}</select></div>
+    <div><label class="l">Starts</label><input class="f" type="datetime-local" id="trd" required value="${d}"></div><div><label class="l">Minutes</label><input class="f" type="number" id="trm" min="5" max="600" value="${v.minutes || 60}"></div>
+    <div><label class="l">Facilitator</label><select class="f" id="trf">${memOpts(v.facilitator_id || S.me.id)}</select></div><div><label class="l">Where</label><input class="f" id="trl" maxlength="300" value="${esc(v.location || '')}" placeholder="Office, Teams link or address"></div></div>
+    <label class="l">Materials link (https)</label><input class="f" id="tru" type="url" value="${esc(v.materials_url || '')}">
+    <label class="l">Agenda</label><textarea class="f" id="tra" rows="3" maxlength="8000">${esc(v.agenda || '')}</textarea>
+    ${s ? '' : `<label class="l">Who attends</label><div class="row" style="flex-wrap:wrap">${S.members.filter(m => m.status === 'active').map(m => `<label class="row" style="gap:6px;margin-right:12px"><input type="checkbox" data-inv="${m.id}" checked>${esc(m.display_name)}</label>`).join('')}</div>`}
+    <button class="btn pri" style="margin-top:14px">Save</button></form>`, () => {
+    $('#ftr').onsubmit = async e => { e.preventDefault();
+      const f = { title: $('#trt').value.trim(), kind: $('#trk').value, competency_key: $('#trc').value || null, starts_at: fromLocal($('#trd').value), minutes: +$('#trm').value || 60, facilitator_id: $('#trf').value || null, location: $('#trl').value.trim() || null, materials_url: $('#tru').value.trim() || null, agenda: $('#tra').value.trim() || null };
+      const r = s ? await sb.from('gc_training_sessions').update(f).eq('id', s.id).select().single() : await sb.from('gc_training_sessions').insert({ ...f, organisation_id: S.org, created_by: S.me.id, source_ticket_id: seed.ticket || null }).select().single();
+      if (r.error) return toast(errMsg(r.error), 'bad');
+      if (!s) { const inv = $$('[data-inv]').filter(x => x.checked).map(x => ({ organisation_id: S.org, session_id: r.data.id, member_id: x.dataset.inv })); if (inv.length) { const a = await sb.from('gc_training_attendance').insert(inv); if (a.error) toast(errMsg(a.error), 'bad'); } }
+      closeModal(); await p8bLoad(); page(); toast(s ? 'Session updated.' : 'Session planned. Attendees were notified.'); };
+  });
+}
+function sessionSheet(id) {
+  const s = S.p8b.sessions.find(x => x.id === id); if (!s) return;
+  const at = S.p8b.att.filter(a => a.session_id === id), canRun = isMgr() || s.facilitator_id === S.me.id, started = new Date(s.starts_at) <= Date.now();
+  modal(`<div class="sh"><h3>${esc(s.title)}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb">
+    <p class="muted" style="margin-top:0">${fmtDT(s.starts_at)} · ${s.minutes} minutes · ${esc(Object.fromEntries(TRKIND)[s.kind])}${s.location ? ' · ' + esc(s.location) : ''}</p>
+    ${s.materials_url ? `<p><a href="${esc(s.materials_url)}" target="_blank" rel="noopener">${ic('external-link', 'sm')} Materials</a></p>` : ''}${s.agenda ? `<p style="white-space:pre-wrap">${esc(s.agenda)}</p>` : ''}
+    <label class="l">Attendance${canRun && !started ? ' (recorded once the session starts)' : ''}</label>
+    ${at.map(a => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);gap:8px;flex-wrap:wrap">${av(mem(a.member_id))}<b style="flex:1;min-width:120px">${esc((mem(a.member_id) || {}).display_name || '')}</b>
+      ${canRun && started ? `<select class="f" data-ast="${a.id}" style="max-width:140px;min-height:34px">${opts(Object.entries(ATST).map(([k, v]) => [k, v.label]), a.status)}</select>` : badge(a.status, ATST)}
+      ${canRun || a.member_id === S.me.id ? `<input class="f" data-acm="${a.id}" placeholder="Commitment" maxlength="1000" value="${esc(a.commitment || '')}" style="flex:2;min-width:180px;min-height:34px"><input class="f" type="date" data-acd="${a.id}" value="${a.commitment_due || ''}" style="max-width:150px;min-height:34px">` : a.commitment ? `<span class="muted">${esc(a.commitment)}</span>` : ''}</div>`).join('') || '<p class="muted">Nobody invited.</p>'}
+    ${canRun ? `<label class="l">Session notes</label><textarea class="f" id="trn" rows="3" maxlength="8000">${esc(s.notes || '')}</textarea>` : ''}
+    <div class="row" style="margin-top:14px;flex-wrap:wrap">${canRun || at.some(a => a.member_id === S.me.id) ? '<button class="btn pri" id="trsave">Save</button>' : ''}
+      ${canRun && s.status === 'scheduled' && started ? '<button class="btn" id="trheld">Mark as held</button>' : ''}${canRun && s.status === 'scheduled' ? '<button class="btn ghost" id="tredit">Edit</button><button class="btn ghost danger" id="trcan">Cancel session</button>' : ''}</div></div>`, () => {
+    const save = async extra => {
+      for (const a of at) { const p = {}; const st = $(`[data-ast="${a.id}"]`), cm = $(`[data-acm="${a.id}"]`), cd = $(`[data-acd="${a.id}"]`);
+        if (st && st.value !== a.status) p.status = st.value; if (cm && cm.value.trim() !== (a.commitment || '')) p.commitment = cm.value.trim() || null; if (cd && (cd.value || null) !== (a.commitment_due || null)) p.commitment_due = cd.value || null;
+        if (Object.keys(p).length) { const r = await sb.from('gc_training_attendance').update(p).eq('id', a.id); if (r.error) return toast(errMsg(r.error), 'bad'); } }
+      const sp = { ...(extra || {}) }; if ($('#trn') && $('#trn').value.trim() !== (s.notes || '')) sp.notes = $('#trn').value.trim() || null;
+      if (Object.keys(sp).length) { const r = await sb.from('gc_training_sessions').update(sp).eq('id', s.id); if (r.error) return toast(errMsg(r.error), 'bad'); }
+      closeModal(); await p8bLoad(); page(); toast('Saved.'); };
+    $('#trsave') && ($('#trsave').onclick = () => save());
+    $('#trheld') && ($('#trheld').onclick = () => save({ status: 'held' }));
+    $('#tredit') && ($('#tredit').onclick = () => sessionForm(s));
+    $('#trcan') && ($('#trcan').onclick = () => confirmSheet('Cancel this session?', 'Attendees keep the record that it was planned.', 'Cancel session', async () => { const r = await sb.from('gc_training_sessions').update({ status: 'cancelled' }).eq('id', s.id); if (r.error) return toast(errMsg(r.error), 'bad'); await p8bLoad(); page(); }));
+  });
+}
+function scoreForm() {
+  const people = isMgr() ? S.members.filter(m => m.status === 'active') : [S.me];
+  modal(`<div class="sh"><h3>Record an assessment</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fsc">
+    <div class="g2"><div><label class="l">Who</label><select class="f" id="scm">${people.map(m => `<option value="${m.id}">${esc(m.display_name)}</option>`).join('')}</select></div>
+    <div><label class="l">Competency</label><select class="f" id="scc">${opts(S.p8b.comps.map(c => [c.key, c.name]), '')}</select></div></div>
+    <label class="l">Score</label><div class="seg" id="scs">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-scv="${n}" class="${n === 3 ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="dim" style="font-size:12px;margin:6px 0 0">1 not yet, 2 learning, 3 competent with help, 4 competent, 5 can teach it.</p>
+    <label class="l">Evidence or note</label><textarea class="f" id="scn" rows="3" maxlength="2000" placeholder="What did you observe?"></textarea>
+    <button class="btn pri" style="margin-top:14px">Save assessment</button></form>`, () => {
+    let v = 3; $$('[data-scv]').forEach(b => b.onclick = () => { v = +b.dataset.scv; $$('[data-scv]').forEach(x => x.classList.toggle('on', x === b)); });
+    $('#fsc').onsubmit = async e => { e.preventDefault(); const mid = $('#scm').value;
+      const r = await sb.from('gc_competency_scores').insert({ organisation_id: S.org, member_id: mid, competency_key: $('#scc').value, kind: mid === S.me.id ? 'self' : 'leader', score: v, note: $('#scn').value.trim() || null, assessed_by: S.me.id });
+      if (r.error) return toast(errMsg(r.error), 'bad'); closeModal(); await p8bLoad(); trTab = 'competency'; page(); toast('Assessment saved.'); };
+  });
+}
+
+/* ---------- Recruitment (managers only) ---------- */
+let rcView = 'board';
+function recruitmentPage() {
+  if (!isMgr()) return `<h1 class="big">Recruitment</h1><div class="planned glass">${ic('lock')}<p style="margin:8px 0 0">Recruitment is visible to the team leader and managers, because candidates' details are personal information.</p></div>`;
+  const C = S.p8b.cands.filter(c => !c.anonymised_at), active = C.filter(c => !['hired', 'declined', 'withdrawn'].includes(c.stage));
+  const overdue = active.filter(c => c.next_action_at && new Date(c.next_action_at) < Date.now());
+  const yr = today().slice(0, 4), hired = C.filter(c => c.stage === 'hired' && c.updated_at.slice(0, 4) === yr);
+  const bySrc = CSRC.map(([k, l]) => [l, C.filter(c => c.source === k).length, C.filter(c => c.source === k && c.stage === 'hired').length]).filter(x => x[1]);
+  const card = c => `<div class="hw" style="padding:10px 12px;margin-bottom:8px;cursor:pointer" data-cand="${c.id}"><b>${esc(c.full_name)}</b><div class="dim" style="font-size:12px">${esc(ROLES[c.role] || c.role)} · ${esc(Object.fromEntries(CSRC)[c.source])}</div>
+    ${c.next_action ? `<div style="font-size:12.5px;margin-top:4px;${c.next_action_at && new Date(c.next_action_at) < Date.now() ? 'color:var(--red)' : ''}">${ic('arrow-right', 'sm')} ${esc(c.next_action)}${c.next_action_at ? ' · ' + fmtD(c.next_action_at) : ''}</div>` : ''}</div>`;
+  const cols = CSTAGES.filter(([k]) => !['declined', 'withdrawn'].includes(k));
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Recruitment</h1><p class="sub" style="margin:0">Candidates for the team. Visible to managers only; candidates who are not hired are anonymised after their retention date.</p></div>
+    <button class="btn pri" id="ncand">${ic('user-plus', 'sm')}Add candidate</button></div>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px">${stat('In the pipeline', active.length, 'tx')}${stat('Next action overdue', overdue.length, overdue.length ? 'red' : 'lime')}${stat('Hired this year', hired.length, 'lime')}${stat('Interview or later', active.filter(c => ['interview', 'assessment', 'offer'].includes(c.stage)).length, 'tx')}</div>
+    ${bySrc.length ? `<p class="muted" style="font-size:13px">By source: ${bySrc.map(([l, n, h]) => `${esc(l)} ${n} (${h} hired)`).join(' · ')}</p>` : ''}
+    ${C.length ? `<div class="kb-cols" style="display:grid;grid-template-columns:repeat(${cols.length},minmax(200px,1fr));gap:10px;overflow-x:auto">${cols.map(([k, l]) => `<div><h5 style="margin:0 0 8px">${l} <span class="dim">${C.filter(c => c.stage === k).length}</span></h5>${C.filter(c => c.stage === k).map(card).join('')}</div>`).join('')}</div>
+      ${C.some(c => ['declined', 'withdrawn'].includes(c.stage)) ? `<p class="dim" style="font-size:12.5px;margin-top:12px">Not proceeding: ${C.filter(c => ['declined', 'withdrawn'].includes(c.stage)).length} (kept until their retention date)</p>` : ''}`
+      : '<div class="empty hw"><b>No candidates yet</b>Add a candidate when someone shows interest in joining the team.</div>'}`;
+}
+function wireRecruitment() {
+  $('#ncand') && ($('#ncand').onclick = () => candForm());
+  $$('[data-cand]').forEach(b => b.onclick = () => candForm(S.p8b.cands.find(c => c.id === b.dataset.cand)));
+}
+function candForm(c) {
+  const sc = (c && c.scores) || {}, ev = c ? S.p8b.cevents.filter(e => e.candidate_id === c.id) : [];
+  modal(`<div class="sh"><h3>${c ? esc(c.full_name) : 'Add a candidate'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fcand">
+    <div class="g2"><div><label class="l">Full name</label><input class="f" id="cn" required maxlength="160" value="${esc(c ? c.full_name : '')}"></div><div><label class="l">Role</label><select class="f" id="cr">${opts(Object.entries(ROLES), c ? c.role : 'acquisition')}</select></div>
+    <div><label class="l">Email</label><input class="f" id="ce" type="email" value="${esc(c ? c.email || '' : '')}"></div><div><label class="l">Phone</label><input class="f" id="cp" maxlength="40" value="${esc(c ? c.phone || '' : '')}"></div>
+    <div><label class="l">Source</label><select class="f" id="cs">${opts(CSRC, c ? c.source : 'referral')}</select></div><div><label class="l">Stage</label><select class="f" id="cst">${opts(CSTAGES, c ? c.stage : 'sourced')}</select></div>
+    <div><label class="l">Next action</label><input class="f" id="cna" maxlength="300" value="${esc(c ? c.next_action || '' : '')}" placeholder="Required while active"></div><div><label class="l">By</label><input class="f" type="datetime-local" id="cnd" value="${c ? toLocal(c.next_action_at) : ''}"></div></div>
+    <label class="l">Interview scores (1 to 5)</label><div class="g2">${CRIT.map(([k, l]) => `<div class="row" style="justify-content:space-between"><span>${l}</span><input class="f" type="number" min="1" max="5" data-crit="${k}" value="${sc[k] || ''}" style="max-width:80px;min-height:34px"></div>`).join('')}</div>
+    <label class="l">Notes</label><textarea class="f" id="cno" rows="3" maxlength="8000">${esc(c ? c.notes || '' : '')}</textarea>
+    <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="ccon" ${c && c.consent_at ? 'checked disabled' : ''}>The candidate agreed that we keep their details for recruitment (POPIA).</label>
+    ${ev.length ? `<label class="l">History</label>${ev.map(e => `<div class="dim" style="font-size:12.5px">${fmtDT(e.at)} · ${esc((Object.fromEntries(CSTAGES))[e.from_stage] || 'Added')} &rarr; ${esc(Object.fromEntries(CSTAGES)[e.to_stage])}${e.member_id ? ' · ' + esc((mem(e.member_id) || {}).display_name || '') : ''}</div>`).join('')}` : ''}
+    ${c ? `<p class="dim" style="font-size:12px">Kept until ${fmtD(c.retain_until + 'T12:00:00+02:00')} unless hired.</p>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn pri">Save</button>${c && c.stage === 'hired' && !c.hired_member_id ? '<button type="button" class="btn" id="cinv">Invite to the team</button>' : ''}</div></form>`, () => {
+    $('#fcand').onsubmit = async e => { e.preventDefault(); const scores = {}; $$('[data-crit]').forEach(x => { if (x.value) scores[x.dataset.crit] = Math.max(1, Math.min(5, +x.value)); });
+      const f = { full_name: $('#cn').value.trim(), role: $('#cr').value, email: $('#ce').value.trim() || null, phone: $('#cp').value.trim() || null, source: $('#cs').value, stage: $('#cst').value, next_action: $('#cna').value.trim() || null, next_action_at: fromLocal($('#cnd').value), scores, notes: $('#cno').value.trim() || null };
+      if ($('#ccon').checked && !(c && c.consent_at)) f.consent_at = new Date().toISOString();
+      const r = c ? await sb.from('gc_candidates').update(f).eq('id', c.id) : await sb.from('gc_candidates').insert({ ...f, organisation_id: S.org, owner_id: S.me.id, created_by: S.me.id });
+      if (r.error) return toast(errMsg(r.error), 'bad'); closeModal(); await p8bLoad(); page(); toast('Candidate saved.'); };
+    $('#cinv') && ($('#cinv').onclick = () => { closeModal(); go('team'); setTimeout(() => { if ($('#iname')) { $('#iname').value = c.full_name; $('#iemail').value = c.email || ''; $('#irole').value = c.role; } }, 300); });
+  });
+}
+
+/* ================= Phase 10: CEO Cockpit and Business Intelligence ================= */
+// Every figure is counted from records through gc_kpi_actuals / gc_kpi_series (the same counts as the KPI page) or from
+// the records already loaded; each widget says where its number comes from and opens the page with the records.
+S.ck = { at: 0, month: null, today: {}, series: [] };
+const monthStart = () => today().slice(0, 7) + '-01';
+const sastIso = d => new Date(d + 'T00:00:00+02:00').toISOString();
+async function p10Load(force) {
+  if (!S.canWork || (!force && Date.now() - S.ck.at < 120e3)) return;
+  const t = today(), tom = addDays(t, 1), act = (f, to, m) => sb.rpc('gc_kpi_actuals', { p_org: S.org, p_from: sastIso(f), p_to: sastIso(to), p_member: m || null });
+  const people = S.members.filter(m => m.status === 'active');
+  const [mo, se, ...pp] = await Promise.all([act(monthStart(), tom), sb.rpc('gc_kpi_series', { p_org: S.org, p_weeks: 8, p_member: null }), ...people.map(m => act(t, tom, m.id))]);
+  S.ck = { at: Date.now(), month: mo.data || null, series: se.data || [], today: Object.fromEntries(people.map((m, n) => [m.id, pp[n].data || null])) };
+}
+const spark10 = (vals, tone = 'ice', h = 34) => { const v = vals.map(x => Number(x) || 0), mx = Math.max(1, ...v), w = 120, st = w / Math.max(1, v.length - 1);
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Trend ${v.join(', ')}" style="display:block"><polyline fill="none" stroke="var(--${tone})" stroke-width="2" points="${v.map((x, i) => (i * st).toFixed(1) + ',' + (h - 3 - x / mx * (h - 6)).toFixed(1)).join(' ')}"/></svg>`; };
+const ratio10 = (a, b) => b && a <= b ? Math.round(a / b * 100) + '%' : b ? '-' : 'n/a';
+
+Object.assign(WIDGETS, {
+  funnel: { t: 'Production funnel, this month', s: '2x2', icn: 'filter' }, scorecard: { t: 'Team scorecard, today', s: '2x2', icn: 'clipboard-list' },
+  pipeline: { t: 'Deals in progress', s: '2x1', icn: 'handshake' }, listingsw: { t: 'Active listings', s: '1x1', icn: 'building-2' },
+  money: { t: 'Money, this month', s: '2x1', icn: 'wallet' }, trend: { t: 'Calls and appointments, 8 weeks', s: '2x1', icn: 'line-chart' },
+  followups: { t: 'Overdue follow-ups', s: '1x1', icn: 'phone-missed' }, patterns: { t: 'Performance patterns', s: '2x1', icn: 'radar' }
+});
+DEFAULT_LAYOUT.splice(0, DEFAULT_LAYOUT.length, ...['scorecard', 'funnel', 'money', 'pipeline', 'listingsw', 'followups', 'trend', 'cap', 'overdue', 'blocked', 'due', 'team', 'patterns', 'time', 'nonext', 'revenue', 'done'].map(k => ({ k, s: WIDGETS[k].s })));
+const _widgetBody10 = widgetBody;
+widgetBody = function (k) {
+  const M = S.ck.month, big = (n, tone, src, go) => `<div class="num" style="color:var(--${tone})${go ? ';cursor:pointer' : ''}"${go ? ` data-go3="${go}" role="link" tabindex="0"` : ''}>${n}</div><div class="src">${src}</div>`;
+  const wait = '<div class="dim" style="font-size:13px">Counting from the records...</div>';
+  switch (k) {
+    case 'funnel': { if (!M) return wait; const steps = [['calls', 'Calls'], ['conversations', 'Conversations'], ['appointments', 'Appointments set'], ['appointments_held', 'Appointments held'], ['listings', 'Listings taken'], ['offers_accepted', 'Offers accepted'], ['registered', 'Registered']];
+      const mx = Math.max(1, ...steps.map(([s]) => M[s] || 0));
+      return `<div class="wl-list">${steps.map(([s, l], i) => `<div data-go3="kpis" style="cursor:pointer;gap:8px"><span style="width:130px">${l}</span><span style="flex:1;height:10px;border-radius:6px;background:var(--bd);overflow:hidden"><i style="display:block;height:100%;width:${(M[s] || 0) / mx * 100}%;background:var(--${i < 2 ? 'ice' : i < 4 ? 'violet' : 'lime'})"></i></span><b style="width:40px;text-align:right">${M[s] || 0}</b><span class="dim" style="width:46px;text-align:right;font-size:12px">${i ? ratio10(M[s] || 0, M[steps[i - 1][0]] || 0) : ''}</span></div>`).join('')}</div><div class="src">From the 1st to today. The percentage is conversion from the step above (a dash where the steps are different groups of people in this period).</div>`; }
+    case 'scorecard': { const T = S.targets || {}, keys = [['calls', 'Calls'], ['conversations', 'Conv.'], ['appointments', 'Appts']];
+      const people = S.members.filter(m => m.status === 'active' && m.team_role !== 'administration'); if (!Object.keys(S.ck.today).length) return wait;
+      const cell = (v, t) => `<td style="text-align:center;color:var(--${!t ? 'tx' : v >= t ? 'lime' : v >= t * 0.5 ? 'amber' : 'red'})">${v}${t ? `<span class="dim" style="font-size:11px">/${t}</span>` : ''}</td>`;
+      return `<table class="tbl" style="font-size:12.5px;width:100%;min-width:0"><thead><tr><th></th>${keys.map(([, l]) => `<th style="text-align:center">${l}</th>`).join('')}<th style="text-align:center">Overdue</th></tr></thead><tbody>${people.map(m => { const a = S.ck.today[m.id] || {};
+        return `<tr data-own="${m.id}" style="cursor:pointer"><td style="white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:8px">${av(m)}${esc(m.display_name.split(' ')[0])}</span></td>${keys.map(([k]) => cell(a[k] || 0, T[k] || 0)).join('')}<td style="text-align:center;color:var(--${a.overdue ? 'red' : 'lime'})">${a.overdue || 0}</td></tr>`; }).join('')}</tbody></table><div class="src">Logged today against the daily targets (prospecting roles). Nothing unlogged is counted.</div>`; }
+    case 'pipeline': { const tx = [...(S.txs || new Map()).values()].filter(t => ['pending', 'conditions_met', 'lodged'].includes(t.status)); const gci = tx.reduce((s, t) => s + Number(t.estimated_gci || 0), 0);
+      return big(tx.length, 'tx', `${R0(gci)} estimated GCI · ${['pending', 'conditions_met', 'lodged'].map(s => tx.filter(t => t.status === s).length + ' ' + { pending: 'pending', conditions_met: 'conditions met', lodged: 'lodged' }[s]).join(', ')}`, 'transactions'); }
+    case 'listingsw': { const l = [...(S.listings || new Map()).values()].filter(x => ['active', 'under_offer'].includes(x.status)), stale = l.filter(x => typeof dom === 'function' && dom(x) > 60).length;
+      return big(l.length, 'tx', `${l.filter(x => x.status === 'under_offer').length} under offer · ${stale} over 60 days`, 'listings'); }
+    case 'followups': { if (!M) return wait; return big(M.followups || 0, M.followups ? 'amber' : 'lime', 'Leads and active contacts past their next-action date', 'database'); }
+    case 'money': { if (!isMgr()) return '<div class="dim" style="font-size:13px">Money is visible to the team leader.</div>'; if (!M) return wait;
+      const ms = monthStart(), ex = (S.expenses || []).filter(e => e.status === 'recorded' && e.spent_on >= ms).reduce((s, e) => s + Number(e.amount), 0);
+      return `<div class="row" style="gap:18px;flex-wrap:wrap"><div data-go3="commission" style="cursor:pointer"><div class="num" style="font-size:28px">${R0(M.gci || 0)}</div><div class="src">Verified GCI</div></div><div data-go3="finance" style="cursor:pointer"><div class="num" style="font-size:28px;color:var(--amber)">${R0(ex)}</div><div class="src">Expenses</div></div><div><div class="num" style="font-size:28px;color:var(--${(M.gci || 0) - ex >= 0 ? 'lime' : 'red'})">${R0((M.gci || 0) - ex)}</div><div class="src">Difference</div></div></div><div class="src">Only verified commission statements count as income.</div>`; }
+    case 'trend': { const s = S.ck.series || []; if (!s.length) return wait;
+      return `<div class="g2" style="gap:12px"><div><div class="src">Calls per week (last ${s[s.length - 1].calls || 0})</div>${spark10(s.map(x => x.calls), 'ice')}</div><div><div class="src">Appointments per week (last ${s[s.length - 1].appointments || 0})</div>${spark10(s.map(x => x.appointments), 'lime')}</div></div><div class="src" data-go3="bi" style="cursor:pointer">Open Business Intelligence for more</div>`; }
+    case 'patterns': { const p = ((S.p8 || {}).patterns || []).filter(x => x.status === 'open');
+      return p.length ? `<div class="wl-list">${p.slice(0, 5).map(x => `<div data-go3="trajectory" style="cursor:pointer">${av(mem(x.member_id))}<span style="flex:1">${esc((typeof PAT !== 'undefined' && PAT[x.kind]) || x.kind)}</span></div>`).join('')}</div>` : big(0, 'lime', 'No open performance patterns', 'trajectory'); }
+  }
+  return _widgetBody10(k);
+};
+
+/* ---------- Business Intelligence ---------- */
+let biP = 'month', biData = null;
+const BIK = [['calls', 'Calls'], ['conversations', 'Conversations'], ['contacts', 'New contacts'], ['leads', 'Qualified leads'], ['appointments', 'Appointments set'], ['appointments_held', 'Appointments held'], ['cmas', 'CMAs'], ['listings', 'Listings'], ['viewings', 'Viewings'], ['offers_presented', 'Offers presented'], ['offers_accepted', 'Offers accepted'], ['registered', 'Registered'], ['production_hours', 'Production hours'], ['recorded_hours', 'Recorded hours'], ['on_time', 'On time %'], ['overdue', 'Overdue now'], ['followups', 'Follow-ups overdue now']];
+function biRange() { const t = today(), tom = addDays(t, 1);
+  if (biP === 'week') { const d = new Date(t + 'T12:00:00+02:00'), dow = (d.getUTCDay() + 6) % 7; return [addDays(t, -dow), tom, 'This week']; }
+  if (biP === 'month') return [monthStart(), tom, 'This month'];
+  if (biP === 'quarter') { const m = +t.slice(5, 7), q = Math.floor((m - 1) / 3) * 3 + 1; return [t.slice(0, 4) + '-' + String(q).padStart(2, '0') + '-01', tom, 'This quarter']; }
+  if (biP === 'year') return [t.slice(0, 4) + '-01-01', tom, 'This year'];
+  return [addDays(t, -29), tom, 'Last 30 days']; }
+async function biPage() {
+  const pg = $('#page'), [f, to, label] = biRange(), people = S.members.filter(m => m.status === 'active');
+  pg.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Business Intelligence</h1><p class="sub" style="margin:0">${esc(label)}: counted from the team's records. Click a row to open the records behind it.</p></div>
+    <div class="row"><div class="seg">${[['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year'], ['30', '30 days']].map(([k, l]) => `<button data-bip="${k}" class="${biP === k ? 'on' : ''}">${l}</button>`).join('')}</div><button class="btn ghost" id="bicsv">${ic('download', 'sm')}CSV</button></div></div><div id="bib"><p class="muted">Counting...</p></div>`;
+  wire(); icons();
+  $$('[data-bip]').forEach(b => b.onclick = () => { biP = b.dataset.bip; biPage(); });
+  const act = m => sb.rpc('gc_kpi_actuals', { p_org: S.org, p_from: sastIso(f), p_to: sastIso(to), p_member: m || null });
+  const [team, se, ...pp] = await Promise.all([act(null), sb.rpc('gc_kpi_series', { p_org: S.org, p_weeks: 12, p_member: null }), ...people.map(m => act(m.id))]);
+  if (team.error) { $('#bib').innerHTML = `<p class="muted">${esc(errMsg(team.error))}</p>`; return; }
+  const T = team.data, P = pp.map(x => x.data || {}), W = se.data || [];
+  biData = { label, f, to, T, P, people };
+  const LINK = { calls: 'database', conversations: 'database', contacts: 'database', leads: 'opportunities', appointments: 'calendar', appointments_held: 'calendar', cmas: 'cma', listings: 'listings', viewings: 'viewings', offers_presented: 'offers', offers_accepted: 'offers', registered: 'transactions', production_hours: 'time', recorded_hours: 'time', on_time: 'board', overdue: 'board', followups: 'database' };
+  const fun = [['calls', 'conversations'], ['conversations', 'appointments'], ['appointments', 'appointments_held'], ['appointments_held', 'listings'], ['listings', 'offers_accepted'], ['offers_accepted', 'registered']];
+  const streams = Object.entries(T.interactions_by_stream || {}), lstreams = T.listings_by_stream || {};
+  const fin = T.finance, ex = fin ? (S.expenses || []).filter(e => e.status === 'recorded' && e.spent_on >= f && e.spent_on < to) : [];
+  const exBy = {}; ex.forEach(e => exBy[e.category] = (exBy[e.category] || 0) + Number(e.amount)); const exT = ex.reduce((s, e) => s + Number(e.amount), 0);
+  $('#bib').innerHTML = `
+    <div class="tbl-wrap hw"><table class="tbl"><thead><tr><th>Measure</th><th style="text-align:right">Team</th>${people.map(m => `<th style="text-align:right">${esc(m.display_name.split(' ')[0])}</th>`).join('')}<th style="width:130px">12 weeks</th></tr></thead><tbody>
+      ${BIK.map(([k, l]) => `<tr data-go3="${LINK[k]}" style="cursor:pointer"><td>${l}</td><td style="text-align:right"><b>${T[k] == null ? 'n/a' : T[k]}</b></td>${P.map(p => `<td style="text-align:right">${p[k] == null ? 'n/a' : p[k]}</td>`).join('')}<td>${W.length && W[0][k] !== undefined && !['overdue', 'followups'].includes(k) ? spark10(W.map(w => w[k]), 'ice', 24) : ''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:14px">
+      <div class="w hw" style="padding:16px"><h5>Conversion</h5>${fun.map(([a, b]) => `<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(BIK.find(x => x[0] === a)[1])} &rarr; ${esc(BIK.find(x => x[0] === b)[1])}</span><b>${ratio10(T[b] || 0, T[a] || 0)}</b></div>`).join('')}
+        <div class="src">Ratios of counts in the period, not a tracked cohort. Small numbers swing widely.</div></div>
+      <div class="w hw" style="padding:16px"><h5>Lead source performance</h5>${streams.length ? `<table class="tbl" style="font-size:13px"><thead><tr><th>Source</th><th style="text-align:right">Conv.</th><th style="text-align:right">Appts</th><th style="text-align:right">Listings</th></tr></thead><tbody>${streams.sort((a, b) => b[1].appointments - a[1].appointments).map(([s, v]) => `<tr><td>${esc(s.replace(/_/g, ' '))}</td><td style="text-align:right">${v.conversations}</td><td style="text-align:right">${v.appointments}</td><td style="text-align:right">${lstreams[s] || 0}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No logged interactions in this period.</p>'}<div class="src">Source is the contact's stream in the Database.</div></div>
+      ${fin ? `<div class="w hw" style="padding:16px"><h5>Money</h5><div class="row" style="justify-content:space-between"><span>Verified GCI</span><b>${R0(T.gci)}</b></div><div class="row" style="justify-content:space-between"><span>Company dollar</span><b>${R0(T.company_dollar)}</b></div><div class="row" style="justify-content:space-between"><span>Expenses</span><b>${R0(exT)}</b></div>
+        ${Object.entries(exBy).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="row dim" style="justify-content:space-between;font-size:12.5px;padding-left:10px"><span>${esc(c.replace(/_/g, ' '))}</span><span>${R0(v)}</span></div>`).join('')}
+        <div class="row" style="justify-content:space-between;border-top:1px solid var(--bd);margin-top:6px;padding-top:6px"><span>GCI less expenses</span><b style="color:var(--${T.gci - exT >= 0 ? 'lime' : 'red'})">${R0(T.gci - exT)}</b></div>
+        ${T.production_hours ? `<div class="row" style="justify-content:space-between"><span>GCI per production hour</span><b>${R0(T.gci / T.production_hours)}</b></div>` : ''}<div class="src">Income counts only verified commission statements, by registration date.</div></div>` : ''}
+    </div>`;
+  wire(); icons();
+  $('#bicsv').onclick = () => { const rows = [['Measure', 'Team', ...people.map(m => m.display_name)], ...BIK.map(([k, l]) => [l, T[k] ?? '', ...P.map(p => p[k] ?? '')])];
+    const csvTxt = rows.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n'), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csvTxt], { type: 'text/csv' })); a.download = `mret-bi-${f}-to-${addDays(to, -1)}.csv`; a.click(); };
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -3695,7 +3971,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load(); await p7bLoad();
+    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load(); await p7bLoad(); await p8bLoad(); p10Load(true).then(() => { if (S.route === 'cockpit') page(); });
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
