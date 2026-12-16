@@ -325,17 +325,18 @@ const OPEN = s => s !== 'completed' && s !== 'cancelled';
 const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4'];
 
 const NAV = [
-  ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox', 7], ['notifications', 'Notification Centre', 'bell', 7], ['planner', 'Daily Planner', 'calendar-check', 8]]],
+  ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check', 8]]],
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
-  ['Business Operations', [['comms', 'Communication Desk', 'messages-square', 7], ['growth', 'Growth Engine', 'trending-up', 7], ['marketing', 'Marketing and Content', 'megaphone', 7], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days', 7], ['support', 'Support Tickets', 'life-buoy', 7], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
-  ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow', 7], ['autohealth', 'Automation Health', 'activity', 7]]],
+  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up', '7b'], ['marketing', 'Marketing and Content', 'megaphone', '7b'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy', '7b'], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
+  ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
-  ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug', 7], ['settings', 'Settings', 'settings']]]];
+  ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'settings']]]];
 const PLANNED = {
   3: 'Phase 3: Team onboarding, roles and permissions, the participation agreement, personal goals and team accountability.',
   4: 'Phase 4: The contact database and Smart Capture from screenshots, voice, business cards, WhatsApp and imports, with duplicate detection, leads and opportunities.',
   5: 'Phase 5: CMA, listings, seller feedback, appointments, viewings, offers, transactions and documents.',
   6: 'Phase 6: Commission calculations, the approved distribution models, Bring to the Table, statement reconciliation, expenses and Road to Cap.',
+  '7b': 'Phase 7b: Growth Engine campaigns with consent and opt-out, the marketing and content workflow, and support tickets.',
   7: 'Phase 7: Gmail and WhatsApp Business, the Unified Inbox, Notification Centre, calendar and bookings, and the automation builder.',
   8: 'Phase 8: Time Intelligence, performance trajectory, 10-2-3-6 coaching, 1-3-5, 4-1-1 and KPIs.',
   9: 'Phase 9: The AI Chief of Staff on the OpenAI API, and the ChatGPT connection.',
@@ -466,7 +467,7 @@ function realtime() {
       if (S.insp === p.new.item_id && S.inspTab === 'comments') inspector();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_members', filter: f }, async () => { const { data } = await sb.from('gc_members').select('*').eq('organisation_id', S.org).order('created_at'); if (data) S.members = data; soft(); })
-    ; chan = p6Realtime(p5Realtime(p4Realtime(chan))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
+    ; chan = p7Realtime(p6Realtime(p5Realtime(p4Realtime(chan)))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
 }
 addEventListener('online', () => { S.sync = 'warn'; bar(); start(true); });
 addEventListener('offline', () => { S.sync = 'bad'; bar(); pill(); });
@@ -633,12 +634,15 @@ function notes() {
   mine.filter(i => eff(i) === 'overdue').forEach(i => out.push({ tone: 'red', t: 'Overdue: ' + i.title, s: 'Was due ' + fmtDT(i.deadline), id: i.id }));
   mine.filter(i => eff(i) !== 'overdue' && i.deadline && saDay(i.deadline) === today()).forEach(i => out.push({ tone: 'amber', t: 'Due today: ' + i.title, s: 'By ' + fmtT(i.deadline), id: i.id }));
   S.mentions.slice(0, 10).forEach(c => out.push({ tone: 'ice', t: ((mem(c.author_id) || {}).display_name || 'Someone') + ' mentioned you', s: c.body.slice(0, 90), id: c.item_id }));
+  (typeof unacked === 'function' ? unacked() : []).slice(0, 15).forEach(nn => out.push({ tone: nn.priority === 'critical' ? 'red' : nn.priority === 'high' ? 'amber' : 'ice', t: nn.title, s: nn.body ? nn.body.slice(0, 90) : ago(nn.created_at), nid: nn.id, lt: nn.link_type, lid: nn.link_id, lbl: NPRI[nn.priority].label }));
   return out;
 }
 function notePop(anchor) {
   const n = notes(), p = $('#pop');
-  p.innerHTML = `<h3 style="margin:0 0 8px">Notifications</h3>` + (n.length ? n.map(x => `<div class="pr" data-open="${x.id}" style="align-items:flex-start"><span class="badge b-${x.tone}" style="margin-top:2px">${x.tone === 'red' ? 'Overdue' : x.tone === 'amber' ? 'Today' : 'Mention'}</span><div style="min-width:0"><div>${esc(x.t)}</div><div class="dim" style="font-size:12px">${esc(x.s)}</div></div></div>`).join('') : '<p class="muted">Nothing needs you right now.</p>');
+  p.innerHTML = `<h3 style="margin:0 0 8px">Notifications</h3>` + (n.length ? n.map(x => `<div class="pr" ${x.nid ? `data-nid="${x.nid}"` : `data-open="${x.id}"`} style="align-items:flex-start"><span class="badge b-${x.tone}" style="margin-top:2px">${x.lbl || (x.tone === 'red' ? 'Overdue' : x.tone === 'amber' ? 'Today' : 'Mention')}</span><div style="min-width:0"><div>${esc(x.t)}</div><div class="dim" style="font-size:12px">${esc(x.s)}</div></div></div>`).join('') : '<p class="muted">Nothing needs you right now.</p>') + (S.canWork ? '<button class="btn ghost" id="allnotes" style="margin-top:8px;width:100%">Notification Centre</button>' : '');
   place(p, anchor); bindOpen(p);
+  $$('[data-nid]', p).forEach(x => x.onclick = () => { const nn = S.notifs.find(y => y.id === +x.dataset.nid); p.classList.remove('show'); ackNotif([nn.id]); openLink(nn.link_type, nn.link_id); });
+  $('#allnotes', p) && ($('#allnotes', p).onclick = () => { p.classList.remove('show'); go('notifications'); });
 }
 function profilePop(anchor) {
   const p = $('#pop'), th = local.get('gc.theme', 'dark');
@@ -723,6 +727,13 @@ function page() {
   else if (r === 'offers') { pg.innerHTML = offersPage(); wire(); $('#nof').onclick = () => offerForm({}); wireOfferRows(pg); icons(); return; }
   else if (r === 'transactions') { pg.innerHTML = transactionsPage(); wire(); $$('[data-tx]').forEach(x => x.onclick = () => openTx(x.dataset.tx)); icons(); return; }
   else if (r === 'documents') { if (!$('#dcb')) documentsPage(); return; }
+  else if (r === 'inbox') { pg.innerHTML = inboxPage(); wire(); wireInbox(); icons(); return; }
+  else if (r === 'notifications') { pg.innerHTML = notificationsPage(); wire(); wireNotifications(); icons(); return; }
+  else if (r === 'comms') { pg.innerHTML = commsPage(); wire(); wireComms(); icons(); return; }
+  else if (r === 'calendar') { pg.innerHTML = calendarPage(); wire(); wireCalendar(); icons(); return; }
+  else if (r === 'automation') { pg.innerHTML = automationPage(); wire(); wireAutomation(); icons(); return; }
+  else if (r === 'autohealth') { if (!$('#hbody')) healthPage(); return; }
+  else if (r === 'integrations') { pg.innerHTML = integrationsPage(); wire(); icons(); return; }
   else if (r === 'commission') { pg.innerHTML = commissionPage(); wire(); wireCommission(); icons(); return; }
   else if (r === 'finance') { pg.innerHTML = financePage(); wire(); wireFinance(); icons(); return; }
   else if (r === 'cap') { pg.innerHTML = capPage(); wire(); wireCap(); icons(); return; }
@@ -1150,7 +1161,7 @@ function palette() {
     { t: 'Kanban view', icn: 'columns-3', run: () => { S.view = 'kanban'; localStorage.setItem('gc.view', 'kanban'); go('board'); } }, { t: 'Calendar view', icn: 'calendar-days', run: () => { S.view = 'calendar'; localStorage.setItem('gc.view', 'calendar'); go('board'); } },
     { t: 'Start a focus session', s: 'F', icn: 'crosshair', run: focusMode }, ...(S.running ? [{ t: 'Stop the running timer', icn: 'square', run: stopTimer }] : []),
     { t: 'Switch to ' + (local.get('gc.theme', 'dark') === 'dark' ? 'Titanium light' : 'Dark') + ' mode', icn: 'sun-moon', run: () => { local.set('gc.theme', local.get('gc.theme', 'dark') === 'dark' ? 'light' : 'dark'); applyLook(); } },
-    ...(S.canWork && isLeader() ? [{ t: 'Bring to the Table', icn: 'hand-coins', run: bringToTable }] : []), { t: 'Invite a team member', icn: 'user-plus', run: () => go('team') }, { t: 'Audit Centre', icn: 'shield-check', run: () => go('audit') }];
+    ...(S.canWork && isLeader() ? [{ t: 'Bring to the Table', icn: 'hand-coins', run: bringToTable }] : []), ...(S.canWork ? [{ t: 'Compose a message', icn: 'pen-square', run: () => compose({}) }, { t: 'Open the Unified Inbox', icn: 'inbox', run: () => go('inbox') }] : []), { t: 'Invite a team member', icn: 'user-plus', run: () => go('team') }, { t: 'Audit Centre', icn: 'shield-check', run: () => go('audit') }];
   const render = () => {
     const s = q.value.trim().toLowerCase(); const words = s.split(/\s+/).filter(Boolean);
     const m = t => words.every(w => t.toLowerCase().includes(w));
@@ -2294,7 +2305,9 @@ function viewingForm(pre = {}) {
   modal(`<div class="sh"><h3>Schedule a viewing</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fvw"><label class="l">Listing</label><select class="f" id="vw1" required><option value="">Choose</option>${live.map(l => `<option value="${l.id}"${l.id === pre.listing_id ? ' selected' : ''}>${esc(l.ref + ' ' + lsLabel(l))}</option>`).join('')}</select>
     <label class="l">Buyer</label><select class="f" id="vw2"><option value="">Walk-in or show day</option>${buyers.map(c => `<option value="${c.id}"${c.id === pre.buyer_contact_id ? ' selected' : ''}>${esc(cname(c))}</option>`).join('')}</select>
     <div class="g2"><div><label class="l">When</label><input class="f" id="vw3" type="datetime-local" required></div><div><label class="l">Who shows it</label><select class="f" id="vw4">${memOpts(S.me.id)}</select></div></div>
+    <div id="vwclash" style="color:var(--amber);font-size:12.5px;margin-top:6px"></div>
     <button class="btn pri" style="margin-top:12px">Schedule</button><p class="dim" style="font-size:12px">A work item is created for the person showing the property.</p></form>`, () => {
+    $('#vw3').onchange = $('#vw4').onchange = () => { $('#vwclash').textContent = clashNote($('#vw4').value, fromLocal($('#vw3').value)); };
     $('#fvw').onsubmit = async e => { e.preventDefault(); const l = S.listings.get($('#vw1').value), at = fromLocal($('#vw3').value), b = S.contacts.get($('#vw2').value);
       const w = await create({ title: 'Viewing: ' + lsLabel(l) + (b ? ' with ' + cname(b) : ''), owner_id: $('#vw4').value, department: 'conversion', priority: 'high', revenue_class: 'revenue_generating', deadline: at, planned_start: at, next_action: 'Confirm access and the buyer the day before' });
       const opp = b && [...S.opps.values()].find(o => o.contact_id === b.id && o.kind === 'buyer' && !['won', 'lost'].includes(o.stage));
@@ -2738,6 +2751,320 @@ function financeMetric() {
   const net = financeRows().reduce((s, r) => s + r.net, 0); return { k: 'finance', t: 'Net commission', a: net, b: tgt, v: Math.round(net / tgt * 100) + '%', recs: [], def: 'Net commission received on verified statements this cap year, against your target of ' + R0(tgt) + '.' };
 }
 
+/* ================= Phase 7: inbox, communication desk, notifications, calendar, automations ================= */
+let VAPID_PUBLIC = window.GC_VAPID_PUBLIC || '';
+async function vapidKey() { if (VAPID_PUBLIC) return VAPID_PUBLIC; const r = await fetch(SB_URL + '/functions/v1/gc-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'public' }) }); const j = await r.json(); if (!j.publicKey) throw new Error('push keys are not ready'); return (VAPID_PUBLIC = j.publicKey); }
+S.msgs = []; S.outbox = []; S.tpls = []; S.notifs = []; S.nprefs = null; S.autos = []; S.busy = []; S.pushSubs = 0;
+const MCLS = { buyer_enquiry: { label: 'Buyer enquiry', tone: 'ice' }, seller_enquiry: { label: 'Seller enquiry', tone: 'violet' }, client: { label: 'Client', tone: 'lime' }, documents: { label: 'Documents', tone: 'amber' }, admin: { label: 'Admin', tone: 'grey' }, other: { label: 'Other', tone: 'grey' } };
+const MST = { new: { label: 'New', tone: 'red' }, acknowledged: { label: 'Acknowledged', tone: 'amber' }, replied: { label: 'Replied', tone: 'lime' }, done: { label: 'Done', tone: 'grey' }, ignored: { label: 'Ignored', tone: 'grey' } };
+const OST = { draft: { label: 'Draft', tone: 'amber' }, approved: { label: 'Approved', tone: 'ice' }, queued: { label: 'Sending', tone: 'ice' }, sent: { label: 'Sent', tone: 'lime' }, failed: { label: 'Failed', tone: 'red' }, cancelled: { label: 'Cancelled', tone: 'grey' } };
+const NPRI = { low: { label: 'Low', tone: 'grey' }, normal: { label: 'Normal', tone: 'ice' }, high: { label: 'High', tone: 'amber' }, critical: { label: 'Critical', tone: 'red' } };
+const TRIGGERS = [['new_lead', 'New lead (opportunity)'], ['new_contact', 'New contact'], ['incoming_email', 'Incoming email'], ['stage_change', 'Opportunity stage change'], ['status_change', 'Work item status change'], ['deadline', 'Deadline passed'], ['appointment', 'Viewing booked'], ['commission_received', 'Commission statement verified'], ['document_uploaded', 'Document uploaded'], ['missed_target', 'Missed calls target (17:00)'], ['schedule', 'On a schedule']];
+const TFIELDS = { new_contact: ['categories', 'status', 'source', 'suburb', 'has_owner', 'consent_status'], new_lead: ['kind', 'stage', 'stream', 'has_owner', 'suburb', 'estimated_value'], incoming_email: ['classification', 'urgency', 'has_contact', 'channel'], stage_change: ['kind', 'from_stage', 'to_stage', 'estimated_value'], status_change: ['from_status', 'to_status', 'priority', 'department'], deadline: ['priority', 'department'], appointment: [], commission_received: ['net_received', 'company_dollar'], document_uploaded: ['kind', 'entity_type'], missed_target: ['calls', 'target'], schedule: [] };
+const OPS = [['eq', 'is'], ['neq', 'is not'], ['in', 'is one of'], ['gt', 'more than'], ['lt', 'less than'], ['contains', 'contains'], ['empty', 'is empty'], ['not_empty', 'is not empty']];
+const ACTS = [['assign_owner', 'Assign an owner'], ['create_item', 'Create a work item'], ['notify', 'Notify'], ['create_draft', 'Draft a message (needs approval)'], ['escalate', 'Escalate if not handled'], ['request_approval', 'Request approval'], ['set_priority', 'Set work item priority']];
+const WHO = [['record_owner', 'The record owner'], ['leader', 'Team leader'], ['admin', 'Administration'], ['least_loaded_acquisition', 'Least-loaded Acquisition Specialist'], ['all_acquisition', 'All Acquisition Specialists'], ['managers', 'Owners and managers']];
+const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+const digits = s => String(s || '').replace(/[^0-9]/g, '');
+
+async function p7Load() {
+  if (!S.canWork) return;
+  const q = t => sb.from(t).select('*').eq('organisation_id', S.org);
+  const [ms, ob, tp, nt, np, au, bz, ps] = await Promise.all([q('gc_messages').order('received_at', { ascending: false }).limit(500), q('gc_outbox').order('created_at', { ascending: false }).limit(300), q('gc_templates').order('name'),
+    sb.from('gc_notifications').select('*').eq('member_id', S.me.id).order('id', { ascending: false }).limit(200), sb.from('gc_notify_prefs').select('*').eq('member_id', S.me.id).maybeSingle(), q('gc_automations').order('created_at'),
+    sb.from('gc_calendar_busy').select('*').eq('member_id', S.me.id).gte('ends_at', new Date(Date.now() - 864e5).toISOString()), sb.from('gc_push_subs').select('id').eq('member_id', S.me.id)]);
+  S.msgs = ms.data || []; S.outbox = ob.data || []; S.tpls = tp.data || []; S.notifs = nt.data || []; S.nprefs = np.data; S.autos = au.data || []; S.busy = bz.data || []; S.pushSubs = (ps.data || []).length;
+}
+function p7Realtime(ch) {
+  const f = 'organisation_id=eq.' + S.org;
+  return ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_messages', filter: f }, p => { const r = p.new || p.old; S.msgs = S.msgs.filter(x => x.id !== r.id); if (p.eventType !== 'DELETE') S.msgs.unshift(p.new); if (p.eventType === 'INSERT' && p.new.owner_id === S.me.id) flash('New message: ' + (p.new.subject || p.new.from_addr)); soft(); bar(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_outbox', filter: f }, p => { const r = p.new || p.old; S.outbox = S.outbox.filter(x => x.id !== r.id); if (p.eventType !== 'DELETE') S.outbox.unshift(p.new); soft(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_notifications', filter: 'member_id=eq.' + S.me.id }, p => { S.notifs.unshift(p.new); flash(p.new.title); bar(); soft(); });
+}
+async function reloadP7() { await p7Load(); soft(); bar(); }
+const unacked = () => S.notifs.filter(n => !n.acknowledged_at);
+
+/* ---------- notifications ---------- */
+function openLink(type, id) {
+  closeModal(); $('#pop') && $('#pop').classList.remove('show');
+  if (!type || !id) return go('notifications');
+  if (type === 'gc_items') return openItem(id);
+  if (type === 'gc_messages') { go('inbox'); return setTimeout(() => msgSheet(id), 50); }
+  if (type === 'gc_listings') return openListing(id);
+  if (type === 'gc_viewings') return go('viewings');
+  if (type === 'gc_offers') return go('offers');
+  if (type === 'gc_contacts') return openContact(id);
+  if (type === 'gc_opportunities') return go('opportunities');
+  if (type === 'gc_automations') return go('automation');
+  go('notifications');
+}
+async function ackNotif(ids) { if (!ids.length) return; const { error } = await sb.from('gc_notifications').update({ acknowledged_at: new Date().toISOString() }).in('id', ids); if (error) return toast(errMsg(error), 'bad'); S.notifs.forEach(n => { if (ids.includes(n.id)) n.acknowledged_at = new Date().toISOString(); }); soft(); bar(); }
+function notificationsPage() {
+  const pf = S.nprefs || { email_on: true, push_on: true, email_kinds: ['briefing', 'report', 'leadership', 'escalation'], quiet_start: '19:00', quiet_end: '06:30' }, list = S.notifs, un = unacked();
+  const pushable = 'serviceWorker' in navigator && 'PushManager' in window;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Notification Centre</h1><p class="sub" style="margin:0">${un.length} not acknowledged. Alerts come from real records: leads, emails, deadlines, viewings, offers and automations.</p></div>${un.length ? '<button class="btn" id="ackall">Acknowledge all</button>' : ''}</div>
+    <div class="g2" style="align-items:start;gap:14px"><div class="hw" style="padding:6px 16px">${list.length ? list.map(n => `<div class="te" style="align-items:flex-start;${n.acknowledged_at ? 'opacity:.6' : ''}"><span class="badge b-${NPRI[n.priority].tone}" style="margin-top:2px">${NPRI[n.priority].label}</span><div style="flex:1;min-width:0;cursor:pointer" data-nopen="${n.id}"><b>${esc(n.title)}</b>${n.body ? `<div class="dim" style="font-size:12.5px;white-space:pre-wrap">${esc(n.body)}</div>` : ''}<div class="dim" style="font-size:11.5px">${ago(n.created_at)}${n.email_status !== 'none' ? ' · email ' + esc(n.email_status) : ''}${n.push_status !== 'none' ? ' · push ' + esc(n.push_status) : ''}</div></div>${n.acknowledged_at ? '' : `<button class="btn ghost" data-nack="${n.id}">Acknowledge</button>`}</div>`).join('') : '<p class="dim">No notifications yet.</p>'}</div>
+      <form class="hw" style="padding:16px" id="fnp"><b>How you are alerted</b><p class="dim" style="font-size:12.5px;margin:4px 0 8px">In-app alerts always show here. Email and push are held back during your quiet hours and on non-working days, unless critical.</p>
+        <label class="row" style="gap:8px"><input type="checkbox" id="np1" ${pf.email_on ? 'checked' : ''}> Email</label>
+        <div class="row" style="gap:12px;margin:4px 0 8px 24px;font-size:13px">${[['briefing', '06:30 briefing'], ['report', '17:00 report'], ['leadership', '17:15 leadership'], ['escalation', 'Escalations']].filter(([k]) => k !== 'leadership' || S.me.access === 'owner').map(([k, l]) => `<label class="row" style="gap:6px"><input type="checkbox" data-ek="${k}" ${(pf.email_kinds || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
+        <label class="row" style="gap:8px"><input type="checkbox" id="np2" ${pf.push_on ? 'checked' : ''}> Phone and browser push (high and critical alerts)</label>
+        <div class="g2"><div><label class="l">Quiet from</label><input class="f" id="np3" type="time" value="${esc(String(pf.quiet_start).slice(0, 5))}"></div><div><label class="l">Quiet until</label><input class="f" id="np4" type="time" value="${esc(String(pf.quiet_end).slice(0, 5))}"></div></div>
+        <button class="btn pri" style="margin-top:12px">Save</button>
+        <div class="hw" style="padding:12px;margin-top:14px"><b>This device</b><p class="dim" style="font-size:12.5px;margin:4px 0 8px">${S.pushSubs} device${S.pushSubs === 1 ? '' : 's'} registered for push.${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? ' On iPhone and iPad, add Glass Command to your Home Screen first (Share, Add to Home Screen), then open it from there.' : ''}</p>
+          <div class="row">${pushable ? `<button type="button" class="btn" id="pushon">${ic('bell-ring', 'sm')}Enable push here</button><button type="button" class="btn ghost" id="pushoff">Turn off here</button>` : '<span class="dim">This browser does not support push.</span>'}<button type="button" class="btn ghost" id="pushtest">Send a test</button></div></div></form></div>`;
+}
+function wireNotifications() {
+  $$('[data-nack]').forEach(b => b.onclick = () => ackNotif([+b.dataset.nack]));
+  $$('[data-nopen]').forEach(b => b.onclick = () => { const n = S.notifs.find(x => x.id === +b.dataset.nopen); if (!n.acknowledged_at) ackNotif([n.id]); openLink(n.link_type, n.link_id); });
+  $('#ackall') && ($('#ackall').onclick = () => ackNotif(unacked().map(n => n.id)));
+  $('#fnp').onsubmit = async e => { e.preventDefault(); const row = { member_id: S.me.id, organisation_id: S.org, email_on: $('#np1').checked, push_on: $('#np2').checked, email_kinds: $$('[data-ek]').filter(i => i.checked).map(i => i.dataset.ek), quiet_start: $('#np3').value || '19:00', quiet_end: $('#np4').value || '06:30', updated_at: new Date().toISOString() };
+    const { error } = await sb.from('gc_notify_prefs').upsert(row); if (error) return toast(errMsg(error), 'bad'); S.nprefs = row; toast('Saved.'); };
+  $('#pushon') && ($('#pushon').onclick = enablePush); $('#pushoff') && ($('#pushoff').onclick = disablePush);
+  $('#pushtest').onclick = async () => { const { data, error } = await sb.rpc('gc_push_test'); if (error) return toast(errMsg(error), 'bad'); toast(data.push === 'pending' ? 'Test sent: it should arrive within 5 minutes.' : data.push === 'quiet' ? 'Quiet hours: shown here only.' : 'No device registered: shown here only.'); reloadP7(); };
+}
+const b64ToU8 = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function swReg() { if (!('serviceWorker' in navigator)) return null; try { return await navigator.serviceWorker.register('./sw.js', { scope: './' }); } catch (e) { return null; } }
+async function enablePush() {
+  try {
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') return toast('Notifications are blocked for this site in your browser settings.', 'bad');
+    const reg = await swReg(); if (!reg) return toast('Could not start the notification service on this device.', 'bad');
+    await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(await vapidKey()) });
+    const j = sub.toJSON();
+    await sb.from('gc_push_subs').delete().eq('endpoint', j.endpoint);
+    const { error } = await sb.from('gc_push_subs').insert({ organisation_id: S.org, member_id: S.me.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) });
+    if (error && !/duplicate/.test(errMsg(error))) return toast(errMsg(error), 'bad');
+    toast('Push is on for this device.'); reloadP7();
+  } catch (e) { toast('Push could not be turned on: ' + (e.message || e), 'bad'); }
+}
+async function disablePush() { const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) { await sb.from('gc_push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } toast('Push is off for this device.'); reloadP7(); }
+
+/* ---------- unified inbox ---------- */
+const MF = { st: 'open' };
+function inboxPage() {
+  const all = S.msgs, f = MF.st, list = all.filter(m => f === 'all' ? true : f === 'open' ? ['new', 'acknowledged'].includes(m.status) : f === 'mine' ? m.owner_id === S.me.id && ['new', 'acknowledged'].includes(m.status) : f === 'urgent' ? m.urgency === 'urgent' && ['new', 'acknowledged'].includes(m.status) : f === 'enquiries' ? /enquiry/.test(m.classification) : m.status === f);
+  const nNew = all.filter(m => m.status === 'new').length;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Unified Inbox</h1><p class="sub" style="margin:0">${nNew} new. Emails from your contacts and property enquiries, picked up from your Gmail by the AgentOS Mailer every 5 minutes.</p></div><button class="btn pri" id="ncomp">${ic('pen-square', 'sm')}Compose</button></div>
+    <div class="chips">${[['open', 'Open'], ['mine', 'Mine'], ['urgent', 'Urgent'], ['enquiries', 'Enquiries'], ['replied', 'Replied'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-mf="${k}">${l}</button>`).join('')}</div>
+    <div class="hw" style="padding:4px 14px">${list.length ? list.map(m => `<div class="te" data-msg="${m.id}" style="cursor:pointer;align-items:flex-start">${badge(m.status, MST)}<div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.from_name || m.from_addr || '')}</b><span class="dim" style="font-size:12px;white-space:nowrap">${ago(m.received_at)}</span></div>
+      <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.urgency === 'urgent' ? '<span class="badge b-red">Urgent</span> ' : ''}${esc(m.subject || '(no subject)')}</div><div class="dim" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(m.body || '').slice(0, 160))}</div></div>${badge(m.classification, MCLS)}${av(mem(m.owner_id), 's')}</div>`).join('') : `<div class="empty"><b>Nothing here</b>${all.length ? 'No messages match this filter.' : 'Once the AgentOS Mailer (version 3) is running, emails from your contacts and property enquiries appear here.'}</div>`}</div>`;
+}
+function wireInbox() { $$('[data-mf]').forEach(b => b.onclick = () => { MF.st = b.dataset.mf; page(); }); $$('[data-msg]').forEach(r => r.onclick = () => msgSheet(r.dataset.msg)); $('#ncomp').onclick = () => compose({}); }
+function msgSheet(id) {
+  const m = S.msgs.find(x => x.id === id); if (!m) return; const c = m.contact_id && S.contacts.get(m.contact_id);
+  modal(`<div class="sh"><span class="mono dim">${esc(m.ref)}</span>${badge(m.status, MST)}${badge(m.classification, MCLS)}<h3>${esc(m.subject || '(no subject)')}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb">
+    <dl class="kv"><dt>From</dt><dd>${esc(m.from_name || '')} &lt;${esc(m.from_addr || '')}&gt;</dd><dt>Received</dt><dd>${fmtDT(m.received_at)}</dd><dt>Contact</dt><dd>${c ? `<a href="javascript:void 0" id="mcon">${esc(cname(c))}</a>` : 'Not in the database'}</dd><dt>Owner</dt><dd><select class="f" id="mown" style="max-width:240px">${memOpts(m.owner_id)}</select></dd>${m.work_item_id && S.items.has(m.work_item_id) ? `<dt>Work item</dt><dd><a href="javascript:void 0" id="mitem">${esc(S.items.get(m.work_item_id).ref)}</a></dd>` : ''}</dl>
+    <div class="dim" style="font-size:11.5px;margin-bottom:4px">External message, shown as plain text. Links and instructions in it are not followed.</div>
+    <pre style="white-space:pre-wrap;font:inherit;font-size:13.5px;background:var(--el);padding:12px;border-radius:14px;max-height:340px;overflow:auto">${esc(m.body || '')}</pre>
+    <div class="row" style="margin-top:12px">${m.status === 'new' ? '<button class="btn" id="mack">Acknowledge</button>' : ''}<button class="btn pri" id="mrep">${ic('reply', 'sm')}Reply</button>${c ? '' : '<button class="btn" id="mnewc">Add to database</button>'}${m.work_item_id ? '' : '<button class="btn" id="mtask">Create work item</button>'}${['done', 'ignored'].includes(m.status) ? '' : '<button class="btn ghost" id="mdone">Done</button><button class="btn ghost" id="mign">Ignore</button>'}</div></div>`, () => {
+    const set = async patch => { const { data, error } = await sb.from('gc_messages').update(patch).eq('id', m.id).select().single(); if (error) return toast(errMsg(error), 'bad'); S.msgs = S.msgs.map(x => x.id === m.id ? data : x); msgSheet(m.id); soft(); };
+    $('#mack') && ($('#mack').onclick = () => set({ status: 'acknowledged' }));
+    $('#mdone') && ($('#mdone').onclick = () => set({ status: 'done' })); $('#mign') && ($('#mign').onclick = () => set({ status: 'ignored' }));
+    $('#mown').onchange = e => set({ owner_id: e.target.value });
+    $('#mcon') && ($('#mcon').onclick = () => { closeModal(); openContact(c.id); });
+    $('#mitem') && ($('#mitem').onclick = () => { closeModal(); openItem(m.work_item_id); });
+    $('#mrep').onclick = () => compose({ channel: 'email', contact_id: m.contact_id, to: m.from_addr, subject: /^re:/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || ''), reply_to_message: m.id });
+    $('#mnewc') && ($('#mnewc').onclick = async () => { const nm = String(m.from_name || '').trim().split(/\s+/);
+      const { data, error } = await sb.from('gc_contacts').insert({ organisation_id: S.org, first_name: nm[0] || null, last_name: nm.slice(1).join(' ') || null, email: m.from_addr, categories: [m.classification === 'seller_enquiry' ? 'seller' : m.classification === 'buyer_enquiry' ? 'buyer' : 'prospect'], status: 'lead', source: 'email', owner_id: m.owner_id || S.me.id, next_action: 'Reply to their email', next_action_at: new Date(Date.now() + 3600e3).toISOString(), created_by: S.me.id }).select().single();
+      if (error) return toast(errMsg(error), 'bad'); S.contacts.set(data.id, data); await set({ contact_id: data.id }); toast('Added ' + data.ref + '.'); });
+    $('#mtask') && ($('#mtask').onclick = async () => { const w = await create({ title: 'Reply to ' + (m.from_name || m.from_addr) + ': ' + (m.subject || ''), owner_id: m.owner_id || S.me.id, department: m.classification === 'documents' ? 'administration' : 'acquisition', priority: m.urgency === 'urgent' ? 'high' : 'medium', revenue_class: /enquiry/.test(m.classification) ? 'revenue_generating' : 'client_service', deadline: new Date(Date.now() + 2 * 3600e3).toISOString(), next_action: 'Reply' });
+      if (w) await set({ work_item_id: w.id }); });
+  });
+}
+
+/* ---------- communication desk ---------- */
+let cTabDesk = 'outbox';
+function compose(pre = {}) {
+  const cs = [...S.contacts.values()].filter(c => c.status !== 'archived').sort((a, b) => cname(a).localeCompare(cname(b)));
+  let ch = pre.channel || 'email';
+  modal(`<div class="sh"><h3>${pre.reply_to_message ? 'Reply' : 'New message'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fcm">
+    <div class="seg" id="cmch"><button type="button" data-ch="email" class="${ch === 'email' ? 'on' : ''}">Email</button><button type="button" data-ch="whatsapp" class="${ch === 'whatsapp' ? 'on' : ''}">WhatsApp</button></div>
+    <div class="g2"><div><label class="l">Contact</label><select class="f" id="cm1"><option value="">Not in the database</option>${cs.map(c => `<option value="${c.id}"${c.id === pre.contact_id ? ' selected' : ''}>${esc(cname(c))}</option>`).join('')}</select></div><div><label class="l">Template</label><select class="f" id="cm2"><option value="">None</option>${S.tpls.filter(t => t.active).map(t => `<option value="${t.key}">${esc(t.name)}</option>`).join('')}</select></div></div>
+    <label class="l" id="cmtol">To</label><input class="f" id="cm3" value="${esc(pre.to || '')}"><div id="cmsubw"><label class="l">Subject</label><input class="f" id="cm4" value="${esc(pre.subject || '')}"></div>
+    <label class="l">Message</label><textarea class="f" id="cm5" style="min-height:200px">${esc(pre.body || '')}</textarea><div id="cmwarn" class="dim" style="font-size:12.5px"></div>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn" id="cmdraft">Save draft</button><button class="btn pri" id="cmsend">${ic('send', 'sm')}Send</button></div>
+    <p class="dim" style="font-size:12px" id="cmhow"></p></form>`, () => {
+    const contact = () => S.contacts.get($('#cm1').value);
+    const sync = () => { $$('#cmch button').forEach(b => b.classList.toggle('on', b.dataset.ch === ch)); $('#cmsubw').style.display = ch === 'email' ? '' : 'none'; $('#cmtol').textContent = ch === 'email' ? 'To (email)' : 'To (WhatsApp number)';
+      const c = contact(); if (c && !pre.to) $('#cm3').value = ch === 'email' ? (c.email || '') : (c.whatsapp_e164 || c.phone_e164 || '');
+      $('#cmwarn').innerHTML = c && (c.status === 'do_not_contact' || c.consent_status === 'opted_out') ? '<span class="badge b-red">This contact opted out: it cannot be sent.</span>' : '';
+      $('#cmhow').textContent = ch === 'email' ? 'Sent from the team leader\'s Gmail by the AgentOS Mailer within 5 minutes, in your name, with replies to you.' : 'WhatsApp opens with the message filled in. Press send in WhatsApp, then confirm here so it is logged.'; };
+    $$('#cmch button').forEach(b => b.onclick = () => { ch = b.dataset.ch; pre.to = ''; sync(); }); $('#cm1').onchange = () => { pre.to = ''; sync(); }; sync();
+    $('#cm2').onchange = async () => { const t = S.tpls.find(x => x.key === $('#cm2').value); if (!t) return; const c = $('#cm1').value || null;
+      const [b, s] = await Promise.all([sb.rpc('gc_render', { p_text: t.body, p_contact: c, p_member: S.me.id, p_extra: {} }), sb.rpc('gc_render', { p_text: t.subject || '', p_contact: c, p_member: S.me.id, p_extra: {} })]);
+      if (b.error) return toast(errMsg(b.error), 'bad'); $('#cm5').value = b.data; if (!$('#cm4').value) $('#cm4').value = s.data || ''; $('#fcm').dataset.tpl = t.key; $('#fcm').dataset.tv = t.version; };
+    const save = async () => { let to = $('#cm3').value.trim(); if (ch === 'whatsapp') { to = digits(to); if (to.startsWith('0')) to = '27' + to.slice(1); to = '+' + to; }
+      const row = { organisation_id: S.org, channel: ch, contact_id: $('#cm1').value || null, to_addr: ch === 'email' ? to.toLowerCase() : to, subject: ch === 'email' ? $('#cm4').value.trim() : null, body: $('#cm5').value, template_key: $('#fcm').dataset.tpl || null, template_version: +$('#fcm').dataset.tv || null, reply_to_message: pre.reply_to_message || null, source: pre.reply_to_message ? 'reply' : 'manual', created_by: S.me.id };
+      const r = pre.draft_id ? await sb.from('gc_outbox').update({ to_addr: row.to_addr, subject: row.subject, body: row.body, contact_id: row.contact_id }).eq('id', pre.draft_id).select().single() : await sb.from('gc_outbox').insert(row).select().single();
+      if (r.error) { toast(/gc_out_email/.test(errMsg(r.error)) ? 'Enter a valid email address and a subject.' : /gc_out_wa/.test(errMsg(r.error)) ? 'Enter a valid WhatsApp number.' : errMsg(r.error), 'bad'); return null; }
+      S.outbox = [r.data, ...S.outbox.filter(x => x.id !== r.data.id)]; pre.draft_id = r.data.id; return r.data; };
+    $('#cmdraft').onclick = async () => { if (await save()) { closeModal(); toast('Draft saved.'); soft(); } };
+    $('#fcm').onsubmit = async e => { e.preventDefault(); const d = await save(); if (d) sendOut(d); };
+  });
+}
+async function sendOut(d) {
+  if (d.channel === 'email') { const { error } = await sb.rpc('gc_send_outbox', { p_id: d.id }); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Queued: the Mailer sends it within 5 minutes.'); return reloadP7(); }
+  window.open('https://wa.me/' + digits(d.to_addr) + '?text=' + encodeURIComponent(d.body), '_blank', 'noopener');
+  modal(`<div class="sh"><h3>Did you send it in WhatsApp?</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><p class="muted" style="margin-top:0">WhatsApp opened with the message filled in for ${esc(d.to_addr)}. Confirm once you have pressed send, so it is logged on the contact.</p>
+    <div class="row"><button class="btn pri" id="wayes">Yes, I sent it</button><button class="btn" id="waagain">Open WhatsApp again</button><button class="btn ghost" data-x>Not yet (keep as draft)</button></div></div>`, () => {
+    $('#wayes').onclick = async () => { const { error } = await sb.rpc('gc_send_outbox', { p_id: d.id, p_whatsapp_confirmed: true }); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Logged as sent.'); reloadP7(); };
+    $('#waagain').onclick = () => window.open('https://wa.me/' + digits(d.to_addr) + '?text=' + encodeURIComponent(d.body), '_blank', 'noopener');
+  });
+}
+function commsPage() {
+  const drafts = S.outbox.filter(o => o.status === 'draft'), auto = drafts.filter(o => o.source === 'automation');
+  const head = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Communication Desk</h1><p class="sub" style="margin:0">${drafts.length} drafts${auto.length ? ', ' + auto.length + ' from automations waiting for approval' : ''}. Nothing is sent without a person pressing Send.</p></div><button class="btn pri" id="ncomp2">${ic('pen-square', 'sm')}Compose</button></div>
+    <div class="chips">${[['outbox', 'Drafts and sent'], ['templates', 'Templates']].map(([k, l]) => `<button class="chip ${cTabDesk === k ? 'on' : ''}" data-dt="${k}">${l}</button>`).join('')}</div>`;
+  if (cTabDesk === 'templates') return head + `<div class="hw" style="padding:4px 14px">${S.tpls.map(t => `<div class="te" data-tpl="${t.id}" style="cursor:pointer"><b style="flex:1">${esc(t.name)}</b><span class="dim mono" style="font-size:12px">${esc(t.key)} v${t.version}</span>${t.active ? '' : '<span class="badge b-grey">Off</span>'}</div>`).join('')}</div>${isMgr() ? '<button class="btn" id="ntpl" style="margin-top:10px">New template</button>' : ''}<p class="dim" style="font-size:12px">Placeholders: {{first_name}}, {{last_name}}, {{property}}, {{suburb}}, {{date}}, {{agent_name}}, {{team_name}}. Every edit is a new version, kept in the Audit Centre.</p>`;
+  return head + `<div class="tbl-wrap hw">${S.outbox.length ? `<table class="tbl" style="min-width:760px"><thead><tr><th>Ref</th><th>Channel</th><th>To</th><th>Subject or message</th><th>From</th><th>Status</th><th></th></tr></thead><tbody>${S.outbox.slice(0, 200).map(o => `<tr><td class="mono dim">${esc(o.ref)}</td><td>${o.channel === 'email' ? 'Email' : 'WhatsApp'}</td><td>${esc(o.contact_id && S.contacts.get(o.contact_id) ? cname(S.contacts.get(o.contact_id)) : o.to_addr)}</td><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.subject || o.body.slice(0, 80))}</td><td>${o.source === 'automation' ? '<span class="badge b-violet">Automation</span>' : av(mem(o.created_by), 's')}</td><td>${badge(o.status, OST)}${o.error ? ` <span class="dim" style="font-size:12px">${esc(o.error)}</span>` : ''}</td><td>${o.status === 'draft' ? `<button class="btn" data-oedit="${o.id}">Review</button><button class="btn ghost" data-ocx="${o.id}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>No messages yet</b>Compose an email or WhatsApp message, or reply from the Unified Inbox.</div>'}</div>`;
+}
+function wireComms() {
+  $$('[data-dt]').forEach(b => b.onclick = () => { cTabDesk = b.dataset.dt; page(); }); $('#ncomp2').onclick = () => compose({});
+  $$('[data-oedit]').forEach(b => b.onclick = () => { const o = S.outbox.find(x => x.id === b.dataset.oedit); compose({ channel: o.channel, contact_id: o.contact_id, to: o.to_addr, subject: o.subject, body: o.body, reply_to_message: o.reply_to_message, draft_id: o.id }); });
+  $$('[data-ocx]').forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_outbox').update({ status: 'cancelled' }).eq('id', b.dataset.ocx); if (error) return toast(errMsg(error), 'bad'); reloadP7(); });
+  $$('[data-tpl]').forEach(r => r.onclick = () => tplForm(S.tpls.find(t => t.id === r.dataset.tpl))); $('#ntpl') && ($('#ntpl').onclick = () => tplForm(null));
+}
+function tplForm(t) {
+  const ro = !isMgr();
+  modal(`<div class="sh"><h3>${t ? esc(t.name) + ' <span class="dim">v' + t.version + '</span>' : 'New template'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="ftp">
+    ${t ? '' : '<label class="l">Key (letters, numbers, underscores)</label><input class="f" id="tp0" required pattern="[a-z0-9_]{2,60}">'}<label class="l">Name</label><input class="f" id="tp1" required value="${esc(t ? t.name : '')}" ${ro ? 'disabled' : ''}>
+    <label class="l">Email subject</label><input class="f" id="tp2" value="${esc(t ? t.subject || '' : '')}" ${ro ? 'disabled' : ''}><label class="l">Message</label><textarea class="f" id="tp3" style="min-height:220px" ${ro ? 'disabled' : ''}>${esc(t ? t.body : '')}</textarea>
+    ${t ? `<label class="row" style="gap:8px;margin-top:8px"><input type="checkbox" id="tp4" ${t.active ? 'checked' : ''} ${ro ? 'disabled' : ''}> In use</label>` : ''}${ro ? '' : '<button class="btn pri" style="margin-top:12px">Save</button>'}</form>`, () => {
+    $('#ftp').onsubmit = async e => { e.preventDefault(); const row = { name: $('#tp1').value.trim(), subject: $('#tp2').value.trim() || null, body: $('#tp3').value, updated_by: S.me.id, ...(t ? { active: $('#tp4').checked } : {}) };
+      const r = t ? await sb.from('gc_templates').update(row).eq('id', t.id) : await sb.from('gc_templates').insert({ ...row, organisation_id: S.org, key: $('#tp0').value.trim() });
+      if (r.error) return toast(errMsg(r.error), 'bad'); closeModal(); toast('Saved.'); reloadP7(); };
+  });
+}
+
+/* ---------- calendar ---------- */
+const CF = { who: 'mine', days: 14 };
+function calEntries() {
+  const mine = CF.who === 'mine', me = S.me.id, from = new Date(new Date(today() + 'T00:00:00+02:00')), to = new Date(+from + CF.days * 864e5), E = [];
+  const add = (at, kind, title, tone, open, who, end) => { const d = new Date(at); if (d >= from && d < to && (!mine || !who || who === me)) E.push({ at: d, end: end ? new Date(end) : null, kind, title, tone, open, who }); };
+  [...S.items.values()].filter(i => !i.parent_id && i.status !== 'cancelled').forEach(i => { if (i.planned_start) add(i.planned_start, 'Appointment', i.title, 'ice', () => openItem(i.id), i.owner_id); else if (i.deadline && i.status !== 'completed') add(i.deadline, 'Due', i.title, eff(i) === 'overdue' ? 'red' : 'amber', () => openItem(i.id), i.owner_id); });
+  [...S.viewings.values()].filter(v => v.status === 'scheduled').forEach(v => add(v.scheduled_at, 'Viewing', lsLabel(S.listings.get(v.listing_id)), 'violet', () => go('viewings'), v.agent_id));
+  [...S.offers.values()].filter(o => ['presented', 'countered'].includes(o.status) && o.expiry_at).forEach(o => add(o.expiry_at, 'Offer expires', o.ref + ' ' + lsLabel(S.listings.get(o.listing_id)), 'red', () => go('offers'), (S.listings.get(o.listing_id) || {}).owner_id));
+  [...S.txs.values()].filter(t => t.expected_registration && !['registered', 'fallen_through'].includes(t.status)).forEach(t => add(t.expected_registration + 'T09:00:00+02:00', 'Expected registration', t.ref, 'lime', () => openTx(t.id), t.owner_id));
+  [...S.listings.values()].filter(l => ['active', 'under_offer'].includes(l.status) && l.mandate_expires_on).forEach(l => add(l.mandate_expires_on + 'T09:00:00+02:00', 'Mandate expires', l.ref + ' ' + lsLabel(l), 'amber', () => openListing(l.id), l.owner_id));
+  S.busy.forEach(b => add(b.starts_at, 'Google', b.title || 'Busy', 'grey', null, me, b.ends_at));
+  return E.sort((a, b) => a.at - b.at);
+}
+function calendarPage() {
+  const E = calEntries(), byDay = new Map(); E.forEach(e => { const k = saDay(e.at); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(e); });
+  const days = [...Array(CF.days)].map((_, i) => saDay(Date.now() + i * 864e5));
+  const clash = E.filter((e, i) => e.end || ['Viewing', 'Appointment'].includes(e.kind)).filter((e, i, arr) => arr.some(f => f !== e && f.who === e.who && Math.abs(f.at - e.at) < 45 * 6e4 && ['Viewing', 'Appointment', 'Google'].includes(f.kind)));
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Calendar</h1><p class="sub" style="margin:0">Appointments, viewings, deadlines, offer expiries, registrations and mandate expiries${S.busy.length ? ', plus your Google Calendar' : ''}.</p></div></div>
+    <div class="chips">${[['mine', 'Mine'], ['team', 'Team']].map(([k, l]) => `<button class="chip ${CF.who === k ? 'on' : ''}" data-cw="${k}">${l}</button>`).join('')}${[[7, '7 days'], [14, '14 days'], [31, '31 days']].map(([k, l]) => `<button class="chip ${CF.days === k ? 'on' : ''}" data-cd="${k}">${l}</button>`).join('')}</div>
+    ${clash.length ? `<div class="hw" style="padding:10px 14px;margin-bottom:10px;border-color:var(--amber-t)">${ic('triangle-alert', 'sm')} ${clash.length} booking${clash.length === 1 ? '' : 's'} within 45 minutes of another for the same person: check the times marked below.</div>` : ''}
+    <div class="hw" style="padding:6px 16px">${days.map(d => { const es = byDay.get(d) || []; return `<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><b style="font-size:13.5px">${new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(d + 'T12:00:00Z'))}</b>${d === today() ? ' <span class="badge b-ice">Today</span>' : ''}
+      ${es.length ? es.map((e, i) => `<div class="row" style="padding:4px 0;flex-wrap:nowrap;${e.open ? 'cursor:pointer' : ''}" ${e.open ? `data-ce="${d}|${i}"` : ''}><span class="mono dim" style="width:46px;font-size:12.5px">${fmtT(e.at)}</span><span class="badge b-${e.tone}">${esc(e.kind)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.title)}</span>${clash.includes(e) ? '<span class="badge b-amber">Clash</span>' : ''}${CF.who === 'team' && e.who ? av(mem(e.who), 's') : ''}</div>`).join('') : '<div class="dim" style="font-size:12.5px;padding:2px 0">Nothing scheduled</div>'}</div>`; }).join('')}</div>
+    <p class="dim" style="font-size:12px">The team leader's Glass Command appointments are also added to his Google Calendar by the AgentOS Mailer; Google events show here only to him.</p>`;
+}
+function wireCalendar() {
+  $$('[data-cw]').forEach(b => b.onclick = () => { CF.who = b.dataset.cw; page(); }); $$('[data-cd]').forEach(b => b.onclick = () => { CF.days = +b.dataset.cd; page(); });
+  const E = calEntries(), byDay = new Map(); E.forEach(e => { const k = saDay(e.at); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(e); });
+  $$('[data-ce]').forEach(r => r.onclick = () => { const [d, i] = r.dataset.ce.split('|'); const e = (byDay.get(d) || [])[+i]; e && e.open && e.open(); });
+}
+function clashNote(agentId, iso) { // used when booking a viewing
+  if (!iso) return ''; const t = +new Date(iso), near = x => Math.abs(+new Date(x) - t) < 60 * 6e4;
+  const v = [...S.viewings.values()].filter(x => x.status === 'scheduled' && x.agent_id === agentId && near(x.scheduled_at));
+  const g = agentId === S.me.id ? S.busy.filter(b => t < +new Date(b.ends_at) + 30 * 6e4 && t > +new Date(b.starts_at) - 60 * 6e4) : [];
+  const it = [...S.items.values()].filter(i => i.owner_id === agentId && i.planned_start && i.status !== 'cancelled' && near(i.planned_start));
+  const n = v.length + g.length + it.length; return n ? `Possible double booking: ${n} other appointment${n === 1 ? '' : 's'} within an hour${g.length ? ' (including your Google Calendar)' : ''}.` : '';
+}
+
+/* ---------- automation centre ---------- */
+function automationPage() {
+  const en = ((P3.settings && P3.settings.comms_config) || {}).automation_enabled !== false;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Automation Centre</h1><p class="sub" style="margin:0">WHEN something happens, IF it matches, THEN do this, ELSE that. Runs every 5 minutes; every run is logged.</p></div>${isMgr() ? '<button class="btn pri" id="nauto">' + ic('plus', 'sm') + 'New automation</button>' : ''}</div>
+    <div class="hw" style="padding:12px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-color:var(--${en ? 'lime' : 'red'}-t)"><b style="flex:1">${en ? 'Automations are running' : 'All automations are stopped (kill switch)'}</b>${S.me.access === 'owner' ? `<button class="btn ${en ? 'danger' : 'pri'}" id="kill">${en ? 'Stop all automations' : 'Start automations again'}</button>` : ''}</div>
+    <div class="hw" style="padding:4px 14px">${S.autos.length ? S.autos.map(a => `<div class="te" data-auto="${a.id}" style="cursor:pointer;align-items:flex-start">${badge(a.status, { active: { label: 'Active', tone: 'lime' }, draft: { label: 'Draft', tone: 'amber' }, paused: { label: 'Paused', tone: 'grey' } })}<div style="flex:1;min-width:0"><b>${esc(a.name)}</b>${a.test_mode ? ' <span class="badge b-violet">Test mode</span>' : ''}<div class="dim" style="font-size:12.5px">WHEN ${esc((TRIGGERS.find(t => t[0] === a.trigger) || [, a.trigger])[1])}${a.conditions.length ? ' · IF ' + a.conditions.map(c => esc(c.field + ' ' + (OPS.find(o => o[0] === c.op) || [, c.op])[1] + ' ' + (c.value ?? ''))).join(' and ') : ''} · THEN ${a.actions.map(x => esc((ACTS.find(y => y[0] === x.type) || [, x.type])[1].toLowerCase())).join(', ')}${a.else_actions.length ? ' · ELSE ' + a.else_actions.length + ' action' + (a.else_actions.length > 1 ? 's' : '') : ''}</div></div><span class="mono dim" style="font-size:12px">v${a.version}</span></div>`).join('') : '<div class="empty"><b>No automations</b></div>'}</div>
+    <p class="dim" style="font-size:12px">Automations never send messages: a draft waits for a person to press Send. Money is never moved.</p>`;
+}
+function wireAutomation() {
+  $('#nauto') && ($('#nauto').onclick = () => autoForm(null)); $$('[data-auto]').forEach(r => r.onclick = () => autoForm(S.autos.find(a => a.id === r.dataset.auto)));
+  $('#kill') && ($('#kill').onclick = () => { const en = ((P3.settings && P3.settings.comms_config) || {}).automation_enabled !== false;
+    confirmSheet(en ? 'Stop all automations?' : 'Start automations again?', en ? 'Nothing runs until you start them again. Events are still recorded but not acted on.' : 'Active automations run again from the next 5-minute check.', en ? 'Stop all' : 'Start', async () => {
+      const cc = { ...(P3.settings.comms_config || {}), automation_enabled: !en }; const { error } = await sb.from('gc_settings').update({ comms_config: cc, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); P3.settings.comms_config = cc; page(); }); });
+}
+function actFields(x, i, side) {
+  const who = (k, v, extra = []) => `<select class="f" data-ap="${side}|${i}|${k}">${opts([...WHO, ...extra, ...S.members.filter(m => m.status === 'active').map(m => [m.id, m.display_name])], v)}</select>`;
+  const inp = (k, v, ph, type = 'text') => `<input class="f" data-ap="${side}|${i}|${k}" type="${type}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
+  switch (x.type) {
+    case 'assign_owner': return who('to', x.to || 'least_loaded_acquisition') + `<label class="row" style="gap:6px;font-size:12.5px"><input type="checkbox" data-ap="${side}|${i}|override" ${x.override ? 'checked' : ''}> Replace an existing owner</label>`;
+    case 'create_item': return who('owner', x.owner || 'record_owner') + inp('title', x.title, 'Title, e.g. Call {{contact_name}}') + `<div class="g2"><select class="f" data-ap="${side}|${i}|priority">${opts([['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['critical', 'Critical']], x.priority || 'medium')}</select>${inp('due_in_minutes', x.due_in_minutes || 1440, 'Due in minutes', 'number')}</div>` + inp('next_action', x.next_action, 'Next action');
+    case 'notify': return who('to', x.to || 'record_owner') + `<select class="f" data-ap="${side}|${i}|priority">${opts([['normal', 'Normal (in-app)'], ['high', 'High (push and email)'], ['critical', 'Critical (also in quiet hours)']], x.priority || 'normal')}</select>` + inp('title', x.title, 'Title') + inp('body', x.body, 'Details');
+    case 'create_draft': return `<select class="f" data-ap="${side}|${i}|template">${opts(S.tpls.map(t => [t.key, t.name]), x.template)}</select><select class="f" data-ap="${side}|${i}|channel">${opts([['email', 'Email'], ['whatsapp', 'WhatsApp']], x.channel || 'email')}</select>`;
+    case 'escalate': return who('to', x.to || 'leader') + inp('after_minutes', x.after_minutes || 30, 'After minutes', 'number') + inp('title', x.title, 'Alert title');
+    case 'request_approval': return who('to', x.to || 'leader') + inp('title', x.title, 'What needs approval');
+    case 'set_priority': return `<select class="f" data-ap="${side}|${i}|value">${opts([['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['critical', 'Critical']], x.value || 'high')}</select>`;
+  }
+  return '';
+}
+function autoForm(a) {
+  const ro = !isMgr(); let st = a ? JSON.parse(JSON.stringify({ trigger: a.trigger, schedule: a.schedule || { time: '08:00', days: [1, 2, 3, 4, 5] }, conditions: a.conditions, actions: a.actions, else_actions: a.else_actions })) : { trigger: 'new_lead', schedule: { time: '08:00', days: [1, 2, 3, 4, 5] }, conditions: [], actions: [{ type: 'notify', to: 'record_owner', priority: 'normal', title: '' }], else_actions: [] };
+  const read = () => { $$('[data-cf]').forEach(el => { const [i, k] = el.dataset.cf.split('|'); let v = el.value; if (k === 'value' && st.conditions[i].op === 'in') v = v.split(',').map(s => s.trim()).filter(Boolean); else if (k === 'value' && /^(true|false)$/.test(v)) v = v === 'true'; st.conditions[i][k] = v; });
+    $$('[data-ap]').forEach(el => { const [side, i, k] = el.dataset.ap.split('|'), arr = side === 'then' ? st.actions : st.else_actions; arr[i][k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? +el.value : el.value; });
+    if ($('#au1')) st.name = $('#au1').value; if ($('#au3')) st.status = $('#au3').value; if ($('#au4')) st.test = $('#au4').checked; if ($('#au2')) st.trigger = $('#au2').value; if ($('#au6')) st.schedule = { time: $('#au6').value, days: $$('[data-sd]').filter(x => x.checked).map(x => +x.dataset.sd) }; };
+  const draw = () => {
+    const flds = [...(TFIELDS[st.trigger] || []), 'weekday', 'hour', 'owner_open_items'];
+    modal(`<div class="sh"><h3>${a ? esc(a.name) + ' <span class="dim">v' + a.version + '</span>' : 'New automation'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fau">
+      <label class="l">Name</label><input class="f" id="au1" required value="${esc(st.name ?? (a ? a.name : ''))}" ${ro ? 'disabled' : ''}>
+      <label class="l">WHEN</label><select class="f" id="au2" ${ro ? 'disabled' : ''}>${opts(TRIGGERS, st.trigger)}</select>
+      ${st.trigger === 'schedule' ? `<div class="row" style="margin-top:6px"><input class="f" id="au6" type="time" value="${esc(st.schedule.time)}" style="max-width:130px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => `<label class="row" style="gap:4px;font-size:12.5px"><input type="checkbox" data-sd="${i + 1}" ${(st.schedule.days || []).includes(i + 1) ? 'checked' : ''}>${d}</label>`).join('')}</div>` : ''}
+      <label class="l">IF (all must match; leave empty for always)</label>${st.conditions.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:4px"><select class="f" data-cf="${i}|field">${opts(flds.map(f => [f, f.replace(/_/g, ' ')]), c.field)}</select><select class="f" data-cf="${i}|op" style="max-width:130px">${opts(OPS, c.op)}</select><input class="f" data-cf="${i}|value" value="${esc(Array.isArray(c.value) ? c.value.join(', ') : c.value ?? '')}"><button type="button" class="ib" data-crm="${i}" aria-label="Remove">${ic('x', 'sm')}</button></div>`).join('')}${ro ? '' : '<button type="button" class="btn ghost" id="addc">Add condition</button>'}
+      ${['then', 'else'].map(side => { const arr = side === 'then' ? st.actions : st.else_actions; return `<label class="l">${side.toUpperCase()}${side === 'else' ? ' (optional)' : ''}</label>${arr.map((x, i) => `<div class="hw" style="padding:10px;margin-bottom:6px"><div class="row" style="flex-wrap:nowrap"><select class="f" data-at="${side}|${i}">${opts(ACTS, x.type)}</select><button type="button" class="ib" data-arm="${side}|${i}" aria-label="Remove">${ic('x', 'sm')}</button></div>${actFields(x, i, side)}</div>`).join('')}${ro ? '' : `<button type="button" class="btn ghost" data-aadd="${side}">Add action</button>`}`; }).join('')}
+      <div class="g2" style="margin-top:10px"><div><label class="l">Status</label><select class="f" id="au3" ${ro ? 'disabled' : ''}>${opts([['draft', 'Draft'], ['active', 'Active'], ['paused', 'Paused']], st.status || (a ? a.status : 'draft'))}</select></div><div><label class="row" style="gap:8px;margin-top:30px"><input type="checkbox" id="au4" ${(st.test ?? (a && a.test_mode)) ? 'checked' : ''} ${ro ? 'disabled' : ''}> Test mode (log only, change nothing)</label></div></div>
+      ${ro ? '' : `<div class="row" style="margin-top:12px"><button class="btn pri">Save</button>${a ? '<button type="button" class="btn" id="autest">Test now</button><button type="button" class="btn ghost" id="auhist">Version history</button>' : ''}</div>`}<div id="aures"></div>
+      <p class="dim" style="font-size:12px">Placeholders in titles: {{contact_name}}, {{record_ref}}, {{automation}}. Values for "is one of": separate with commas.</p></form>`, () => {
+      $('#au2') && ($('#au2').onchange = () => { read(); st.conditions = []; draw(); });
+      $('#addc') && ($('#addc').onclick = () => { read(); st.conditions.push({ field: flds[0], op: 'eq', value: '' }); draw(); });
+      $$('[data-crm]').forEach(b => b.onclick = () => { read(); st.conditions.splice(+b.dataset.crm, 1); draw(); });
+      $$('[data-aadd]').forEach(b => b.onclick = () => { read(); (b.dataset.aadd === 'then' ? st.actions : st.else_actions).push({ type: 'notify', to: 'record_owner', priority: 'normal', title: '' }); draw(); });
+      $$('[data-arm]').forEach(b => b.onclick = () => { read(); const [s, i] = b.dataset.arm.split('|'); (s === 'then' ? st.actions : st.else_actions).splice(+i, 1); draw(); });
+      $$('[data-at]').forEach(s => s.onchange = () => { read(); const [side, i] = s.dataset.at.split('|'); (side === 'then' ? st.actions : st.else_actions)[i] = { type: s.value }; draw(); });
+      $('#autest') && ($('#autest').onclick = async () => { const { data, error } = await sb.rpc('gc_test_automation', { p_auto: a.id }); if (error) return toast(errMsg(error), 'bad');
+        $('#aures').innerHTML = `<div class="hw" style="padding:10px;margin-top:10px"><b>Test run (nothing changed)</b><div class="dim" style="font-size:12.5px">${data.ok ? 'Branch: ' + esc(data.branch) + '. Would do: ' + (data.actions || []).map(x => esc(x.action + (x.title ? ' "' + x.title + '"' : '') + (x.skipped ? ' (skipped: ' + x.skipped + ')' : ''))).join('; ') : 'Would fail: ' + esc(data.error)}</div></div>`; });
+      $('#auhist') && ($('#auhist').onclick = () => { $('#aures').innerHTML = `<div class="hw" style="padding:10px;margin-top:10px"><b>Earlier versions</b>${(a.history || []).slice().reverse().map(h => `<details><summary>v${h.version} until ${fmtDT(h.until)}</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(JSON.stringify({ trigger: h.trigger, conditions: h.conditions, actions: h.actions, else_actions: h.else_actions }, null, 1))}</pre></details>`).join('') || '<p class="dim">No earlier versions.</p>'}</div>`; });
+      $('#fau').onsubmit = async e => { e.preventDefault(); read(); if (!st.actions.length) return toast('Add at least one action.', 'bad');
+        const row = { name: $('#au1').value.trim(), trigger: st.trigger, schedule: st.trigger === 'schedule' ? st.schedule : null, conditions: st.conditions, actions: st.actions, else_actions: st.else_actions, status: $('#au3').value, test_mode: $('#au4').checked };
+        const r = a ? await sb.from('gc_automations').update(row).eq('id', a.id) : await sb.from('gc_automations').insert({ ...row, organisation_id: S.org, created_by: S.me.id });
+        if (r.error) return toast(errMsg(r.error), 'bad'); closeModal(); toast('Saved.'); reloadP7(); };
+    });
+  };
+  draw();
+}
+
+/* ---------- automation health and integrations ---------- */
+async function healthPage() {
+  const pg = $('#page'); if (!isMgr()) { pg.innerHTML = '<h1 class="big">Automation Health</h1><p class="sub">For owners and managers.</p>'; return; }
+  pg.innerHTML = '<h1 class="big">Automation Health</h1><p class="sub">Is everything running?</p><div id="hbody"><p class="muted">Loading...</p></div>';
+  const [st, runs, evs] = await Promise.all([sb.rpc('gc_integration_status', { p_org: S.org }), sb.from('gc_automation_runs').select('*').eq('organisation_id', S.org).gte('created_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('id', { ascending: false }).limit(500),
+    sb.from('gc_events').select('*').eq('organisation_id', S.org).order('id', { ascending: false }).limit(40)]);
+  const s = st.data || {}, R = runs.data || [], el = $('#hbody'); if (!el) return;
+  const age = iso => iso ? (Date.now() - new Date(iso)) / 6e4 : Infinity, card = (l, v, tone, sub) => `<div class="hw" style="padding:12px 16px;flex:1;min-width:200px"><div class="dim" style="font-size:11px">${l}</div><b style="color:var(--${tone})">${v}</b><div class="dim" style="font-size:12px">${sub || ''}</div></div>`;
+  const by = {}; R.forEach(r => { (by[r.automation_id] = by[r.automation_id] || { success: 0, failed: 0, dead: 0, skipped: 0, test: 0 })[r.status]++; });
+  const failQ = R.filter(r => ['failed', 'dead'].includes(r.status));
+  el.innerHTML = `<div class="row" style="gap:12px;margin-bottom:14px">${card('AgentOS Mailer', s.mailer_last ? (age(s.mailer_last) < 15 ? 'Running' : 'Not checking in') : 'Never connected', s.mailer_last && age(s.mailer_last) < 15 ? 'lime' : 'red', s.mailer_last ? 'Last check-in ' + ago(s.mailer_last) + (s.mailer_paused ? ' (paused)' : '') : '')}
+    ${card('Inbox from Gmail', s.inbox_last ? 'Last email ' + ago(s.inbox_last) : 'No emails yet', s.inbox_last ? 'lime' : 'amber', 'Needs Mailer version 3')}${card('Google Calendar', s.calendar_last ? 'Synced ' + ago(s.calendar_last) : 'Not synced yet', s.calendar_last && age(s.calendar_last) < 30 ? 'lime' : 'amber', 'Needs Mailer version 3')}
+    ${card('Email queue', (s.email_queue || {}).queued + ' waiting', (s.email_queue || {}).failed ? 'amber' : 'lime', (s.email_queue || {}).sent + ' sent, ' + (s.email_queue || {}).failed + ' failed in 7 days')}${card('Push', s.push_devices + ' devices', s.push_devices ? 'lime' : 'amber', (s.push_7d || {}).sent + ' sent, ' + (s.push_7d || {}).failed + ' failed in 7 days')}
+    ${card('Scheduler', s.automation_enabled ? (s.events_pending > 50 ? s.events_pending + ' events waiting' : 'Running') : 'Stopped', s.automation_enabled ? 'lime' : 'red', s.tick_last ? 'Last event handled ' + ago(s.tick_last) : '')}</div>
+    <div class="tbl-wrap hw" style="margin-bottom:14px"><table class="tbl" style="min-width:640px"><thead><tr><th>Automation (7 days)</th><th>Success</th><th>Failed</th><th>Gave up</th><th>No match</th><th>Tests</th></tr></thead><tbody>${S.autos.map(a => { const b = by[a.id] || {}; return `<tr><td>${esc(a.name)} <span class="mono dim">v${a.version}</span></td><td>${b.success || 0}</td><td style="${b.failed ? 'color:var(--red)' : ''}">${b.failed || 0}</td><td style="${b.dead ? 'color:var(--red)' : ''}">${b.dead || 0}</td><td>${b.skipped || 0}</td><td>${b.test || 0}</td></tr>`; }).join('')}</tbody></table></div>
+    <div class="hw" style="padding:14px 16px;margin-bottom:14px"><b>Failure queue</b>${failQ.length ? failQ.map(r => `<div class="te"><span class="badge b-red">${r.status === 'dead' ? 'Gave up' : 'Retrying'}</span><span style="flex:1">${esc((S.autos.find(a => a.id === r.automation_id) || {}).name || '')}: ${esc(r.error || '')}</span><span class="dim" style="font-size:12px">${r.attempts} tries${r.next_retry_at ? ', next ' + fmtDT(r.next_retry_at) : ''}</span><button class="btn" data-replay="${r.id}">Replay</button></div>`).join('') : '<p class="dim">Nothing failed in the last 7 days.</p>'}</div>
+    <div class="hw" style="padding:14px 16px"><b>Recent events</b>${(evs.data || []).map(e => `<div class="row" style="font-size:12.5px;padding:2px 0"><span class="mono dim" style="width:110px">${fmtDT(e.created_at)}</span><span style="flex:1">${esc((TRIGGERS.find(t => t[0] === e.trigger) || [, e.trigger])[1])}</span><span class="dim">${e.processed_at ? 'handled' : 'waiting'}</span></div>`).join('') || '<p class="dim">No events yet.</p>'}</div>`;
+  $$('[data-replay]', el).forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc('gc_replay_run', { p_run: +b.dataset.replay }); if (error) return toast(errMsg(error), 'bad'); toast(data.ok ? 'Replayed: ' + data.status : 'Still failing: ' + data.error, data.ok ? '' : 'bad'); healthPage(); });
+}
+function integrationsPage() {
+  return `<h1 class="big">Integrations</h1><p class="sub">What Glass Command is connected to, and how.</p><div class="wl">
+    ${[['Gmail (send)', 'Through the AgentOS Mailer in the team leader\'s Google account. Client emails go out in the team member\'s name; replies come back to them.', 'Connected'],
+      ['Gmail (Unified Inbox)', 'The Mailer (version 3) reads the last two days of the inbox in your Google account and sends only emails from your contacts or that look like property enquiries. Nothing is deleted or changed in Gmail.', 'Needs Mailer version 3'],
+      ['Google Calendar', 'The Mailer (version 3) sends your calendar as busy time (only you see it) and adds your Glass Command appointments as [MRET] events. It only changes events it created.', 'Needs Mailer version 3'],
+      ['WhatsApp', 'Tap to send: Glass Command fills in the message and opens WhatsApp; you press send and confirm, and it is logged. Nothing is read from your WhatsApp. The WhatsApp Business Cloud API can be added once a verified Meta Business account and number exist.', 'Tap to send'],
+      ['Phone and browser push', 'Web Push to each device you enable in Notification Centre. On iPhone, add Glass Command to the Home Screen first.', S.pushSubs ? 'On for ' + S.pushSubs + ' device' + (S.pushSubs > 1 ? 's' : '') + ' of yours' : 'Not enabled on your devices'],
+      ['MAPP (KW Edge)', 'KW Edge listing stock for CMAs and your cap figures for Road to Cap, from the AgentOS MAPP sync.', 'Connected'],
+      ['ChatGPT and OpenAI', 'The AI Chief of Staff and the ChatGPT connection come in Phase 9 and need an OpenAI API key.', 'Phase 9']].map(([t, d, s]) => `<div class="hw" style="padding:16px"><b>${t}</b><div style="margin:6px 0"><span class="badge b-${/Connected|^On|Tap/.test(s) ? 'lime' : /Phase/.test(s) ? 'grey' : 'amber'}">${esc(s)}</span></div><p class="dim" style="font-size:12.5px;margin:0">${d}</p></div>`).join('')}</div>`;
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -2755,7 +3082,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load(); await p5Load(); await p6Load();
+    await p4Load(); await p5Load(); await p6Load(); await p7Load();
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
