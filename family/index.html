@@ -326,8 +326,8 @@ const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4
 
 const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox', 7], ['notifications', 'Notification Centre', 'bell', 7], ['planner', 'Daily Planner', 'calendar-check', 8]]],
-  ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale', 5], ['listings', 'Listings', 'building-2', 5], ['viewings', 'Property Viewings', 'door-open', 5], ['offers', 'Offers to Purchase', 'file-signature', 5], ['transactions', 'Transactions', 'handshake', 5]]],
-  ['Business Operations', [['comms', 'Communication Desk', 'messages-square', 7], ['growth', 'Growth Engine', 'trending-up', 7], ['marketing', 'Marketing and Content', 'megaphone', 7], ['documents', 'Documents', 'folder-lock', 5], ['calendar', 'Calendar and Bookings', 'calendar-days', 7], ['support', 'Support Tickets', 'life-buoy', 7], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
+  ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
+  ['Business Operations', [['comms', 'Communication Desk', 'messages-square', 7], ['growth', 'Growth Engine', 'trending-up', 7], ['marketing', 'Marketing and Content', 'megaphone', 7], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days', 7], ['support', 'Support Tickets', 'life-buoy', 7], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
   ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow', 7], ['autohealth', 'Automation Health', 'activity', 7]]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet', 6], ['commission', 'Commission Centre', 'percent', 6], ['cap', 'Road to Cap', 'flag', 6], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
   ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug', 7], ['settings', 'Settings', 'settings']]]];
@@ -466,13 +466,13 @@ function realtime() {
       if (S.insp === p.new.item_id && S.inspTab === 'comments') inspector();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_members', filter: f }, async () => { const { data } = await sb.from('gc_members').select('*').eq('organisation_id', S.org).order('created_at'); if (data) S.members = data; soft(); })
-    ; chan = p4Realtime(chan); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
+    ; chan = p5Realtime(p4Realtime(chan)); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
 }
 addEventListener('online', () => { S.sync = 'warn'; bar(); start(true); });
 addEventListener('offline', () => { S.sync = 'bad'; bar(); pill(); });
 
 let softT = 0;
-function soft() { clearTimeout(softT); softT = setTimeout(() => { if ($('#pal.show') || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#page,#insp')) { rail(); return; } page(); rail(); if (S.insp && S.items.has(S.insp) && !$('#insp :focus')) inspector(); else if (S.cinsp && $('#insp.show') && !$('#insp :focus') && cTab !== 'details') contactInspector(); }, 120); }
+function soft() { clearTimeout(softT); softT = setTimeout(() => { if ($('#pal.show') || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#page,#insp')) { rail(); return; } page(); rail(); if (S.insp && S.items.has(S.insp) && !$('#insp :focus')) inspector(); else if (S.cinsp && $('#insp.show') && !$('#insp :focus') && cTab !== 'details') contactInspector(); else if (S.linsp && $('#insp.show') && !$('#insp :focus') && !['feedback', 'intel', 'docs'].includes(lTab)) listingInspector(); else if (S.tinsp && $('#insp.show') && !$('#insp :focus') && tTab === 'overview') txInspector(); }, 120); }
 
 async function upd(id, patch, quiet) {
   const old = S.items.get(id); if (!old) return;
@@ -541,7 +541,7 @@ function shell() {
 }
 function openNav() { $('#nav').classList.add('open'); scrim(true, () => $('#nav').classList.remove('open')); }
 function go(r) {
-  S.route = r; S.sel.clear();
+  S.route = r; S.sel.clear(); S.cmaOpen = false;
   if (r === 'mywork') { S.chip = 'my'; }
   else if (r === 'board' && S.chip === 'my' && location.hash === '#mywork') S.chip = 'all';
   history.replaceState(null, '', '#' + r);
@@ -592,7 +592,7 @@ function metrics() {
     { k: 'overdue', t: 'Overdue work', a: open.length - overdue.length, b: open.length, v: String(overdue.length), recs: overdue, def: 'Open work past its deadline. The ring shows the share of open work that is not overdue.', target: 1, invert: true },
     { k: 'time', t: 'Revenue-generating time', a: revMin, b: totalMin, v: totalMin ? hm(revMin) : 'No time yet', recs: [], def: 'Recorded time in the last 7 days classified as revenue generating, out of all recorded time (' + hm(totalMin) + '). Unrecorded time is not counted either way.' },
     S.canWork ? productionMetric() : { k: 'production', t: 'Calls today', off: 4, def: 'Available once your onboarding is complete.' },
-    { k: 'pipeline', t: 'Pipeline health', off: 5, def: 'Arrives with opportunities and transactions (Phases 4 and 5).' },
+    S.canWork ? pipelineMetric() : { k: 'pipeline', t: 'Listings on track', off: 5, def: 'Available once your onboarding is complete.' },
     { k: 'cap', t: 'Road to Cap', off: 6, def: 'R140,000 company dollar by 30 June 2027. Only verified contributions count. Arrives in Phase 6.' },
     { k: 'finance', t: 'Financial targets', off: 6, def: 'Verified GCI and commission received against targets. Arrives in Phase 6.' }];
 }
@@ -717,6 +717,12 @@ function page() {
   else if (['database', 'leads', 'sellers', 'buyers'].includes(r)) { pg.innerHTML = databasePage(r); wire(); wireDatabase(r); icons(); return; }
   else if (r === 'opportunities') { pg.innerHTML = oppsPage(); wire(); wireOpps(); icons(); return; }
   else if (r === 'capture') { pg.innerHTML = capturePage(); wire(); wireCapture(); icons(); return; }
+  else if (r === 'cma') { if (S.cmaOpen) return; pg.innerHTML = cmaPage(); wire(); wireCmaPage(); icons(); return; }
+  else if (r === 'listings') { pg.innerHTML = listingsPage(); wire(); wireListings(); icons(); return; }
+  else if (r === 'viewings') { pg.innerHTML = viewingsPage(); wire(); $('#nvw').onclick = () => viewingForm({}); wireViewingRows(pg); icons(); return; }
+  else if (r === 'offers') { pg.innerHTML = offersPage(); wire(); $('#nof').onclick = () => offerForm({}); wireOfferRows(pg); icons(); return; }
+  else if (r === 'transactions') { pg.innerHTML = transactionsPage(); wire(); $$('[data-tx]').forEach(x => x.onclick = () => openTx(x.dataset.tx)); icons(); return; }
+  else if (r === 'documents') { if (!$('#dcb')) documentsPage(); return; }
   else pg.innerHTML = plannedPage(r);
   wire(); icons();
 }
@@ -1031,8 +1037,8 @@ function dictate(input, btn) {
 
 /* ---------- inspector ---------- */
 const inspScrim = () => scrim(device() !== 'desktop', closeInsp);
-function openItem(id) { if (!S.items.has(id)) return; if (S.insp !== id) S.inspTab = 'details'; S.insp = id; $('#insp').classList.add('show'); inspScrim(); inspector(); }
-function closeInsp() { S.insp = null; S.cinsp = null; $('#insp').classList.remove('show'); scrim(false); }
+function openItem(id) { if (!S.items.has(id)) return; S.cinsp = null; S.linsp = null; S.tinsp = null; if (S.insp !== id) S.inspTab = 'details'; S.insp = id; $('#insp').classList.add('show'); inspScrim(); inspector(); }
+function closeInsp() { S.insp = null; S.cinsp = null; S.linsp = null; S.tinsp = null; $('#insp').classList.remove('show'); scrim(false); }
 async function inspector() {
   const i = S.items.get(S.insp); const el = $('#insp'); if (!i) return closeInsp();
   const st = eff(i), subs = subsOf(i.id), owner = mem(i.owner_id), timing = S.running && S.running.item_id === i.id;
@@ -1765,7 +1771,7 @@ function contactForm(c) {
 
 /* ---------- contact inspector ---------- */
 let cTab = 'details';
-async function openContact(id) { if (!S.contacts.has(id)) { const { data } = await sb.from('gc_contacts').select('*').eq('id', id).maybeSingle(); if (!data) return; S.contacts.set(id, data); } S.insp = null; S.cinsp = id; $('#insp').classList.add('show'); inspScrim(); contactInspector(); }
+async function openContact(id) { if (!S.contacts.has(id)) { const { data } = await sb.from('gc_contacts').select('*').eq('id', id).maybeSingle(); if (!data) return; S.contacts.set(id, data); } S.insp = null; S.linsp = null; S.tinsp = null; S.cinsp = id; $('#insp').classList.add('show'); inspScrim(); contactInspector(); }
 async function contactInspector() {
   const c = S.contacts.get(S.cinsp), el = $('#insp'); if (!c) return;
   const h = health(c), wa = c.whatsapp_e164 || c.phone_e164;
@@ -1999,6 +2005,422 @@ function productionMetric() {
   return { k: 'production', t: 'Calls today', a: a.calls || 0, b: t.calls || 50, v: `${a.calls || 0}/${t.calls || 50}`, target: 1, recs: [], def: `Calls you logged today against your daily target. Conversations ${a.conversations || 0}/${t.conversations}, new contacts ${a.contacts || 0}/${t.contacts}, leads qualified ${a.leads || 0}/${t.leads}, appointments ${a.appointments || 0}/${t.appointments}. Counted from logged records only.` };
 }
 
+/* ================= Phase 5: CMA, listings, viewings, offers, transactions, documents ================= */
+const PTYPES = [['house', 'House'], ['townhouse', 'Townhouse'], ['apartment', 'Apartment'], ['cluster', 'Cluster'], ['simplex', 'Simplex'], ['duplex', 'Duplex'], ['vacant_land', 'Vacant land'], ['smallholding', 'Smallholding'], ['farm', 'Farm'], ['commercial', 'Commercial'], ['other', 'Other']];
+const MANDATES = [['sole', 'Sole'], ['sole_exclusive', 'Sole and exclusive'], ['open', 'Open'], ['dual', 'Dual'], ['multi', 'Multi-listing']];
+const LSTAT = { preparing: { label: 'Preparing', tone: 'grey' }, active: { label: 'Active', tone: 'lime' }, under_offer: { label: 'Under offer', tone: 'amber' }, sold: { label: 'Sold', tone: 'violet' }, withdrawn: { label: 'Withdrawn', tone: 'grey' }, expired: { label: 'Expired', tone: 'red' } };
+const VSTAT = { scheduled: { label: 'Scheduled', tone: 'ice' }, held: { label: 'Held', tone: 'lime' }, no_show: { label: 'No show', tone: 'red' }, cancelled: { label: 'Cancelled', tone: 'grey' } };
+const OFSTAT = { draft: { label: 'Draft', tone: 'grey' }, presented: { label: 'Presented', tone: 'ice' }, countered: { label: 'Countered', tone: 'amber' }, accepted: { label: 'Accepted', tone: 'lime' }, declined: { label: 'Declined', tone: 'red' }, withdrawn: { label: 'Withdrawn', tone: 'grey' }, lapsed: { label: 'Lapsed', tone: 'grey' } };
+const TXSTAT = { pending: { label: 'Conditions pending', tone: 'amber' }, conditions_met: { label: 'Conditions met', tone: 'ice' }, lodged: { label: 'Lodged', tone: 'violet' }, registered: { label: 'Registered', tone: 'lime' }, fallen_through: { label: 'Fell through', tone: 'red' } };
+const OPINION = [['too_high', 'Price too high'], ['fair', 'Price fair'], ['good_value', 'Good value'], ['unsure', 'Unsure']];
+const DOCKINDS = [['mandate', 'Signed mandate'], ['fica_seller', 'Seller FICA'], ['fica_buyer', 'Buyer FICA'], ['otp', 'Signed offer to purchase'], ['property_info', 'Property information'], ['rates', 'Rates account'], ['levy', 'Levy statement'], ['compliance_certificate', 'Compliance certificate'], ['inspection', 'Inspection report'], ['marketing', 'Marketing asset'], ['bond_approval', 'Bond approval'], ['commission_statement', 'Commission statement'], ['title_deed', 'Title deed'], ['other', 'Other']];
+const DK = Object.fromEntries(DOCKINDS);
+const REQUIRED = { listing: [['mandate', 'Needed before the listing goes active', true], ['fica_seller', 'Needed for FICA compliance', false], ['property_info', 'Recommended', false], ['rates', 'Recommended', false]], offer: [['otp', 'Needed before the offer can be accepted', true]], transaction: [['fica_buyer', 'Needed for FICA compliance', false], ['bond_approval', 'If the buyer needs a bond', false], ['compliance_certificate', 'Electrical and other certificates before transfer', false]] };
+const COND_PRESETS = [['bond', 'Bond approval'], ['deposit', 'Deposit paid'], ['sale_of_property', 'Sale of buyer\'s property'], ['electrical_coc', 'Electrical compliance certificate'], ['beetle', 'Beetle certificate'], ['gas_coc', 'Gas compliance certificate'], ['occupation', 'Occupation date agreed']];
+S.props = new Map(); S.listings = new Map(); S.cmas = new Map(); S.viewings = new Map(); S.offers = new Map(); S.txs = new Map(); S.lweeks = []; S.reports = [];
+const propLabel = p => p ? [p.unit, p.complex, p.address].filter(Boolean).join(', ') + (p.suburb ? ', ' + p.suburb : '') : '';
+const lsLabel = l => l ? propLabel(S.props.get(l.property_id)) : '';
+const dom = l => l.listed_on ? Math.max(0, Math.floor((Date.now() - new Date(l.listed_on + 'T00:00:00+02:00')) / 864e5)) : 0;
+const median = a => { const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+const quant = (a, q) => { const s = [...a].sort((x, y) => x - y); if (!s.length) return null; const pos = (s.length - 1) * q, lo = Math.floor(pos); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (pos - lo); };
+const round10k = n => n == null ? null : Math.round(n / 10000) * 10000;
+
+async function p5Load() {
+  if (!S.canWork) return;
+  const q = t => sb.from(t).select('*').eq('organisation_id', S.org).limit(5000);
+  const [pr, ls, cm, vw, of, tx, wk, rp] = await Promise.all([q('gc_properties'), q('gc_listings'), q('gc_cmas'), q('gc_viewings'), q('gc_offers'), q('gc_transactions'), q('gc_listing_weeks'), q('gc_feedback_reports')]);
+  S.props = new Map((pr.data || []).map(x => [x.id, x])); S.listings = new Map((ls.data || []).map(x => [x.id, x])); S.cmas = new Map((cm.data || []).map(x => [x.id, x]));
+  S.viewings = new Map((vw.data || []).map(x => [x.id, x])); S.offers = new Map((of.data || []).map(x => [x.id, x])); S.txs = new Map((tx.data || []).map(x => [x.id, x])); S.lweeks = wk.data || []; S.reports = rp.data || [];
+}
+function p5Realtime(ch) {
+  const f = 'organisation_id=eq.' + S.org, put = (m) => p => { if (p.eventType === 'DELETE') m.delete(p.old.id); else m.set(p.new.id, p.new); soft(); };
+  return ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_listings', filter: f }, put(S.listings)).on('postgres_changes', { event: '*', schema: 'public', table: 'gc_viewings', filter: f }, put(S.viewings))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_offers', filter: f }, put(S.offers)).on('postgres_changes', { event: '*', schema: 'public', table: 'gc_transactions', filter: f }, put(S.txs));
+}
+async function reloadP5() { await p5Load(); soft(); }
+const save = async (table, id, patch) => { const q = id ? sb.from(table).update(patch).eq('id', id) : sb.from(table).insert({ ...patch, organisation_id: S.org }); const { data, error } = await q.select().single(); if (error) { toast(p5err(error), 'bad'); return null; } return data; };
+function p5err(e) { const m = errMsg(e);
+  if (/gc_listings_live/.test(m)) return 'To go active the listing needs the mandate type, signing date, listing date and price.'; if (/gc_listings_withdrawn/.test(m)) return 'Give a reason for withdrawing.';
+  if (/gc_listings_expiry/.test(m)) return 'The mandate expiry must be after the signing date.'; if (/gc_viewings_feedback/.test(m)) return 'Record the buyer\'s interest and price opinion.';
+  if (/gc_offers_counter/.test(m)) return 'Enter the counter amount.'; if (/gc_offers_one_accepted/.test(m)) return 'This listing already has an accepted offer.';
+  if (/gc_tx_conditions/.test(m)) return 'Mark every condition as met or waived first.'; if (/gc_tx_lodged/.test(m)) return 'Enter the lodgement date.'; if (/gc_tx_registered/.test(m)) return 'Enter the registration date.'; if (/gc_tx_fallen/.test(m)) return 'Give the reason the deal fell through.';
+  if (/gc_cmas_final/.test(m)) return 'A final CMA needs at least three comparables and a recommended price.'; return m; }
+
+/* ---------- documents ---------- */
+async function uploadDoc(entityType, entityId, kind, file, note) {
+  if (!file) { toast('Choose a file.', 'bad'); return null; } if (file.size > 26214400) { toast('Files can be up to 25 MB.', 'bad'); return null; }
+  const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, ''), path = `${S.org}/${entityType}/${entityId}/${kind}-${Date.now()}.${ext}`;
+  const up = await sb.storage.from('gc-docs').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+  if (up.error) { toast(errMsg(up.error), 'bad'); return null; }
+  const { data, error } = await sb.from('gc_documents').insert({ organisation_id: S.org, entity_type: entityType, entity_id: entityId, kind, path, file_name: file.name.slice(0, 160), size_bytes: file.size, uploaded_by: S.me.id, note: note || null }).select().single();
+  if (error) { toast(errMsg(error), 'bad'); return null; } toast(DK[kind] + ' uploaded.'); return data;
+}
+async function openDoc(path) { const { data, error } = await sb.storage.from('gc-docs').createSignedUrl(path, 60); if (error) return toast(errMsg(error), 'bad'); window.open(data.signedURL || data.signedUrl, '_blank', 'noopener'); }
+async function docsPanel(el, entityType, entityId, after) {
+  const { data: docs } = await sb.from('gc_documents').select('*').eq('entity_type', entityType).eq('entity_id', entityId).order('created_at', { ascending: false });
+  const req = REQUIRED[entityType] || [], have = new Set((docs || []).map(d => d.kind));
+  el.innerHTML = `${req.length ? `<div style="margin-bottom:10px">${req.map(([k, why, block]) => `<div class="row" style="padding:4px 0"><span class="badge b-${have.has(k) ? 'lime' : block ? 'red' : 'amber'}">${have.has(k) ? '&#10003; ' : ''}${esc(DK[k])}</span><span class="dim" style="font-size:12px">${esc(why)}</span></div>`).join('')}</div>` : ''}
+    ${(docs || []).map(d => `<div class="te"><span class="badge b-grey">${esc(DK[d.kind])} v${d.version}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.file_name || '')}</span><span class="dim" style="font-size:12px">${fmtD(d.created_at)} · ${esc((mem(d.uploaded_by) || {}).display_name || '')}${d.approved_at ? ' · approved' : ''}${d.expires_on ? ' · expires ' + esc(d.expires_on) : ''}</span><button class="btn ghost" data-dview="${esc(d.path)}">Open</button>${isMgr() && !d.approved_at ? `<button class="btn ghost" data-dok="${d.id}">Approve</button>` : ''}</div>`).join('') || '<p class="dim">No documents yet.</p>'}
+    <div class="row" style="margin-top:10px"><select class="f" id="dkind" style="max-width:220px">${opts(DOCKINDS.filter(([k]) => entityType === 'transaction' ? !['mandate'].includes(k) : true), (req.find(([k]) => !have.has(k)) || [req[0] ? req[0][0] : 'other'])[0])}</select><input type="file" id="dfile" class="f" style="max-width:260px;padding:6px" accept="application/pdf,image/*,.docx"><button class="btn pri" id="dup">Upload</button></div>
+    <p class="dim" style="font-size:12px">Files are private. FICA documents can be opened only by the person who uploaded them and the team leader. Nothing is deleted: a new upload becomes the next version.</p>`;
+  $$('[data-dview]', el).forEach(b => b.onclick = () => openDoc(b.dataset.dview));
+  $$('[data-dok]', el).forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_documents').update({ approved_by: S.me.id, approved_at: new Date().toISOString() }).eq('id', b.dataset.dok); if (error) return toast(errMsg(error), 'bad'); docsPanel(el, entityType, entityId, after); });
+  $('#dup', el).onclick = async () => { const d = await uploadDoc(entityType, entityId, $('#dkind', el).value, $('#dfile', el).files[0]); if (d) { docsPanel(el, entityType, entityId, after); after && after(d); } };
+}
+
+/* ---------- properties ---------- */
+function propFields(p = {}) {
+  return `<div class="g2"><div style="grid-column:1/-1"><label class="l">Street address</label><input class="f" name="address" required value="${esc(p.address || '')}"></div>
+    <div><label class="l">Unit</label><input class="f" name="unit" value="${esc(p.unit || '')}"></div><div><label class="l">Complex or estate</label><input class="f" name="complex" value="${esc(p.complex || '')}"></div>
+    <div><label class="l">Suburb</label><input class="f" name="suburb" value="${esc(p.suburb || '')}" list="sublist"></div><div><label class="l">Erf number</label><input class="f" name="erf" value="${esc(p.erf || '')}"></div>
+    <div><label class="l">Type</label><select class="f" name="property_type"><option value="">Choose</option>${opts(PTYPES, p.property_type)}</select></div><div><label class="l">Bedrooms</label><input class="f" name="bedrooms" type="number" step="0.5" min="0" value="${p.bedrooms ?? ''}"></div>
+    <div><label class="l">Bathrooms</label><input class="f" name="bathrooms" type="number" step="0.5" min="0" value="${p.bathrooms ?? ''}"></div><div><label class="l">Garages</label><input class="f" name="garages" type="number" min="0" value="${p.garages ?? ''}"></div>
+    <div><label class="l">Floor size (m&sup2;)</label><input class="f" name="floor_m2" type="number" min="1" value="${p.floor_m2 ?? ''}"></div><div><label class="l">Erf size (m&sup2;)</label><input class="f" name="erf_m2" type="number" min="1" value="${p.erf_m2 ?? ''}"></div>
+    <div style="grid-column:1/-1"><label class="l">Owner (contact)</label><select class="f" name="owner_contact_id"><option value="">Not linked</option>${[...S.contacts.values()].filter(c => c.status !== 'archived').sort((a, b) => cname(a).localeCompare(cname(b))).map(c => `<option value="${c.id}"${c.id === p.owner_contact_id ? ' selected' : ''}>${esc(cname(c))}</option>`).join('')}</select></div></div>
+    <datalist id="sublist">${SUBURBS.map(s => `<option value="${esc(s)}">`).join('')}</datalist>`;
+}
+const readForm = f => { const v = {}; $$('[name]', f).forEach(i => { let x = i.value.trim(); if (i.type === 'number') x = x === '' ? null : Number(x); else if (i.type === 'date') x = x || null; else if (i.type === 'datetime-local') x = fromLocal(i.value); else x = x === '' ? null : x; v[i.name] = x; }); return v; };
+function propertyForm(p, after) {
+  modal(`<div class="sh"><h3>${p ? 'Edit ' + esc(p.ref) : 'New property'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpr">${propFields(p || {})}<button class="btn pri" style="margin-top:12px">${p ? 'Save' : 'Create property'}</button></form>`, () => {
+    $('#fpr').onsubmit = async e => { e.preventDefault(); const v = readForm($('#fpr')); const d = await save('gc_properties', p && p.id, p ? v : { ...v, created_by: S.me.id }); if (!d) return; S.props.set(d.id, d); closeModal(); after ? after(d) : soft(); }; });
+}
+
+/* ---------- CMA centre ---------- */
+function parseComps(text) {
+  return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m2 = (l.match(/(\d[\d\s]{1,6})\s?(?:m2|m²|sqm|m\^2)/i) || [])[1]; const beds = (l.match(/(\d)\s?(?:bed|br\b|slaapk)/i) || [])[1];
+    const date = (l.match(/\b(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{4})\b/i) || [])[1];
+    const money = moneyIn(l.replace(/(\d[\d\s]{1,6})\s?(?:m2|m²|sqm)/gi, '')); let price = money[0] ? money[0].n : null;
+    if (!price) { const big = (l.replace(/(\d[\d\s]{1,6})\s?(?:m2|m²|sqm)/gi, '').match(/\b\d{1,3}(?:[ ,]\d{3}){2,}\b|\b\d{6,8}\b/) || [])[0]; if (big) price = Number(big.replace(/[ ,]/g, '')); }
+    const addr = l.split(/\s+R\s?\d|\t|\s{2,}|\s\d{1,3}(?:[ ,]\d{3}){2,}|,\s*R/)[0].replace(/[,;|]+$/, '').trim();
+    return price ? { address: addr.slice(0, 120), price, floor_m2: m2 ? Number(m2.replace(/\s/g, '')) : null, beds: beds ? Number(beds) : null, sold_on: date || null, source: 'pasted' } : null;
+  }).filter(Boolean);
+}
+function cmaCalc(comps, subjectM2) {
+  const rates = comps.filter(c => c.price && c.floor_m2).map(c => c.price / c.floor_m2);
+  if (subjectM2 && rates.length >= 2) { const med = median(rates); return { method: 'rate', median_rate: Math.round(med), low: round10k(quant(rates, 0.25) * subjectM2), high: round10k(quant(rates, 0.75) * subjectM2), mid: round10k(med * subjectM2), n: rates.length }; }
+  const prices = comps.map(c => c.price).filter(Boolean); if (prices.length < 2) return null;
+  return { method: 'price', median_rate: null, low: round10k(quant(prices, 0.25)), high: round10k(quant(prices, 0.75)), mid: round10k(median(prices)), n: prices.length };
+}
+function cmaPage() {
+  const list = [...S.cmas.values()].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">CMA Centre</h1><p class="sub" style="margin:0">Comparative market analyses: comparables in, price per m&sup2; and range out. Every figure comes from the comparables you enter.</p></div><button class="btn pri" id="ncma">${ic('plus', 'sm')}New CMA</button></div>
+    ${list.length ? `<div class="tbl-wrap hw"><table class="tbl" style="min-width:760px"><thead><tr><th>Ref</th><th>Property</th><th>Type</th><th>Comparables</th><th>Range</th><th>Recommended</th><th>Status</th><th>Updated</th></tr></thead><tbody>${list.map(c => `<tr data-cma="${c.id}" style="cursor:pointer"><td class="mono dim">${esc(c.ref)}</td><td><b>${esc(propLabel(S.props.get(c.property_id)))}</b></td><td>${c.kind === 'advanced' ? 'Advanced' : 'Preliminary'}</td><td>${(c.comparables || []).length}</td><td>${c.price_low ? R0(c.price_low) + ' to ' + R0(c.price_high) : '<span class="dim">n/a</span>'}</td><td>${c.recommended_price ? R0(c.recommended_price) : '<span class="dim">not set</span>'}</td><td>${badge(c.status, { draft: { label: 'Draft', tone: 'amber' }, final: { label: 'Final', tone: 'lime' } })}</td><td class="dim">${fmtD(c.updated_at)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty hw" style="border-radius:22px"><b>No CMAs yet</b>Start with the property, then paste comparable sales from a Lightstone or Property24 report.</div>`}`;
+}
+function wireCmaPage() { $('#ncma') && ($('#ncma').onclick = () => cmaEditor(null)); $$('[data-cma]').forEach(r => r.onclick = () => cmaEditor(S.cmas.get(r.dataset.cma))); }
+async function cmaEditor(c, preset = {}) {
+  let comps = c ? [...(c.comparables || [])] : [], propId = c ? c.property_id : preset.property_id || '';
+  const pg = $('#page');
+  const draw = async () => {
+    const p = S.props.get(propId), subj = Number(($('#csub') && $('#csub').value) || (c && c.subject_floor_m2) || (p && p.floor_m2) || 0) || null, calc = cmaCalc(comps, subj);
+    pg.innerHTML = `<button class="btn ghost" id="cback">${ic('arrow-left', 'sm')}CMA Centre</button><h1 class="big">${c ? esc(c.ref) : 'New CMA'}</h1><p class="sub">${p ? esc(propLabel(p)) : 'Choose the property first.'}</p>
+      <div class="g2" style="align-items:start;gap:14px"><div class="hw" style="padding:16px">
+        <label class="l" style="margin-top:0">Property</label><div class="row" style="flex-wrap:nowrap"><select class="f" id="cprop"><option value="">Choose</option>${[...S.props.values()].map(x => `<option value="${x.id}"${x.id === propId ? ' selected' : ''}>${esc(x.ref + ' ' + propLabel(x))}</option>`).join('')}</select><button class="btn" id="cnewp">New</button></div>
+        <div class="g2"><div><label class="l">Type</label><select class="f" id="ckind">${opts([['preliminary', 'Preliminary (acquisition)'], ['advanced', 'Advanced (presentation)']], c ? c.kind : preset.kind || 'preliminary')}</select></div><div><label class="l">Subject floor size (m&sup2;)</label><input class="f" id="csub" type="number" min="1" value="${subj || ''}"></div></div>
+        <label class="l">Opportunity</label><select class="f" id="copp"><option value="">None</option>${[...S.opps.values()].filter(o => o.kind === 'seller' && !['won', 'lost'].includes(o.stage)).map(o => `<option value="${o.id}"${o.id === ((c && c.opportunity_id) || preset.opportunity_id) ? ' selected' : ''}>${esc(o.ref + ' ' + cname(S.contacts.get(o.contact_id)))}</option>`).join('')}</select>
+        <label class="l">Paste comparable sales (one per line: address, price, size, date)</label><textarea class="f" id="cpaste" placeholder="14 Oak St, R 1 850 000, 175 m2, 2026-09-12&#10;8 Pine Ave  R2 050 000  190m²  Oct 2026"></textarea><button class="btn" id="cadd" style="margin-top:6px">Add comparables</button>
+        <table class="tbl" style="min-width:0;margin-top:12px"><thead><tr><th>Address</th><th>Price</th><th>m&sup2;</th><th>R/m&sup2;</th><th>Sold</th><th></th></tr></thead><tbody>${comps.map((x, i) => `<tr><td>${esc(x.address || '')}</td><td>${R0(x.price)}</td><td>${x.floor_m2 || '<span class="dim">?</span>'}</td><td>${x.floor_m2 ? R0(x.price / x.floor_m2) : ''}</td><td class="dim">${esc(x.sold_on || '')}</td><td><button class="ib" style="width:30px;height:30px" data-crm="${i}" aria-label="Remove">${ic('x', 'sm')}</button></td></tr>`).join('') || '<tr><td colspan="6" class="dim">No comparables yet.</td></tr>'}</tbody></table>
+        <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--ice)">Add one by hand</summary><div class="g2"><div><label class="l">Address</label><input class="f" id="ma1"></div><div><label class="l">Price (R)</label><input class="f" id="ma2" inputmode="numeric"></div><div><label class="l">Floor m&sup2;</label><input class="f" id="ma3" type="number"></div><div><label class="l">Sold date</label><input class="f" id="ma4" type="date"></div></div><button class="btn" id="madd" style="margin-top:6px">Add</button></details></div>
+      <div><div class="hw" style="padding:16px"><b>Result</b>${calc ? `<div class="num" style="font-size:30px;font-weight:700;margin:8px 0">${R0(calc.low)} to ${R0(calc.high)}</div>
+          <p class="dim" style="font-size:12.5px;margin:0">${calc.method === 'rate' ? `Median ${R0(calc.median_rate)}/m&sup2; from ${calc.n} comparables with sizes, times ${subj} m&sup2;. Range uses the middle half of the rates (25th to 75th percentile).` : `No sizes, so the range is the middle half of ${calc.n} sale prices.`} Midpoint ${R0(calc.mid)}.</p>` : '<p class="dim">Add at least two comparables to see a range.</p>'}
+        <label class="l">Recommended asking price (R)</label><input class="f" id="crec" inputmode="numeric" value="${(c && c.recommended_price) || (calc && calc.mid) || ''}">
+        <label class="l">Reasoning</label><textarea class="f" id="crat" placeholder="Condition, position, improvements, market movement">${esc((c && c.rationale) || '')}</textarea>
+        <div class="row" style="margin-top:12px"><button class="btn" id="csave">Save draft</button><button class="btn pri" id="cfinal">Mark final</button>${c ? `<button class="btn ghost" id="cprint">${ic('printer', 'sm')}Print</button>${c.status === 'final' ? `<button class="btn ghost" id="clist">${ic('building-2', 'sm')}Create listing</button>` : ''}` : ''}</div></div>
+        <div class="hw" style="padding:16px;margin-top:12px"><b>KW Edge stock nearby</b> <span class="dim" style="font-size:12px">asking prices from MAPP, not sale prices</span><div id="kwst" class="dim" style="font-size:13px;margin-top:6px">${p && p.suburb ? 'Loading...' : 'Set the property suburb.'}</div></div></div></div>`;
+    icons();
+    $('#cback').onclick = () => { S.cmaOpen = false; go('cma'); };
+    $('#cprop').onchange = e => { propId = e.target.value; draw(); };
+    $('#cnewp').onclick = () => propertyForm(null, d => { propId = d.id; draw(); });
+    $('#csub').onchange = draw;
+    $('#cadd').onclick = () => { const add = parseComps($('#cpaste').value); if (!add.length) return toast('No prices found in that text.', 'bad'); comps = comps.concat(add); draw(); };
+    $('#madd').onclick = () => { const pr = num($('#ma2').value); if (!pr) return toast('Enter the price.', 'bad'); comps.push({ address: $('#ma1').value.trim(), price: pr, floor_m2: num($('#ma3').value), sold_on: $('#ma4').value || null, source: 'typed' }); draw(); };
+    $$('[data-crm]').forEach(b => b.onclick = () => { comps.splice(+b.dataset.crm, 1); draw(); });
+    const persist = async status => { if (!propId) return toast('Choose the property.', 'bad'); const cc = cmaCalc(comps, subj);
+      const v = { property_id: propId, kind: $('#ckind').value, subject_floor_m2: subj, comparables: comps, median_rate: cc && cc.median_rate, price_low: cc && cc.low, price_high: cc && cc.high, recommended_price: num($('#crec').value), rationale: $('#crat').value.trim() || null, opportunity_id: $('#copp').value || null, status };
+      const d = await save('gc_cmas', c && c.id, c ? v : { ...v, prepared_by: S.me.id }); if (!d) return; S.cmas.set(d.id, d); c = d;
+      const o = d.opportunity_id && S.opps.get(d.opportunity_id), order = OSTAGES.map(x => x[0]), want = d.kind === 'advanced' ? 'presentation' : 'preliminary_cma';
+      if (o && order.indexOf(o.stage) < order.indexOf(want)) { const r = await sb.from('gc_opportunities').update({ stage: want }).eq('id', o.id).select().single(); if (!r.error) S.opps.set(o.id, r.data); }
+      toast(status === 'final' ? 'CMA final.' : 'Draft saved.'); draw(); };
+    $('#csave').onclick = () => persist('draft'); $('#cfinal').onclick = () => persist('final');
+    $('#cprint') && ($('#cprint').onclick = () => printCma(c));
+    $('#clist') && ($('#clist').onclick = () => listingForm(null, { property_id: c.property_id, cma_id: c.id, current_price: c.recommended_price, opportunity_id: c.opportunity_id }));
+    if (p && p.suburb) { const { data } = await sb.rpc('gc_kw_stock', { p_suburb: p.suburb }); const el = $('#kwst'); if (el) el.innerHTML = (data || []).length ? (data || []).slice(0, 15).map(x => `<div class="row" style="justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--bd)"><span class="mono">${esc(x.ref)}</span><span>${R0(x.list_price)}</span><span>${badge(x.status, LSTAT)}</span><span class="dim">${esc(x.list_date || '')}</span></div>`).join('') : 'No KW Edge listings in this suburb in MAPP.'; }
+  };
+  S.route = 'cma'; S.cmaOpen = true; history.replaceState(null, '', '#cma'); draw();
+}
+function printCma(c) {
+  const p = S.props.get(c.property_id), w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.', 'bad');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(c.ref)} ${esc(propLabel(p))}</title><style>body{font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;max-width:800px;margin:30px auto;padding:0 20px;color:#111}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}</style></head><body>
+    <h1 style="font-size:22px">Comparative Market Analysis</h1><p><b>${esc(propLabel(p))}</b><br>${esc(c.ref)} · ${c.kind === 'advanced' ? 'Advanced' : 'Preliminary'} · prepared by ${esc((mem(c.prepared_by) || {}).display_name || '')} · ${fmtD(c.updated_at)}</p>
+    <table><tr><th>Comparable</th><th>Price</th><th>m&sup2;</th><th>R/m&sup2;</th><th>Sold</th></tr>${(c.comparables || []).map(x => `<tr><td>${esc(x.address || '')}</td><td>${R0(x.price)}</td><td>${x.floor_m2 || ''}</td><td>${x.floor_m2 ? R0(x.price / x.floor_m2) : ''}</td><td>${esc(x.sold_on || '')}</td></tr>`).join('')}</table>
+    <h2 style="font-size:17px">Indicated range: ${R0(c.price_low)} to ${R0(c.price_high)}</h2>${c.recommended_price ? `<p>Recommended asking price: <b>${R0(c.recommended_price)}</b></p>` : ''}${c.rationale ? `<p>${esc(c.rationale)}</p>` : ''}
+    <p style="font-size:12px;color:#666">Based on the comparable sales listed. An opinion of market value for marketing purposes, not a formal valuation.</p><script>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close();
+}
+
+/* ---------- listings ---------- */
+function weekRows(id) { return S.lweeks.filter(w => w.listing_id === id).sort((a, b) => a.week_start < b.week_start ? 1 : -1); }
+function listingIntel(l) {
+  const vs = [...S.viewings.values()].filter(v => v.listing_id === l.id), held = vs.filter(v => v.status === 'held'), d = dom(l);
+  const recentHeld = held.filter(v => Date.now() - new Date(v.scheduled_at) < 14 * 864e5), high = held.filter(v => v.price_opinion === 'too_high');
+  const wk = weekRows(l.id), last2 = wk.slice(0, 2), enq2 = last2.reduce((s, w) => s + (w.enquiries || 0), 0);
+  const offers = [...S.offers.values()].filter(o => o.listing_id === l.id), expDays = l.mandate_expires_on ? Math.ceil((new Date(l.mandate_expires_on + 'T00:00:00+02:00') - Date.now()) / 864e5) : null;
+  const thisWeek = weekStart(Date.now()), sent = S.reports.some(r => r.listing_id === l.id && r.week_start === thisWeek && r.status === 'sent');
+  const flags = [];
+  if (l.status === 'active') {
+    if (d >= 14 && !recentHeld.length) flags.push(['No viewings in the last 14 days', 'red', 'Review the marketing (photos, headline, portal placement) and the price against current buyer feedback.']);
+    if (held.length >= 3 && high.length / held.length >= 0.5) flags.push([`${high.length} of ${held.length} buyers say the price is too high`, 'red', 'Discuss a price review with the seller, backed by the CMA and this feedback. Any change needs the seller\'s written authorisation.']);
+    if (d >= 14 && last2.length && enq2 < 3) flags.push([`Only ${enq2} enquiries in the last two weeks`, 'amber', 'Refresh the listing: new lead photo, headline and description; consider a price band adjustment for portal searches.']);
+    if (d >= 7 && !wk.length) flags.push(['No portal figures recorded yet', 'grey', 'Enter this week\'s views and enquiries from MAPP or Property24.']);
+    if (d >= 60) flags.push([`${d} days on the market`, 'amber', 'Hold a full listing review with the seller: price, presentation and access.']);
+    if (d >= 7 && !sent) flags.push(['Seller update not sent this week', 'amber', 'Generate the weekly feedback report and send it.']);
+  }
+  if (['active', 'under_offer'].includes(l.status) && expDays != null && expDays <= 21) flags.push([expDays < 0 ? 'Mandate expired' : `Mandate expires in ${expDays} days`, expDays < 7 ? 'red' : 'amber', 'Arrange a mandate extension with the seller.']);
+  const cps = [7, 14, 21, 30, 45, 60].filter(x => x <= d), checkpoint = cps[cps.length - 1] || null;
+  return { d, vs, held, high, wk, offers, flags, checkpoint, expDays, sent, views: wk.reduce((s, w) => s + (w.portal_views || 0), 0), enquiries: wk.reduce((s, w) => s + (w.enquiries || 0), 0) };
+}
+const LF = { st: 'live' };
+function listingsPage() {
+  const all = [...S.listings.values()], live = all.filter(l => ['active', 'under_offer'].includes(l.status));
+  const list = all.filter(l => LF.st === 'all' ? true : LF.st === 'live' ? ['active', 'under_offer', 'preparing'].includes(l.status) : l.status === LF.st).sort((a, b) => dom(b) - dom(a));
+  const needs = live.filter(l => listingIntel(l).flags.some(f => f[1] === 'red'));
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Listings</h1><p class="sub" style="margin:0">${live.length} live · ${needs.length} need intervention · ${R0(live.reduce((s, l) => s + (l.current_price || 0), 0))} on the market.</p></div><button class="btn pri" id="nls">${ic('plus', 'sm')}New listing</button></div>
+    <div class="chips">${[['live', 'Live and preparing'], ['active', 'Active'], ['under_offer', 'Under offer'], ['sold', 'Sold'], ['withdrawn', 'Withdrawn'], ['expired', 'Expired'], ['all', 'All']].map(([k, l]) => `<button class="chip ${LF.st === k ? 'on' : ''}" data-lst="${k}">${l}</button>`).join('')}</div>
+    ${list.length ? `<div class="wl">${list.map(l => { const I = listingIntel(l), worst = I.flags.find(f => f[1] === 'red') || I.flags.find(f => f[1] === 'amber'); return `<div class="hw" data-ls="${l.id}" style="padding:16px;cursor:pointer"><div class="row" style="justify-content:space-between"><span class="mono dim">${esc(l.ref)}</span>${badge(l.status, LSTAT)}</div>
+      <b style="display:block;margin:6px 0 2px">${esc(lsLabel(l))}</b><div class="dim" style="font-size:12.5px">${esc(cname(S.contacts.get(l.seller_contact_id)))} · ${av(mem(l.owner_id), 's')}</div>
+      <div class="row" style="margin:12px 0 6px;gap:16px"><div><div class="dim" style="font-size:11px">Price</div><b>${l.current_price ? R0(l.current_price) : 'not set'}</b>${l.original_price && l.current_price !== l.original_price ? `<div class="dim" style="font-size:11px">was ${R0(l.original_price)}</div>` : ''}</div><div><div class="dim" style="font-size:11px">Days</div><b>${l.listed_on ? I.d : '-'}</b></div><div><div class="dim" style="font-size:11px">Viewings</div><b>${I.held.length}</b></div><div><div class="dim" style="font-size:11px">Offers</div><b>${I.offers.length}</b></div></div>
+      ${worst ? `<span class="badge b-${worst[1]}">${esc(worst[0])}</span>${I.flags.length > 1 ? ` <span class="dim" style="font-size:12px">+${I.flags.length - 1} more</span>` : ''}` : l.status === 'active' ? '<span class="badge b-lime">On track</span>' : ''}</div>`; }).join('')}</div>` : `<div class="empty hw" style="border-radius:22px"><b>No listings here</b>Create a listing from a final CMA, or start one here.</div>`}`;
+}
+function wireListings() { $('#nls') && ($('#nls').onclick = () => listingForm(null, {})); $$('[data-lst]').forEach(b => b.onclick = () => { LF.st = b.dataset.lst; page(); }); $$('[data-ls]').forEach(c => c.onclick = () => openListing(c.dataset.ls)); }
+function listingForm(l, pre = {}) {
+  const sellers = [...S.contacts.values()].filter(c => c.status !== 'archived').sort((a, b) => ((b.categories || []).includes('seller') - (a.categories || []).includes('seller')) || cname(a).localeCompare(cname(b)));
+  const pid = l ? l.property_id : pre.property_id, p = S.props.get(pid);
+  modal(`<div class="sh"><h3>${l ? 'Edit ' + esc(l.ref) : 'New listing'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fls"><div class="g2">
+    <div style="grid-column:1/-1"><label class="l">Property</label><div class="row" style="flex-wrap:nowrap"><select class="f" name="property_id" required><option value="">Choose</option>${[...S.props.values()].map(x => `<option value="${x.id}"${x.id === pid ? ' selected' : ''}>${esc(x.ref + ' ' + propLabel(x))}</option>`).join('')}</select><button type="button" class="btn" id="lnp">New</button></div></div>
+    <div><label class="l">Seller</label><select class="f" name="seller_contact_id" required><option value="">Choose</option>${sellers.map(c => `<option value="${c.id}"${c.id === (l ? l.seller_contact_id : pre.seller_contact_id || (p && p.owner_contact_id)) ? ' selected' : ''}>${esc(cname(c))}</option>`).join('')}</select></div>
+    <div><label class="l">Listing agent</label><select class="f" name="owner_id">${memOpts(l ? l.owner_id : (S.members.find(m => m.team_role === 'team_leader' && m.status === 'active') || S.me).id)}</select></div>
+    <div><label class="l">Mandate type</label><select class="f" name="mandate_type"><option value="">Choose</option>${opts(MANDATES, l && l.mandate_type)}</select></div><div><label class="l">Asking price (R)</label><input class="f" name="current_price" type="number" min="1" value="${(l ? l.current_price : pre.current_price) || ''}" ${l && ['active', 'under_offer'].includes(l.status) ? 'disabled title="Use Change price"' : ''}></div>
+    <div><label class="l">Mandate signed on</label><input class="f" name="mandate_signed_on" type="date" value="${esc((l && l.mandate_signed_on) || '')}"></div><div><label class="l">Mandate expires on</label><input class="f" name="mandate_expires_on" type="date" value="${esc((l && l.mandate_expires_on) || '')}"></div>
+    <div><label class="l">MAPP reference (KWL)</label><input class="f" name="mapp_ref" value="${esc((l && l.mapp_ref) || '')}"></div><div><label class="l">Property24 reference</label><input class="f" name="p24_ref" value="${esc((l && l.p24_ref) || '')}"></div>
+    <div style="grid-column:1/-1"><label class="l">Seller motivation</label><input class="f" name="seller_motivation" value="${esc((l && l.seller_motivation) || '')}"></div></div>
+    <button class="btn pri" style="margin-top:12px">${l ? 'Save' : 'Create listing'}</button><p class="dim" style="font-size:12px">The listing starts as Preparing. It goes Active once the signed mandate is uploaded.</p></form>`, () => {
+    $('#lnp').onclick = () => propertyForm(null, () => listingForm(l, { ...pre, property_id: [...S.props.values()].pop().id }));
+    $('#fls').onsubmit = async e => { e.preventDefault(); const v = readForm($('#fls')); if (l && ['active', 'under_offer'].includes(l.status)) delete v.current_price;
+      const d = await save('gc_listings', l && l.id, l ? v : { ...v, opportunity_id: pre.opportunity_id || null, cma_id: pre.cma_id || null, created_by: S.me.id }); if (!d) return; S.listings.set(d.id, d); closeModal(); openListing(d.id); };
+  });
+}
+let lTab = 'overview';
+function openListing(id) { S.insp = null; S.cinsp = null; S.tinsp = null; S.linsp = id; $('#insp').classList.add('show'); inspScrim(); listingInspector(); }
+async function listingInspector() {
+  const l = S.listings.get(S.linsp), el = $('#insp'); if (!l) return; const I = listingIntel(l), seller = S.contacts.get(l.seller_contact_id);
+  el.innerHTML = `<div class="sh"><span class="mono dim">${esc(l.ref)}</span>${badge(l.status, LSTAT)}<h3>${esc(lsLabel(l))}</h3><button class="ib" id="lx" aria-label="Close">${ic('x')}</button></div>
+    <div class="tabs">${[['overview', 'Overview'], ['intel', 'Intelligence'], ['viewings', 'Viewings'], ['feedback', 'Seller report'], ['offers', 'Offers'], ['docs', 'Documents'], ['history', 'History']].map(([k, t]) => `<button data-ltab="${k}" class="${lTab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="sb" id="lbody"></div>`;
+  $('#lx').onclick = () => { S.linsp = null; closeInsp(); }; $$('[data-ltab]', el).forEach(b => b.onclick = () => { lTab = b.dataset.ltab; listingInspector(); });
+  const body = $('#lbody');
+  if (lTab === 'overview') {
+    body.innerHTML = `<dl class="kv"><dt>Seller</dt><dd><a href="javascript:void 0" id="lsel">${esc(cname(seller))}</a></dd><dt>Listing agent</dt><dd>${esc((mem(l.owner_id) || {}).display_name || '')}</dd><dt>Price</dt><dd>${l.current_price ? R0(l.current_price) : 'not set'}${l.original_price && l.original_price !== l.current_price ? ` (originally ${R0(l.original_price)})` : ''}</dd>
+      <dt>Mandate</dt><dd>${l.mandate_type ? esc((MANDATES.find(m => m[0] === l.mandate_type) || [, ''])[1]) : 'not set'}${l.mandate_signed_on ? ', signed ' + esc(l.mandate_signed_on) : ''}${l.mandate_expires_on ? ', expires ' + esc(l.mandate_expires_on) : ''}</dd><dt>On market</dt><dd>${l.listed_on ? esc(l.listed_on) + ' (' + I.d + ' days)' : 'not yet'}</dd><dt>References</dt><dd>${esc([l.mapp_ref, l.p24_ref].filter(Boolean).join(' · ') || 'none')}</dd><dt>CMA</dt><dd>${l.cma_id && S.cmas.get(l.cma_id) ? esc(S.cmas.get(l.cma_id).ref) + ' (' + R0(S.cmas.get(l.cma_id).price_low) + ' to ' + R0(S.cmas.get(l.cma_id).price_high) + ')' : 'none'}</dd></dl>
+      <div class="row">${l.status === 'preparing' ? `<button class="btn pri" id="lact">${ic('rocket', 'sm')}Activate</button>` : ''}${['active', 'under_offer'].includes(l.status) ? `<button class="btn" id="lprice">${ic('tag', 'sm')}Change price</button>` : ''}<button class="btn" id="ledit">Edit</button>${['preparing', 'active'].includes(l.status) ? `<button class="btn ghost danger" id="lwd">Withdraw</button>` : ''}${l.status === 'active' ? `<button class="btn ghost" id="lexp">Mark expired</button>` : ''}</div>`;
+    $('#lsel').onclick = () => openContact(l.seller_contact_id); $('#ledit').onclick = () => listingForm(l);
+    $('#lact') && ($('#lact').onclick = () => modal(`<div class="sh"><h3>Activate ${esc(l.ref)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fact"><div class="g2"><div><label class="l">Mandate type</label><select class="f" name="mandate_type" required>${opts(MANDATES, l.mandate_type || 'sole')}</select></div><div><label class="l">Asking price (R)</label><input class="f" name="current_price" type="number" min="1" required value="${l.current_price || ''}"></div>
+      <div><label class="l">Mandate signed on</label><input class="f" name="mandate_signed_on" type="date" required value="${esc(l.mandate_signed_on || today())}"></div><div><label class="l">Mandate expires on</label><input class="f" name="mandate_expires_on" type="date" value="${esc(l.mandate_expires_on || '')}"></div><div><label class="l">On the market from</label><input class="f" name="listed_on" type="date" required value="${today()}"></div></div>
+      <label class="l">Signed mandate</label><input type="file" id="actf" class="f" accept="application/pdf,image/*" style="padding:6px"><p class="dim" style="font-size:12px">Required. Already uploaded mandates count; a new file becomes the next version.</p><button class="btn pri">Activate listing</button></form>`, () => {
+      $('#fact').onsubmit = async e => { e.preventDefault(); const f = $('#actf').files[0]; if (f && !(await uploadDoc('listing', l.id, 'mandate', f))) return;
+        const v = readForm($('#fact')); const d = await save('gc_listings', l.id, { ...v, status: 'active' }); if (!d) return; S.listings.set(d.id, d);
+        if (l.opportunity_id) { const r = await sb.from('gc_opportunities').update({ stage: 'won' }).eq('id', l.opportunity_id).select().single(); if (!r.error) S.opps.set(r.data.id, r.data); }
+        closeModal(); success('Listing active', [['Listing', d.ref + ' ' + lsLabel(d)], ['Price', R0(d.current_price)], ['Mandate', (MANDATES.find(m => m[0] === d.mandate_type) || [, ''])[1] + (d.mandate_expires_on ? ', expires ' + d.mandate_expires_on : '')]], 'Load it on MAPP, add the KWL reference, and book the photographer.', null, null); listingInspector(); soft(); }; }));
+    $('#lprice') && ($('#lprice').onclick = () => modal(`<div class="sh"><h3>Change the price of ${esc(l.ref)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpc"><p class="muted" style="margin-top:0">Current ${R0(l.current_price)}. A price is only changed with the seller's authorisation and within agency rules.</p>
+      <label class="l">New price (R)</label><input class="f" id="pc1" type="number" min="1" required><label class="l">Reason</label><input class="f" id="pc2" required placeholder="For example: 5 of 7 buyers said too high; 2 enquiries in 3 weeks"><label class="l">Authorised by (seller)</label><input class="f" id="pc3" required value="${esc(cname(seller))}"><label class="l">Evidence</label><input class="f" id="pc4" required placeholder="For example: signed price-change form, seller's email of 16 Dec">
+      <button class="btn pri" style="margin-top:12px">Change price</button></form>`, () => { $('#fpc').onsubmit = async e => { e.preventDefault(); const { error } = await sb.rpc('gc_change_listing_price', { p_listing: l.id, p_price: num($('#pc1').value), p_reason: $('#pc2').value, p_authorised_by: $('#pc3').value, p_evidence: $('#pc4').value }); if (error) return toast(p5err(error), 'bad'); const { data } = await sb.from('gc_listings').select('*').eq('id', l.id).single(); S.listings.set(l.id, data); closeModal(); toast('Price changed and recorded.'); listingInspector(); soft(); }; }));
+    $('#lwd') && ($('#lwd').onclick = () => modal(`<div class="sh"><h3>Withdraw ${esc(l.ref)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fwd"><label class="l">Reason</label><input class="f" id="wd1" required><button class="btn danger" style="margin-top:12px">Withdraw</button></form>`, () => { $('#fwd').onsubmit = async e => { e.preventDefault(); const d = await save('gc_listings', l.id, { status: 'withdrawn', withdrawn_reason: $('#wd1').value.trim() }); if (!d) return; S.listings.set(d.id, d); closeModal(); listingInspector(); soft(); }; }));
+    $('#lexp') && ($('#lexp').onclick = async () => { const d = await save('gc_listings', l.id, { status: 'expired' }); if (d) { S.listings.set(d.id, d); listingInspector(); soft(); } });
+  } else if (lTab === 'intel') {
+    const ws = weekStart(Date.now()), cur = I.wk.find(w => w.week_start === ws) || {}, op = { too_high: 0, fair: 0, good_value: 0, unsure: 0 }; I.held.forEach(v => op[v.price_opinion]++);
+    body.innerHTML = `<div class="row" style="gap:18px;margin-bottom:10px"><div><div class="dim" style="font-size:11px">Days on market</div><b style="font-size:22px">${I.d}</b></div><div><div class="dim" style="font-size:11px">Portal views</div><b style="font-size:22px">${I.views}</b></div><div><div class="dim" style="font-size:11px">Enquiries</div><b style="font-size:22px">${I.enquiries}</b></div><div><div class="dim" style="font-size:11px">Viewings held</div><b style="font-size:22px">${I.held.length}</b></div><div><div class="dim" style="font-size:11px">Offers</div><b style="font-size:22px">${I.offers.length}</b></div></div>
+      ${I.held.length ? `<div class="dim" style="font-size:12.5px;margin-bottom:10px">Buyer price opinion: ${op.too_high} too high · ${op.fair} fair · ${op.good_value} good value · ${op.unsure} unsure</div>` : ''}
+      <b>Needs attention</b>${I.flags.length ? I.flags.map(f => `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><span class="badge b-${f[1]}">${esc(f[0])}</span><div style="font-size:13px;margin-top:4px">${esc(f[2])}</div></div>`).join('') : '<p class="dim">Nothing flagged.</p>'}
+      ${I.checkpoint ? `<div class="hw" style="padding:12px;margin-top:12px"><b>Day ${I.checkpoint} review</b><p class="dim" style="font-size:12.5px;margin:4px 0 8px">Review points at 7, 14, 21, 30, 45 and 60 days.</p><button class="btn" id="lrev">${ic('square-kanban', 'sm')}Create the review task</button></div>` : ''}
+      <h4 style="margin:16px 0 4px">This week's portal figures</h4><form id="fwk" class="g2"><div><label class="l">Portal views</label><input class="f" id="wk1" type="number" min="0" value="${cur.portal_views ?? ''}"></div><div><label class="l">Enquiries</label><input class="f" id="wk2" type="number" min="0" value="${cur.enquiries ?? ''}"></div><div><label class="l">From</label><select class="f" id="wk3">${opts([['mapp', 'MAPP'], ['p24', 'Property24'], ['private_property', 'Private Property'], ['combined', 'Combined']], cur.source || 'combined')}</select></div><div style="align-self:end"><button class="btn pri">Save</button></div></form>
+      ${I.wk.length ? `<table class="tbl" style="min-width:0;margin-top:10px"><thead><tr><th>Week of</th><th>Views</th><th>Enquiries</th><th>Source</th></tr></thead><tbody>${I.wk.map(w => `<tr><td>${fmtD(w.week_start + 'T12:00:00Z')}</td><td>${w.portal_views ?? ''}</td><td>${w.enquiries ?? ''}</td><td class="dim">${esc(w.source || '')}</td></tr>`).join('')}</tbody></table>` : ''}`;
+    $('#fwk').onsubmit = async e => { e.preventDefault(); const row = { listing_id: l.id, organisation_id: S.org, week_start: ws, portal_views: num($('#wk1').value), enquiries: num($('#wk2').value), source: $('#wk3').value, updated_by: S.me.id, updated_at: new Date().toISOString() };
+      const { error } = await sb.from('gc_listing_weeks').upsert(row); if (error) return toast(errMsg(error), 'bad'); S.lweeks = S.lweeks.filter(w => !(w.listing_id === l.id && w.week_start === ws)).concat([row]); toast('Saved.'); listingInspector(); soft(); };
+    $('#lrev') && ($('#lrev').onclick = async () => { const w = await create({ title: `Day ${I.checkpoint} listing review: ${lsLabel(l)}`, owner_id: l.owner_id, department: 'conversion', priority: I.flags.some(f => f[1] === 'red') ? 'high' : 'medium', revenue_class: 'revenue_generating', deadline: fromLocal(toLocal(dateHint('tomorrow'))), next_action: 'Review flags and agree actions with the seller', description: l.ref + ' · ' + I.d + ' days · ' + I.held.length + ' viewings · ' + I.offers.length + ' offers\n' + (I.flags.map(f => '- ' + f[0] + ': ' + f[2]).join('\n') || 'No flags.') }); if (w) toast('Review task ' + w.ref + ' created.'); });
+  } else if (lTab === 'viewings') {
+    const vs = I.vs.sort((a, b) => new Date(b.scheduled_at) - new Date(a.scheduled_at));
+    body.innerHTML = `<button class="btn pri" id="lnv">${ic('plus', 'sm')}Schedule a viewing</button>` + (vs.map(v => viewingRow(v)).join('') || '<p class="dim">No viewings yet.</p>');
+    $('#lnv').onclick = () => viewingForm({ listing_id: l.id }); wireViewingRows(body);
+  } else if (lTab === 'feedback') {
+    const ws = weekStart(Date.now()), rep = S.reports.find(r => r.listing_id === l.id && r.week_start === ws);
+    body.innerHTML = `<p class="dim" style="font-size:12.5px;margin-top:0">Built from this listing's figures, viewings and offers. Buyers are never named to the seller. Edit before sending; sending happens from your phone or email, then mark it sent here.</p>
+      <textarea class="f" id="frb" style="min-height:300px;font-size:13.5px">${esc(rep ? rep.body : feedbackDraft(l))}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" id="frregen">Rebuild from latest data</button><button class="btn" id="frsave">Save draft</button><button class="btn" id="frcopy">${ic('copy', 'sm')}Copy</button><button class="btn pri" id="frsent">Mark as sent</button></div>
+      ${rep ? `<p class="dim" style="font-size:12px">${rep.status === 'sent' ? 'Sent ' + fmtDT(rep.sent_at) + ' by ' + esc(rep.sent_via) : 'Draft saved ' + fmtDT(rep.updated_at)}</p>` : ''}
+      ${S.reports.filter(r => r.listing_id === l.id && r.week_start !== ws).length ? `<h4 style="margin:14px 0 4px">Earlier weeks</h4>${S.reports.filter(r => r.listing_id === l.id && r.week_start !== ws).map(r => `<details style="padding:6px 0"><summary>Week of ${fmtD(r.week_start + 'T12:00:00Z')} · ${r.status}</summary><pre style="white-space:pre-wrap;font:inherit;font-size:13px">${esc(r.body)}</pre></details>`).join('')}` : ''}`;
+    const persist = async (extra = {}) => { const row = { organisation_id: S.org, listing_id: l.id, week_start: ws, body: $('#frb').value, created_by: S.me.id, ...extra }; const { data, error } = await sb.from('gc_feedback_reports').upsert(row, { onConflict: 'listing_id,week_start' }).select().single(); if (error) { toast(errMsg(error), 'bad'); return null; } S.reports = S.reports.filter(r => r.id !== data.id).concat([data]); return data; };
+    $('#frregen').onclick = () => { $('#frb').value = feedbackDraft(l); }; $('#frsave').onclick = async () => { if (await persist()) { toast('Draft saved.'); listingInspector(); } };
+    $('#frcopy').onclick = async () => { try { await navigator.clipboard.writeText($('#frb').value); toast('Copied. Paste it into WhatsApp or email.'); } catch (e) { toast('Select the text and copy it.', 'bad'); } };
+    $('#frsent').onclick = () => modal(`<div class="sh"><h3>How was it sent?</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><div class="row">${['WhatsApp', 'Email', 'In person', 'Phone call'].map(x => `<button class="btn" data-via="${x}">${x}</button>`).join('')}</div></div>`, () => $$('[data-via]').forEach(b => b.onclick = async () => { closeModal(); if (await persist({ status: 'sent', sent_at: new Date().toISOString(), sent_via: b.dataset.via, sent_by: S.me.id })) { toast('Marked as sent.'); listingInspector(); soft(); } }));
+  } else if (lTab === 'offers') {
+    body.innerHTML = `<button class="btn pri" id="lno">${ic('plus', 'sm')}Record an offer</button>` + (I.offers.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).map(o => offerRow(o)).join('') || '<p class="dim">No offers yet.</p>');
+    $('#lno').onclick = () => offerForm({ listing_id: l.id }); wireOfferRows(body);
+  } else if (lTab === 'docs') { docsPanel(body, 'listing', l.id); }
+  else {
+    const [{ data: au }, { data: pr }] = await Promise.all([sb.from('gc_audit').select('*').eq('record_id', l.id).order('id', { ascending: false }).limit(100), sb.from('gc_listing_prices').select('*').eq('listing_id', l.id).order('at', { ascending: false })]);
+    body.innerHTML = ((pr || []).length ? `<b>Price changes</b>${pr.map(x => `<div class="au">${fmtDT(x.at)} · ${R0(x.from_price)} &rarr; ${R0(x.to_price)} · ${esc(x.reason)} · authorised by ${esc(x.seller_authorised_by)} · ${esc(x.evidence)}</div>`).join('')}<br>` : '') + ((au || []).map(a => auditLine(a)).join('') || '<p class="dim">No history.</p>');
+  }
+  icons();
+}
+function feedbackDraft(l) {
+  const I = listingIntel(l), ws = weekStart(Date.now()), from = new Date(ws + 'T00:00:00+02:00'), seller = S.contacts.get(l.seller_contact_id), w = I.wk.find(x => x.week_start === ws);
+  const weekHeld = I.held.filter(v => new Date(v.scheduled_at) >= from), upcoming = I.vs.filter(v => v.status === 'scheduled' && new Date(v.scheduled_at) > new Date());
+  const lines = [`Hi ${(seller && seller.first_name) || ''},`.trim(), '', `Here is this week's update for ${lsLabel(l)} (week of ${fmtD(from)}).`, '',
+    `On the market: ${I.d} days at ${R0(l.current_price)}${l.original_price && l.original_price !== l.current_price ? ` (originally ${R0(l.original_price)})` : ''}.`,
+    w ? `Online: ${w.portal_views ?? 0} portal views and ${w.enquiries ?? 0} enquiries this week.` : 'Online: this week\'s portal figures are not in yet.',
+    `Viewings: ${weekHeld.length} this week, ${I.held.length} in total${upcoming.length ? `, ${upcoming.length} booked` : ''}.`];
+  if (weekHeld.length) { lines.push('', 'What buyers said this week:'); weekHeld.forEach((v, i) => lines.push(`- Buyer ${i + 1}: interest ${v.interest}/5, ${(OPINION.find(o => o[0] === v.price_opinion) || [, ''])[1].toLowerCase()}${v.feedback ? '. "' + v.feedback.trim() + '"' : ''}${v.objections ? '. Concern: ' + v.objections.trim() : ''}`)); }
+  const live = I.offers.filter(o => ['presented', 'countered'].includes(o.status)); lines.push('', live.length ? `Offers: ${live.length} under consideration (highest ${R0(Math.max(...live.map(o => o.counter_amount || o.amount)))}).` : 'Offers: none yet.');
+  const adv = I.flags.filter(f => f[1] !== 'grey' && !/Seller update/.test(f[0])); if (adv.length) { lines.push('', 'Our assessment:'); adv.forEach(f => lines.push('- ' + f[0] + '. ' + f[2].replace(/the seller's written authorisation/, 'your written authorisation').replace(/with the seller/, 'with you'))); }
+  lines.push('', 'Next steps: we keep following up every buyer and will update you again next week. Call me any time with questions.', '', S.me.display_name);
+  return lines.join('\n');
+}
+
+/* ---------- viewings ---------- */
+function viewingRow(v) { const l = S.listings.get(v.listing_id), b = S.contacts.get(v.buyer_contact_id); return `<div class="te" style="align-items:flex-start">${av(mem(v.agent_id), 's')}<div style="flex:1"><b>${fmtDT(v.scheduled_at)}</b> ${badge(v.status, VSTAT)} <span class="dim">${esc(l ? lsLabel(l) : '')}</span><div style="font-size:13px">${b ? esc(cname(b)) : 'Walk-in or show day'}${v.status === 'held' ? ` · interest ${v.interest}/5 · ${esc((OPINION.find(o => o[0] === v.price_opinion) || [, ''])[1])}` : ''}</div>${v.feedback ? `<div class="dim" style="font-size:12.5px">${esc(v.feedback)}</div>` : ''}</div>${v.status === 'scheduled' ? `<button class="btn" data-vout="${v.id}">Record outcome</button>` : ''}</div>`; }
+function wireViewingRows(root) { $$('[data-vout]', root).forEach(b => b.onclick = () => viewingOutcome(S.viewings.get(b.dataset.vout))); }
+function viewingForm(pre = {}) {
+  const live = [...S.listings.values()].filter(l => ['active', 'under_offer'].includes(l.status)), buyers = [...S.contacts.values()].filter(c => c.status !== 'archived' && c.status !== 'do_not_contact').sort((a, b) => ((b.categories || []).includes('buyer') - (a.categories || []).includes('buyer')) || cname(a).localeCompare(cname(b)));
+  modal(`<div class="sh"><h3>Schedule a viewing</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fvw"><label class="l">Listing</label><select class="f" id="vw1" required><option value="">Choose</option>${live.map(l => `<option value="${l.id}"${l.id === pre.listing_id ? ' selected' : ''}>${esc(l.ref + ' ' + lsLabel(l))}</option>`).join('')}</select>
+    <label class="l">Buyer</label><select class="f" id="vw2"><option value="">Walk-in or show day</option>${buyers.map(c => `<option value="${c.id}"${c.id === pre.buyer_contact_id ? ' selected' : ''}>${esc(cname(c))}</option>`).join('')}</select>
+    <div class="g2"><div><label class="l">When</label><input class="f" id="vw3" type="datetime-local" required></div><div><label class="l">Who shows it</label><select class="f" id="vw4">${memOpts(S.me.id)}</select></div></div>
+    <button class="btn pri" style="margin-top:12px">Schedule</button><p class="dim" style="font-size:12px">A work item is created for the person showing the property.</p></form>`, () => {
+    $('#fvw').onsubmit = async e => { e.preventDefault(); const l = S.listings.get($('#vw1').value), at = fromLocal($('#vw3').value), b = S.contacts.get($('#vw2').value);
+      const w = await create({ title: 'Viewing: ' + lsLabel(l) + (b ? ' with ' + cname(b) : ''), owner_id: $('#vw4').value, department: 'conversion', priority: 'high', revenue_class: 'revenue_generating', deadline: at, planned_start: at, next_action: 'Confirm access and the buyer the day before' });
+      const opp = b && [...S.opps.values()].find(o => o.contact_id === b.id && o.kind === 'buyer' && !['won', 'lost'].includes(o.stage));
+      const d = await save('gc_viewings', null, { listing_id: l.id, buyer_contact_id: b ? b.id : null, opportunity_id: opp ? opp.id : null, agent_id: $('#vw4').value, scheduled_at: at, work_item_id: w ? w.id : null, created_by: S.me.id }); if (!d) return;
+      S.viewings.set(d.id, d); closeModal(); toast('Viewing scheduled for ' + fmtDT(at) + '.'); soft(); if (S.linsp) listingInspector(); };
+  });
+}
+function viewingOutcome(v) {
+  modal(`<div class="sh"><h3>Viewing outcome</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fvo"><div class="seg" id="vos">${[['held', 'Held'], ['no_show', 'No show'], ['cancelled', 'Cancelled']].map(([k, t], i) => `<button type="button" data-vs="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
+    <div id="voh"><label class="l">Buyer's interest</label><div class="row">${[1, 2, 3, 4, 5].map(n => `<label class="chip" style="cursor:pointer"><input type="radio" class="sr" name="vi" value="${n}">${n}</label>`).join('')}</div>
+    <label class="l">Price opinion</label><div class="row">${OPINION.map(([k, t]) => `<label class="chip" style="cursor:pointer"><input type="radio" class="sr" name="vp" value="${k}">${t}</label>`).join('')}</div>
+    <label class="l">What they liked</label><input class="f" id="vo1"><label class="l">Concerns or objections</label><input class="f" id="vo2"><label class="l">Next step</label><input class="f" id="vo3" placeholder="For example: second viewing Saturday; send bond calculator"></div>
+    <button class="btn pri" style="margin-top:12px">Save</button></form>`, () => {
+    let st = 'held'; $$('[data-vs]').forEach(b => b.onclick = () => { st = b.dataset.vs; $$('[data-vs]').forEach(x => x.classList.toggle('on', x === b)); $('#voh').style.display = st === 'held' ? '' : 'none'; });
+    $$('#fvo input[type=radio]').forEach(r => r.onchange = () => $$(`#fvo input[name=${r.name}]`).forEach(x => x.parentElement.classList.toggle('on', x.checked)));
+    $('#fvo').onsubmit = async e => { e.preventDefault(); const vi = $('#fvo input[name=vi]:checked'), vp = $('#fvo input[name=vp]:checked');
+      const patch = st === 'held' ? { status: 'held', interest: vi ? +vi.value : null, price_opinion: vp ? vp.value : null, feedback: $('#vo1').value.trim() || null, objections: $('#vo2').value.trim() || null, next_step: $('#vo3').value.trim() || null } : { status: st };
+      const d = await save('gc_viewings', v.id, patch); if (!d) return; S.viewings.set(d.id, d);
+      if (d.status === 'held' && d.buyer_contact_id) await sb.from('gc_interactions').insert({ organisation_id: S.org, contact_id: d.buyer_contact_id, opportunity_id: d.opportunity_id, member_id: S.me.id, kind: 'meeting', outcome: 'held', notes: 'Viewing of ' + lsLabel(S.listings.get(d.listing_id)) + (d.feedback ? ': ' + d.feedback : ''), occurred_at: new Date(Math.min(Date.now(), +new Date(d.scheduled_at))).toISOString() });
+      if (d.work_item_id && S.items.has(d.work_item_id)) upd(d.work_item_id, { status: 'completed', actual_outcome: st === 'held' ? 'Viewing held' : st.replace('_', ' ') });
+      closeModal(); toast('Saved.'); soft(); if (S.linsp) listingInspector(); };
+  });
+}
+function viewingsPage() {
+  const vs = [...S.viewings.values()], up = vs.filter(v => v.status === 'scheduled').sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at)), past = vs.filter(v => v.status !== 'scheduled').sort((a, b) => new Date(b.scheduled_at) - new Date(a.scheduled_at)).slice(0, 60);
+  const overdue = up.filter(v => new Date(v.scheduled_at) < new Date());
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Property Viewings</h1><p class="sub" style="margin:0">${up.length} booked · ${overdue.length} waiting for an outcome · ${vs.filter(v => v.status === 'held').length} held in total.</p></div><button class="btn pri" id="nvw">${ic('plus', 'sm')}Schedule</button></div>
+    <div class="g2" style="align-items:start;gap:14px"><div class="hw" style="padding:16px"><b>Booked</b><div id="vup">${up.map(viewingRow).join('') || '<p class="dim">Nothing booked.</p>'}</div></div><div class="hw" style="padding:16px"><b>Recent</b>${past.map(viewingRow).join('') || '<p class="dim">No viewings yet.</p>'}</div></div>`;
+}
+
+/* ---------- offers ---------- */
+function offerRow(o) { const l = S.listings.get(o.listing_id), b = S.contacts.get(o.buyer_contact_id);
+  return `<div class="te" style="align-items:flex-start"><div style="flex:1"><span class="mono dim">${esc(o.ref)}</span> ${badge(o.status, OFSTAT)} <b>${R0(o.amount)}</b>${o.counter_amount ? ` <span class="dim">countered at ${R0(o.counter_amount)}</span>` : ''}<div style="font-size:13px">${esc(cname(b))} · ${esc(l ? lsLabel(l) : '')}</div><div class="dim" style="font-size:12px">${o.bond_amount ? 'Bond ' + R0(o.bond_amount) : 'Cash'}${o.deposit ? ' · deposit ' + R0(o.deposit) : ''}${o.subject_to_sale ? ' · subject to sale' : ''}${o.expiry_at ? ' · expires ' + fmtDT(o.expiry_at) : ''}</div></div>
+    <div class="row">${o.status === 'draft' ? `<button class="btn" data-oact="present|${o.id}">Presented</button>` : ''}${['presented', 'countered'].includes(o.status) ? `<button class="btn pri" data-oact="accept|${o.id}">Accept</button><button class="btn" data-oact="counter|${o.id}">Counter</button><button class="btn ghost" data-oact="declined|${o.id}">Declined</button>` : ''}${['draft', 'presented', 'countered'].includes(o.status) ? `<button class="btn ghost" data-oact="withdrawn|${o.id}">Withdrawn</button>` : ''}</div></div>`; }
+function wireOfferRows(root) { $$('[data-oact]', root).forEach(b => b.onclick = () => { const [act, id] = b.dataset.oact.split('|'); offerAction(S.offers.get(id), act); }); }
+async function offerAction(o, act) {
+  const done = d => { if (d) { S.offers.set(d.id, d); toast('Saved.'); soft(); if (S.linsp) listingInspector(); } };
+  if (act === 'present') return done(await save('gc_offers', o.id, { status: 'presented', presented_on: new Date().toISOString() }));
+  if (act === 'declined' || act === 'withdrawn') return done(await save('gc_offers', o.id, { status: act, decided_at: new Date().toISOString() }));
+  if (act === 'counter') return modal(`<div class="sh"><h3>Counter ${esc(o.ref)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fco"><label class="l">Counter amount (R)</label><input class="f" id="co1" type="number" min="1" required><button class="btn pri" style="margin-top:12px">Save counter</button></form>`, () => { $('#fco').onsubmit = async e => { e.preventDefault(); closeModal(); done(await save('gc_offers', o.id, { status: 'countered', counter_amount: num($('#co1').value) })); }; });
+  if (act === 'accept') {
+    const { data: docs } = await sb.from('gc_documents').select('id').eq('entity_type', 'offer').eq('entity_id', o.id).eq('kind', 'otp');
+    modal(`<div class="sh"><h3>Accept ${esc(o.ref)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="facc"><p class="muted" style="margin-top:0">${R0(o.counter_amount || o.amount)} from ${esc(cname(S.contacts.get(o.buyer_contact_id)))}. Accepting puts the listing under offer, declines the other offers and opens the transaction.</p>
+      ${(docs || []).length ? '<p><span class="badge b-lime">&#10003; Signed OTP uploaded</span></p>' : `<label class="l">Signed offer to purchase (required)</label><input type="file" id="acf" class="f" required accept="application/pdf,image/*" style="padding:6px">`}
+      <label class="l">Commission rate (%, for the GCI estimate)</label><input class="f" id="acr" type="number" step="0.01" min="0" max="20" value="5">
+      <label class="l">Suspensive conditions</label><div id="acc">${COND_PRESETS.map(([k, t]) => `<div class="row" style="padding:3px 0;flex-wrap:nowrap"><label class="row" style="gap:6px;min-width:240px"><input type="checkbox" data-cond="${k}" ${k === 'bond' && o.bond_amount ? 'checked' : k === 'sale_of_property' && o.subject_to_sale ? 'checked' : k === 'deposit' && o.deposit ? 'checked' : ''}>${esc(t)}</label><input class="f" type="date" data-cdue="${k}" style="max-width:170px;min-height:34px"></div>`).join('')}</div>
+      <button class="btn pri" style="margin-top:12px">Accept offer</button></form>`, () => {
+      $('#facc').onsubmit = async e => { e.preventDefault(); if ($('#acf') && !(await uploadDoc('offer', o.id, 'otp', $('#acf').files[0]))) return;
+        const conds = $$('[data-cond]').filter(c => c.checked).map(c => ({ key: c.dataset.cond, label: COND_PRESETS.find(x => x[0] === c.dataset.cond)[1], due_on: $(`[data-cdue="${c.dataset.cond}"]`).value || null, met_on: null }));
+        const { data, error } = await sb.rpc('gc_accept_offer', { p_offer: o.id, p_commission_rate: (num($('#acr').value) || 0) / 100, p_conditions: conds }); if (error) return toast(p5err(error), 'bad');
+        closeModal(); await reloadP5(); success('Offer accepted', [['Transaction', data.transaction], ['Price', R0(o.counter_amount || o.amount)], ['Conditions', conds.length ? conds.map(c => c.label).join(', ') : 'None']], 'Send the signed OTP to the conveyancer and track each condition in Transactions.', null, null); };
+    });
+  }
+}
+function offerForm(pre = {}) {
+  const live = [...S.listings.values()].filter(l => l.status === 'active'), buyers = [...S.contacts.values()].filter(c => c.status !== 'archived').sort((a, b) => ((b.categories || []).includes('buyer') - (a.categories || []).includes('buyer')) || cname(a).localeCompare(cname(b)));
+  modal(`<div class="sh"><h3>Record an offer</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fof"><label class="l">Listing</label><select class="f" id="of1" required><option value="">Choose</option>${live.map(l => `<option value="${l.id}"${l.id === pre.listing_id ? ' selected' : ''}>${esc(l.ref + ' ' + lsLabel(l) + ' ' + R0(l.current_price))}</option>`).join('')}</select>
+    <label class="l">Buyer</label><select class="f" id="of2" required><option value="">Choose</option>${buyers.map(c => `<option value="${c.id}">${esc(cname(c))}</option>`).join('')}</select>
+    <div class="g2"><div><label class="l">Offer amount (R)</label><input class="f" id="of3" type="number" min="1" required></div><div><label class="l">Deposit (R)</label><input class="f" id="of4" type="number" min="0"></div><div><label class="l">Bond amount (R)</label><input class="f" id="of5" type="number" min="0"></div><div><label class="l">Offer expires</label><input class="f" id="of6" type="datetime-local"></div></div>
+    <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="of7"> Subject to the sale of the buyer's property</label><label class="l">Other conditions</label><input class="f" id="of8"><label class="l">Signed offer to purchase (optional now, required to accept)</label><input type="file" id="of9" class="f" accept="application/pdf,image/*" style="padding:6px">
+    <button class="btn pri" style="margin-top:12px">Save offer</button></form>`, () => {
+    $('#fof').onsubmit = async e => { e.preventDefault(); const b = $('#of2').value, opp = [...S.opps.values()].find(o => o.contact_id === b && o.kind === 'buyer' && !['won', 'lost'].includes(o.stage));
+      const d = await save('gc_offers', null, { listing_id: $('#of1').value, buyer_contact_id: b, opportunity_id: opp ? opp.id : null, amount: num($('#of3').value), deposit: num($('#of4').value), bond_amount: num($('#of5').value), expiry_at: fromLocal($('#of6').value), subject_to_sale: $('#of7').checked, conditions: $('#of8').value.trim() || null, status: 'presented', presented_on: new Date().toISOString(), created_by: S.me.id }); if (!d) return;
+      S.offers.set(d.id, d); if ($('#of9').files[0]) await uploadDoc('offer', d.id, 'otp', $('#of9').files[0]); closeModal(); toast('Offer ' + d.ref + ' recorded.'); soft(); if (S.linsp) listingInspector(); };
+  });
+}
+function offersPage() {
+  const os = [...S.offers.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), open = os.filter(o => ['presented', 'countered', 'draft'].includes(o.status));
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Offers to Purchase</h1><p class="sub" style="margin:0">${open.length} open · ${os.filter(o => o.status === 'accepted').length} accepted. An offer is accepted only with the signed OTP uploaded.</p></div><button class="btn pri" id="nof">${ic('plus', 'sm')}Record an offer</button></div>
+    <div class="hw" style="padding:6px 16px" id="ofl">${os.map(offerRow).join('') || '<p class="dim">No offers yet.</p>'}</div>`;
+}
+
+/* ---------- transactions ---------- */
+let tTab = 'overview';
+function txProgress(t) { const c = t.conditions || [], done = c.filter(x => x.met_on || x.waived).length; return { done, total: c.length }; }
+function transactionsPage() {
+  const ts = [...S.txs.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), open = ts.filter(t => !['registered', 'fallen_through'].includes(t.status));
+  return `<h1 class="big">Transactions</h1><p class="sub">${open.length} in progress · ${R0(open.reduce((s, t) => s + Number(t.estimated_gci || 0), 0))} estimated GCI in progress (estimate only; verified commission comes in Phase 6).</p>
+    ${ts.length ? `<div class="tbl-wrap hw"><table class="tbl" style="min-width:860px"><thead><tr><th>Ref</th><th>Property</th><th>Buyer</th><th>Price</th><th>Est. GCI</th><th>Conditions</th><th>Status</th><th>Owner</th></tr></thead><tbody>${ts.map(t => { const p = txProgress(t), overdue = (t.conditions || []).some(c => !c.met_on && !c.waived && c.due_on && new Date(c.due_on + 'T23:59:00+02:00') < new Date());
+      return `<tr data-tx="${t.id}" style="cursor:pointer"><td class="mono dim">${esc(t.ref)}</td><td><b>${esc(lsLabel(S.listings.get(t.listing_id)))}</b></td><td>${esc(cname(S.contacts.get(t.buyer_contact_id)))}</td><td>${R0(t.sale_price)}</td><td>${R0(t.estimated_gci)}</td><td style="${overdue ? 'color:var(--red)' : ''}">${p.total ? p.done + '/' + p.total + (overdue ? ' (overdue)' : '') : 'none'}</td><td>${badge(t.status, TXSTAT)}</td><td>${av(mem(t.owner_id), 's')}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty hw" style="border-radius:22px"><b>No transactions yet</b>A transaction opens when an offer is accepted.</div>`}`;
+}
+function openTx(id) { S.insp = null; S.cinsp = null; S.linsp = null; S.tinsp = id; $('#insp').classList.add('show'); inspScrim(); txInspector(); }
+async function txInspector() {
+  const t = S.txs.get(S.tinsp), el = $('#insp'); if (!t) return; const l = S.listings.get(t.listing_id), closed = ['registered', 'fallen_through'].includes(t.status);
+  el.innerHTML = `<div class="sh"><span class="mono dim">${esc(t.ref)}</span>${badge(t.status, TXSTAT)}<h3>${esc(lsLabel(l))}</h3><button class="ib" id="tx" aria-label="Close">${ic('x')}</button></div>
+    <div class="tabs">${[['overview', 'Overview'], ['docs', 'Documents'], ['history', 'History']].map(([k, n]) => `<button data-ttab="${k}" class="${tTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="sb" id="tbody"></div>`;
+  $('#tx').onclick = () => { S.tinsp = null; closeInsp(); }; $$('[data-ttab]', el).forEach(b => b.onclick = () => { tTab = b.dataset.ttab; txInspector(); });
+  const body = $('#tbody');
+  if (tTab === 'overview') {
+    body.innerHTML = `<dl class="kv"><dt>Seller</dt><dd>${esc(cname(S.contacts.get(t.seller_contact_id)))}</dd><dt>Buyer</dt><dd>${esc(cname(S.contacts.get(t.buyer_contact_id)))}</dd><dt>Price</dt><dd>${R0(t.sale_price)}</dd><dt>Estimated GCI</dt><dd>${R0(t.estimated_gci)} at ${((t.commission_rate || 0) * 100).toFixed(2)}% (estimate)</dd><dt>Coordinator</dt><dd>${esc((mem(t.owner_id) || {}).display_name || '')}</dd></dl>
+      <b>Conditions</b>${(t.conditions || []).map((c, i) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd);flex-wrap:nowrap"><span style="flex:1">${esc(c.label)}${c.due_on ? ` <span class="dim" style="font-size:12px">due ${esc(c.due_on)}</span>` : ''}</span>${c.met_on ? `<span class="badge b-lime">Met ${esc(c.met_on)}</span>` : c.waived ? '<span class="badge b-grey">Waived</span>' : closed ? '' : `<button class="btn" data-cmet="${i}">Met</button><button class="btn ghost" data-cwv="${i}">Waive</button>`}</div>`).join('') || '<p class="dim">No suspensive conditions.</p>'}
+      ${closed ? '' : `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input class="f" id="tcn" placeholder="Add a condition"><input class="f" id="tcd" type="date" style="max-width:170px"><button class="btn" id="tca">Add</button></div>`}
+      <div class="g2" style="margin-top:12px"><div><label class="l">Conveyancer</label><input class="f" id="tv1" value="${esc(t.conveyancer || '')}" ${closed ? 'disabled' : ''}></div><div><label class="l">Bond originator</label><input class="f" id="tv2" value="${esc(t.bond_originator || '')}" ${closed ? 'disabled' : ''}></div><div><label class="l">Lodged on</label><input class="f" id="tv3" type="date" value="${esc(t.lodged_on || '')}" ${closed ? 'disabled' : ''}></div><div><label class="l">Registered on</label><input class="f" id="tv4" type="date" value="${esc(t.registered_on || '')}" ${closed ? 'disabled' : ''}></div></div>
+      ${closed ? (t.fallen_reason ? `<p style="color:var(--red)">Fell through: ${esc(t.fallen_reason)}</p>` : '') : `<div class="row" style="margin-top:12px"><button class="btn" id="tsave">Save details</button>${t.status === 'pending' ? '<button class="btn pri" data-tst="conditions_met">Conditions met</button>' : ''}${t.status === 'conditions_met' ? '<button class="btn pri" data-tst="lodged">Lodged</button>' : ''}${t.status === 'lodged' ? '<button class="btn pri" data-tst="registered">Registered</button>' : ''}<button class="btn ghost danger" id="tfall">Fell through</button></div>`}`;
+    const setC = async (i, patch) => { const c = [...(t.conditions || [])]; c[i] = { ...c[i], ...patch }; const d = await save('gc_transactions', t.id, { conditions: c }); if (d) { S.txs.set(d.id, d); txInspector(); soft(); } };
+    $$('[data-cmet]', body).forEach(b => b.onclick = () => setC(+b.dataset.cmet, { met_on: today() })); $$('[data-cwv]', body).forEach(b => b.onclick = () => setC(+b.dataset.cwv, { waived: true }));
+    $('#tca') && ($('#tca').onclick = async () => { const n = $('#tcn').value.trim(); if (!n) return; const d = await save('gc_transactions', t.id, { conditions: [...(t.conditions || []), { key: 'custom', label: n, due_on: $('#tcd').value || null, met_on: null }] }); if (d) { S.txs.set(d.id, d); txInspector(); } });
+    const det = () => ({ conveyancer: $('#tv1').value.trim() || null, bond_originator: $('#tv2').value.trim() || null, lodged_on: $('#tv3').value || null, registered_on: $('#tv4').value || null });
+    $('#tsave') && ($('#tsave').onclick = async () => { const d = await save('gc_transactions', t.id, det()); if (d) { S.txs.set(d.id, d); toast('Saved.'); txInspector(); } });
+    $$('[data-tst]', body).forEach(b => b.onclick = async () => { const d = await save('gc_transactions', t.id, { ...det(), status: b.dataset.tst }); if (!d) return; S.txs.set(d.id, d); if (d.status === 'registered') { await reloadP5(); success('Registered', [['Transaction', d.ref], ['Property', lsLabel(S.listings.get(d.listing_id))], ['Price', R0(d.sale_price)]], 'Upload the commission statement in Phase 6, then ask the seller and buyer for a testimonial and referrals.', null, null); } txInspector(); soft(); });
+    $('#tfall') && ($('#tfall').onclick = () => modal(`<div class="sh"><h3>${esc(t.ref)} fell through</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="ffall"><label class="l">Why?</label><input class="f" id="fl1" required placeholder="For example: bond declined"><p class="dim" style="font-size:12px">The listing goes back to Active and the offer is marked withdrawn.</p><button class="btn danger">Confirm</button></form>`, () => { $('#ffall').onsubmit = async e => { e.preventDefault(); const d = await save('gc_transactions', t.id, { status: 'fallen_through', fallen_reason: $('#fl1').value.trim() }); if (!d) return; closeModal(); await reloadP5(); txInspector(); }; }));
+  } else if (tTab === 'docs') docsPanel(body, 'transaction', t.id);
+  else { const { data: au } = await sb.from('gc_audit').select('*').eq('record_id', t.id).order('id', { ascending: false }).limit(100); body.innerHTML = (au || []).map(a => auditLine(a)).join('') || '<p class="dim">No history.</p>'; }
+  icons();
+}
+
+/* ---------- documents page ---------- */
+async function documentsPage() {
+  const pg = $('#page'); pg.innerHTML = `<h1 class="big">Documents</h1><p class="sub">Every mandate, OTP and supporting document, private and versioned.</p><div id="dcb"><p class="muted">Loading...</p></div>`;
+  const { data: docs } = await sb.from('gc_documents').select('*').eq('organisation_id', S.org).order('created_at', { ascending: false }).limit(500);
+  const el = $('#dcb'); if (!el) return;
+  const missing = []; [...S.listings.values()].filter(l => ['preparing', 'active', 'under_offer'].includes(l.status)).forEach(l => REQUIRED.listing.forEach(([k, why]) => { if (!(docs || []).some(d => d.entity_id === l.id && d.kind === k)) missing.push([l.ref + ' ' + lsLabel(l), DK[k], why, 'l', l.id]); }));
+  [...S.txs.values()].filter(t => !['registered', 'fallen_through'].includes(t.status)).forEach(t => REQUIRED.transaction.forEach(([k, why]) => { if (!(docs || []).some(d => d.entity_id === t.id && d.kind === k)) missing.push([t.ref + ' ' + lsLabel(S.listings.get(t.listing_id)), DK[k], why, 't', t.id]); }));
+  const soon = (docs || []).filter(d => d.expires_on && new Date(d.expires_on) < new Date(Date.now() + 30 * 864e5));
+  const label = d => d.entity_type === 'listing' ? (S.listings.get(d.entity_id) || {}).ref : d.entity_type === 'transaction' ? (S.txs.get(d.entity_id) || {}).ref : d.entity_type === 'offer' ? (S.offers.get(d.entity_id) || {}).ref : d.entity_type;
+  el.innerHTML = `<div class="g2" style="align-items:start;gap:14px;margin-bottom:14px"><div class="hw" style="padding:16px"><b>Missing on live listings and transactions</b>${missing.map(m => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span style="flex:1">${esc(m[0])}</span><span class="badge b-amber">${esc(m[1])}</span><button class="btn ghost" data-dgo="${m[3]}|${m[4]}">Open</button></div>`).join('') || '<p class="dim">Nothing missing.</p>'}</div>
+    <div class="hw" style="padding:16px"><b>Expiring within 30 days</b>${soon.map(d => `<div class="te"><span class="badge b-red">${esc(d.expires_on)}</span>${esc(DK[d.kind])} · ${esc(label(d) || '')}</div>`).join('') || '<p class="dim">Nothing expiring.</p>'}</div></div>
+    <div class="tbl-wrap hw"><table class="tbl" style="min-width:760px"><thead><tr><th>Document</th><th>For</th><th>File</th><th>Version</th><th>Uploaded</th><th></th></tr></thead><tbody>${(docs || []).map(d => `<tr><td>${esc(DK[d.kind])}</td><td class="mono">${esc(label(d) || '')}</td><td>${esc(d.file_name || '')}</td><td>v${d.version}</td><td class="dim">${fmtD(d.created_at)} · ${esc((mem(d.uploaded_by) || {}).display_name || '')}</td><td><button class="btn ghost" data-dview="${esc(d.path)}">Open</button></td></tr>`).join('') || '<tr><td colspan="6" class="dim">No documents yet. Upload them on a listing, offer or transaction.</td></tr>'}</tbody></table></div>
+    <p class="dim" style="font-size:12px">FICA documents appear only for the person who uploaded them and the team leader.</p>`;
+  $$('[data-dview]', el).forEach(b => b.onclick = () => openDoc(b.dataset.dview));
+  $$('[data-dgo]', el).forEach(b => b.onclick = () => { const [k, id] = b.dataset.dgo.split('|'); if (k === 'l') { lTab = 'docs'; openListing(id); } else { tTab = 'docs'; openTx(id); } });
+}
+
+/* ---------- rail: listing health ---------- */
+function pipelineMetric() {
+  const live = [...S.listings.values()].filter(l => l.status === 'active'), healthy = live.filter(l => !listingIntel(l).flags.some(f => f[1] === 'red'));
+  return { k: 'pipeline', t: 'Listings on track', a: healthy.length, b: live.length, v: live.length ? `${healthy.length}/${live.length}` : 'No listings', target: 1, recs: [], def: 'Active listings without a red flag (no viewings in 14 days, buyers mostly saying the price is too high, mandate about to expire).' };
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -2016,7 +2438,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load();
+    await p4Load(); await p5Load();
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
