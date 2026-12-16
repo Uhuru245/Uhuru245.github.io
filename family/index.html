@@ -328,9 +328,9 @@ const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox', 7], ['notifications', 'Notification Centre', 'bell', 7], ['planner', 'Daily Planner', 'calendar-check', 8]]],
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line', 4], ['database', 'Database', 'contact', 4], ['leads', 'Leads', 'magnet', 4], ['sellers', 'Sellers', 'home', 4], ['buyers', 'Buyers', 'key-round', 4], ['opportunities', 'Opportunities', 'target', 4], ['cma', 'CMA Centre', 'scale', 5], ['listings', 'Listings', 'building-2', 5], ['viewings', 'Property Viewings', 'door-open', 5], ['offers', 'Offers to Purchase', 'file-signature', 5], ['transactions', 'Transactions', 'handshake', 5]]],
   ['Business Operations', [['comms', 'Communication Desk', 'messages-square', 7], ['growth', 'Growth Engine', 'trending-up', 7], ['marketing', 'Marketing and Content', 'megaphone', 7], ['documents', 'Documents', 'folder-lock', 5], ['calendar', 'Calendar and Bookings', 'calendar-days', 7], ['support', 'Support Tickets', 'life-buoy', 7], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
-  ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users', 3], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow', 7], ['autohealth', 'Automation Health', 'activity', 7]]],
-  ['Finance and Strategy', [['finance', 'Finance', 'wallet', 6], ['commission', 'Commission Centre', 'percent', 6], ['cap', 'Road to Cap', 'flag', 6], ['goals', 'Personal Goals', 'heart', 3], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
-  ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check', 3], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug', 7], ['settings', 'Settings', 'settings']]]];
+  ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow', 7], ['autohealth', 'Automation Health', 'activity', 7]]],
+  ['Finance and Strategy', [['finance', 'Finance', 'wallet', 6], ['commission', 'Commission Centre', 'percent', 6], ['cap', 'Road to Cap', 'flag', 6], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
+  ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug', 7], ['settings', 'Settings', 'settings']]]];
 const PLANNED = {
   3: 'Phase 3: Team onboarding, roles and permissions, the participation agreement, personal goals and team accountability.',
   4: 'Phase 4: The contact database and Smart Capture from screenshots, voice, business cards, WhatsApp and imports, with duplicate detection, leads and opportunities.',
@@ -710,6 +710,10 @@ function page() {
   else if (r === 'team') pg.innerHTML = teamPage();
   else if (r === 'audit') { pg.innerHTML = `<h1 class="big">Audit Centre</h1><p class="sub">Every change to work items, time, comments, dependencies and team membership. Append-only.</p><div id="audl" class="hw" style="padding:6px 16px"><p class="muted">Loading...</p></div>`; auditList(); }
   else if (r === 'settings') pg.innerHTML = settingsPage();
+  else if (r === 'goals') { pg.innerHTML = goalsPage(); wire(); icons(); wireGoals(() => page()); $('#teamdef') && ($('#teamdef').onclick = saveTeamDefaults); return; }
+  else if (r === 'agreements') { agreementsPage(); return; }
+  else if (r === 'accountability') { accountabilityPage(); return; }
+  else if (r === 'onboarding') { renderOnboarding(); return; }
   else pg.innerHTML = plannedPage(r);
   wire(); icons();
 }
@@ -728,7 +732,7 @@ function boardPage() {
   const views = [['table', 'Table', 'table-2'], ['kanban', 'Kanban', 'columns-3'], ['calendar', 'Calendar', 'calendar-days'], ['timeline', 'Timeline', 'gantt-chart'], ['workload', 'Workload', 'users']];
   const v = innerWidth < 768 && S.view === 'table' ? 'list' : S.view;
   const list = filtered();
-  return `<div id="rail-inline" class="glass"></div>
+  return `${S.me.access === 'owner' && P3.state && !onbDone() ? `<div class="hw" style="padding:12px 16px;margin-bottom:12px;border-color:var(--violet-t);display:flex;gap:10px;align-items:center;flex-wrap:wrap">${ic('user-check')}<span style="flex:1;min-width:200px">Complete your own onboarding: profile, goals, ID document${P3.state.agreement_active ? ' and the agreement' : ''}. As owner you are never blocked.</span><button class="btn" data-go3="onboarding">Continue</button></div>` : ''}${S.me.access === 'owner' && P3.state && !P3.state.agreement_active ? `<div class="hw" style="padding:12px 16px;margin-bottom:12px;border-color:var(--amber-t);display:flex;gap:10px;align-items:center;flex-wrap:wrap">${ic('file-warning')}<span style="flex:1;min-width:200px">Team members cannot use the board until you activate the attorney-approved agreement.</span><button class="btn" data-go3="agreements">Agreements</button></div>` : ''}<div id="rail-inline" class="glass"></div>
     <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><div><h1 class="big">${S.route === 'mywork' ? 'My Work' : 'Master Work Board'}</h1>
     <p class="sub" style="margin:0">${S.route === 'mywork' ? 'Your open work and work you collaborate on.' : 'The board is the business. Every item has an owner, a deadline and a next action.'}</p></div>
     <button class="btn pri" data-act="new">${ic('plus', 'sm')}New item</button></div>
@@ -857,7 +861,8 @@ function teamPage() {
       <div style="grid-column:1/-1"><button class="btn pri" style="margin-top:12px">${ic('send', 'sm')}Send invitation</button> <span class="dim" id="imsg" style="font-size:12.5px"></span></div></form></div>` : ''}
     <div class="hw" style="max-width:760px">${S.members.map(m => `<div class="row" style="padding:12px 16px;border-bottom:1px solid var(--bd);gap:12px">${av(m)}<div style="flex:1;min-width:180px"><b>${esc(m.display_name)}</b>${m.id === S.me.id ? ' <span class="dim">(you)</span>' : ''}<div class="dim" style="font-size:12.5px">${esc(m.email)} · ${esc(ROLES[m.team_role])}</div></div>
       ${badge(m.status === 'active' ? m.access : m.status, { owner: { label: 'Owner', tone: 'violet' }, manager: { label: 'Manager', tone: 'ice' }, member: { label: 'Member', tone: 'grey' }, invited: { label: 'Invited', tone: 'amber' }, removed: { label: 'Removed', tone: 'grey' } })}
-      ${isMgr() && m.id !== S.me.id ? `<select class="f" data-mrole="${m.id}" style="max-width:190px;min-height:34px">${opts(Object.entries(ROLES), m.team_role)}</select>${m.status === 'invited' ? `<button class="btn" data-resend="${m.email}">Resend</button>` : ''}${m.status !== 'removed' ? `<button class="btn danger" data-mrm="${m.id}">Remove</button>` : `<button class="btn" data-mback="${m.id}">Restore</button>`}` : ''}</div>`).join('')}</div>`;
+      ${isMgr() && m.id !== S.me.id ? `<select class="f" data-mrole="${m.id}" style="max-width:190px;min-height:34px">${opts(Object.entries(ROLES), m.team_role)}</select>${m.status === 'invited' ? `<button class="btn" data-resend="${m.email}">Resend</button>` : ''}${m.status !== 'removed' ? `<button class="btn danger" data-mrm="${m.id}">Remove</button>` : `<button class="btn" data-mback="${m.id}">Restore</button>`}` : ''}</div>`).join('')}</div>
+    ${isMgr() ? '<div id="tonb" class="hw" style="padding:16px;max-width:760px;margin-top:14px"><p class="muted">Loading onboarding...</p></div>' : ''}`;
 }
 function settingsPage() {
   const th = local.get('gc.theme', 'dark');
@@ -930,6 +935,7 @@ function wire() {
   $('#saur') && ($('#saur').oninput = e => { local.set('gc.aurora', +e.target.value); applyLook(); });
   $$('[data-colour]', pg).forEach(b => b.onclick = () => { S.me.colour = b.dataset.colour; page(); });
   $('#ssave') && ($('#ssave').onclick = async () => { const { data, error } = await sb.from('gc_members').update({ display_name: $('#sname').value.trim() || S.me.display_name, colour: S.me.colour }).eq('id', S.me.id).select().single(); if (error) return toast(errMsg(error), 'bad'); Object.assign(S.me, data); shell(); toast('Saved.'); });
+  if ($('#tonb')) teamOnboarding();
   rail();
 }
 function wireBoard() {
@@ -1166,6 +1172,291 @@ addEventListener('keydown', e => {
 });
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.me) { bar(); page(); } }, 200); });
 
+/* ================= Phase 3: onboarding, agreement, goals, accountability ================= */
+const REASONS = [['unclear_instructions', 'Unclear instructions'], ['client_unavailable', 'Client unavailable'], ['technical_issue', 'Technical issue'], ['waiting_documents', 'Waiting for documents'], ['scheduling_conflict', 'Scheduling conflict'], ['insufficient_training', 'Insufficient training'], ['workload_capacity', 'Workload capacity'], ['personal_circumstances', 'Personal circumstances'], ['underestimated', 'Task underestimated'], ['other', 'Other']];
+const DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']];
+const PPRA = [['registered', 'Registered (valid FFC)'], ['intern', 'Intern practitioner'], ['pending', 'Application pending'], ['not_applicable', 'Not applicable (admin role)']];
+const COMMS = [['whatsapp', 'WhatsApp'], ['email', 'Email'], ['call', 'Phone call'], ['in_app', 'In the app']];
+const R0 = n => 'R ' + Math.round(n || 0).toLocaleString('en-ZA').replace(/,/g, ' ');
+const num = v => v === '' || v == null ? null : Number(String(v).replace(/[^\d.]/g, ''));
+const sha256 = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
+const P3 = { state: null, settings: null, profile: null, goals: null, plan: null, active: null, step: 0 };
+
+async function p3Load() {
+  const [st, se, pf, gl, pl, ag] = await Promise.all([
+    sb.rpc('gc_onboarding_state', { p_member: S.me.id }), sb.from('gc_settings').select('*').eq('organisation_id', S.org).maybeSingle(),
+    sb.from('gc_profiles').select('*').eq('member_id', S.me.id).maybeSingle(), sb.from('gc_goals_private').select('*').eq('member_id', S.me.id).maybeSingle(),
+    sb.from('gc_production_plans').select('*').eq('member_id', S.me.id).maybeSingle(), sb.from('gc_agreements').select('*').eq('organisation_id', S.org).eq('status', 'active').maybeSingle()]);
+  P3.state = st.data || {}; P3.settings = se.data || { plan_defaults: {} }; P3.profile = pf.data; P3.goals = gl.data; P3.plan = pl.data; P3.active = ag.data;
+  S.canWork = S.me.access === 'owner' || (P3.state.profile && P3.state.goals && P3.state.documents && P3.state.agreement);
+}
+const onbDone = () => P3.state && P3.state.profile && P3.state.goals && P3.state.documents && (P3.state.agreement || !P3.state.agreement_active);
+
+/* ---------- reverse-engineering engine (deterministic) ---------- */
+function calcPlan(income, a, role) {
+  const share = (a.share || {})[role] ?? 0.25, gross = a.avg_price * a.commission_rate, teamNet = gross * a.net_to_team, mine = teamNet * share;
+  const preTax = income / (1 - a.tax_rate);
+  if (!(income > 0) || !(mine > 0)) return null;
+  const tx = Math.ceil(preTax / mine), listings = Math.ceil(tx / a.listing_to_sale), appts = Math.ceil(listings / a.appointment_to_listing), leads = Math.ceil(appts / a.lead_to_appointment);
+  const convs = Math.ceil(leads / a.conversation_to_lead), calls = Math.ceil(convs / a.call_to_conversation);
+  const prospect = calls / a.calls_per_hour, convert = appts * a.hours_per_appointment, hours = prospect + convert, days = a.production_days;
+  return { share, gross, teamNet, mine, preTax, tx, listings, appts, leads, convs, calls, prospect, convert, hours, days, callsPerDay: Math.ceil(calls / days), hoursPerDay: hours / days };
+}
+const ASSUME = [['avg_price', 'Average property price (R)', 1], ['commission_rate', 'Commission rate (%)', 100], ['net_to_team', 'Net to the team after transaction deduction, royalty and company dollar (%)', 100], ['tax_rate', 'Tax (PAYE assumption, %)', 100],
+  ['listing_to_sale', 'Listings that sell (%)', 100], ['appointment_to_listing', 'Appointments that become listings (%)', 100], ['lead_to_appointment', 'Leads that become appointments (%)', 100], ['conversation_to_lead', 'Conversations that become leads (%)', 100], ['call_to_conversation', 'Calls that become conversations (%)', 100],
+  ['calls_per_hour', 'Calls per prospecting hour', 1], ['hours_per_appointment', 'Hours per appointment (incl. preparation)', 1], ['production_days', 'Production days per year (10-2-3-6 = 60)', 1]];
+function planView(income, a, role) {
+  const c = calcPlan(income, a, role);
+  if (!c) return `<p class="dim">Enter your annual income target to see what it takes.</p>`;
+  const line = (k, v, f) => `<tr><td class="muted">${k}</td><td style="text-align:right;font-weight:600">${v}</td><td class="dim" style="font-size:12px;padding-left:12px">${f}</td></tr>`;
+  return `<table style="width:100%;border-collapse:collapse;font-size:13.5px">${[
+    line('Income target (after tax)', R0(income), 'your figure'),
+    line('Required personal net commission', R0(c.preTax), 'income / (1 - ' + Math.round(a.tax_rate * 100) + '% tax)'),
+    line('Your earnings per transaction', R0(c.mine), R0(a.avg_price) + ' x ' + (a.commission_rate * 100).toFixed(1) + '% x ' + Math.round(a.net_to_team * 100) + '% net x ' + Math.round(c.share * 100) + '% your share'),
+    line('Transactions', c.tx, 'net commission / earnings per transaction'),
+    line('Listings', c.listings, 'transactions / ' + Math.round(a.listing_to_sale * 100) + '% that sell'),
+    line('Listing appointments', c.appts, 'listings / ' + Math.round(a.appointment_to_listing * 100) + '%'),
+    line('Leads', c.leads, 'appointments / ' + Math.round(a.lead_to_appointment * 100) + '%'),
+    line('Conversations', c.convs, 'leads / ' + Math.round(a.conversation_to_lead * 100) + '%'),
+    line('Calls', c.calls.toLocaleString('en-ZA'), 'conversations / ' + Math.round(a.call_to_conversation * 100) + '%'),
+    line('Production hours', Math.round(c.hours), Math.round(c.prospect) + ' prospecting + ' + Math.round(c.convert) + ' conversion'),
+    line('Per production day', c.callsPerDay + ' calls, ' + c.hoursPerDay.toFixed(1) + ' h', 'over ' + c.days + ' production days')].join('')}</table>
+    ${c.hoursPerDay > 6 ? `<p style="color:var(--amber);font-size:13px">This needs more than 6 hours per production day (the 10-2-3-6 model). Add production days, improve a conversion ratio, or adjust the target.</p>` : ''}
+    <p class="dim" style="font-size:12px">These are assumptions, not verified results. They are replaced with your actual conversion rates once enough activity is recorded (Phase 4) and with verified commission once statements are reconciled (Phase 6). Current trajectory: no verified production recorded yet.</p>`;
+}
+
+/* ---------- onboarding wizard ---------- */
+const STEPS = [['profile', 'Profile'], ['schedule', 'Availability'], ['goals', 'Goals'], ['documents', 'ID document'], ['agreement', 'Agreement']];
+function renderOnboarding() {
+  document.body.style.overflow = 'auto';
+  const st = P3.state || {}, done = { profile: st.profile && P3.profile && P3.profile.completed_at, schedule: st.profile, goals: st.goals, documents: st.documents, agreement: st.agreement };
+  if (P3.step == null || P3.step < 0) P3.step = 0;
+  const cur = STEPS[P3.step][0];
+  $('#root').innerHTML = `<div id="auth" style="align-items:start;padding-top:max(24px,env(safe-area-inset-top))"><div class="box glass" style="width:min(720px,100%)">
+    <div class="row" style="justify-content:space-between"><div class="row" style="gap:10px"><span class="avatar" style="background:linear-gradient(135deg,var(--violet),var(--ice));border-radius:12px">OS</span><div><b>Welcome to the MRET Team, ${esc(S.me.display_name.split(' ')[0])}</b><div class="dim" style="font-size:12.5px">${esc(ROLES[S.me.team_role])} · complete these steps to start working</div></div></div>
+      ${S.me.access === 'owner' ? '<button class="btn ghost" id="onbx">Back to the board</button>' : '<button class="btn ghost" id="onbso">Sign out</button>'}</div>
+    <div class="row" style="margin:16px 0 6px;gap:6px">${STEPS.map(([k, l], n) => `<button class="chip ${n === P3.step ? 'on' : ''}" data-step="${n}">${done[k] ? ic('check', 'sm') : (n + 1) + '.'} ${l}</button>`).join('')}</div>
+    <div id="onb" style="margin-top:8px"></div></div></div>`;
+  $$('[data-step]').forEach(b => b.onclick = () => { P3.step = +b.dataset.step; renderOnboarding(); });
+  $('#onbx') && ($('#onbx').onclick = () => { shell(); realtime(); pill(); });
+  $('#onbso') && ($('#onbso').onclick = async () => { await sb.auth.signOut(); location.reload(); });
+  const el = $('#onb'), pf = P3.profile || {};
+  const next = async () => { await p3Load(); if (S.canWork && S.me.access !== 'owner') { toast('Onboarding complete. Welcome to the board.'); await load(); shell(); realtime(); pill(); return; } P3.step = Math.min(STEPS.length - 1, P3.step + 1); renderOnboarding(); };
+  if (cur === 'profile') {
+    el.innerHTML = `<h3 style="margin:6px 0">Your details</h3><form id="fp1" class="g2">
+      <div><label class="l">Full legal name</label><input class="f" id="p_legal" required value="${esc(pf.legal_name || '')}" autocomplete="name"></div>
+      <div><label class="l">Preferred name</label><input class="f" id="p_pref" value="${esc(pf.preferred_name || S.me.display_name)}"></div>
+      <div><label class="l">Mobile number</label><input class="f" id="p_phone" required type="tel" value="${esc(pf.phone || '')}" autocomplete="tel"></div>
+      <div><label class="l">WhatsApp number (if different)</label><input class="f" id="p_wa" type="tel" value="${esc(pf.whatsapp || '')}"></div>
+      <div><label class="l">PPRA registration</label><select class="f" id="p_ppra" required><option value="">Choose</option>${opts(PPRA, pf.ppra_status)}</select></div>
+      <div><label class="l">Fidelity Fund Certificate number</label><input class="f" id="p_ffc" value="${esc(pf.ppra_ffc_number || '')}"></div>
+      <div><label class="l">FFC expiry date</label><input class="f" id="p_ffcx" type="date" value="${esc(pf.ffc_expiry || '')}"></div><div></div>
+      <div><label class="l">Emergency contact name</label><input class="f" id="p_en" required value="${esc(pf.emergency_name || '')}"></div>
+      <div><label class="l">Emergency contact number</label><input class="f" id="p_ep" required type="tel" value="${esc(pf.emergency_phone || '')}"></div>
+      <div><label class="l">Relationship</label><input class="f" id="p_er" value="${esc(pf.emergency_relation || '')}"></div>
+      <div style="grid-column:1/-1"><p class="dim" style="font-size:12px">Only you and the team leader can see these details. They are used for team admin and emergencies, as allowed by POPIA.</p><button class="btn pri">Save and continue</button></div></form>`;
+    $('#fp1').onsubmit = async e => { e.preventDefault(); const row = { member_id: S.me.id, organisation_id: S.org, legal_name: $('#p_legal').value.trim(), preferred_name: $('#p_pref').value.trim() || null, phone: $('#p_phone').value.trim(), whatsapp: $('#p_wa').value.trim() || null, ppra_status: $('#p_ppra').value || null, ppra_ffc_number: $('#p_ffc').value.trim() || null, ffc_expiry: $('#p_ffcx').value || null, emergency_name: $('#p_en').value.trim(), emergency_phone: $('#p_ep').value.trim(), emergency_relation: $('#p_er').value.trim() || null, updated_at: new Date().toISOString() };
+      const { error } = await sb.from('gc_profiles').upsert(row); if (error) return toast(errMsg(error), 'bad'); P3.profile = { ...(P3.profile || {}), ...row }; P3.step = 1; renderOnboarding(); };
+  } else if (cur === 'schedule') {
+    const wd = new Set(pf.work_days || []);
+    el.innerHTML = `<h3 style="margin:6px 0">Availability and communication</h3><form id="fp2">
+      <label class="l">Working days</label><div class="row">${DAYS.map(([k, l]) => `<label class="chip ${wd.has(k) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" class="sr" data-day="${k}" ${wd.has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
+      <div class="g2"><div><label class="l">Usual start time</label><input class="f" id="p_ws" type="time" value="${esc((pf.work_start || '08:00').slice(0, 5))}"></div><div><label class="l">Usual end time</label><input class="f" id="p_we" type="time" value="${esc((pf.work_end || '17:00').slice(0, 5))}"></div>
+      <div><label class="l">Hours available per week</label><input class="f" id="p_wh" type="number" min="0" max="100" value="${pf.weekly_hours ?? ''}"></div>
+      <div><label class="l">How should the team reach you?</label><select class="f" id="p_cm" required><option value="">Choose</option>${opts(COMMS, pf.comms_pref)}</select></div></div>
+      <button class="btn pri" style="margin-top:14px">Save and continue</button></form>`;
+    $$('[data-day]').forEach(c => c.onchange = () => c.parentElement.classList.toggle('on', c.checked));
+    $('#fp2').onsubmit = async e => { e.preventDefault(); const days = $$('[data-day]').filter(c => c.checked).map(c => c.dataset.day); if (!days.length) return toast('Choose at least one working day.', 'bad');
+      if (!P3.profile || !P3.profile.legal_name) { P3.step = 0; return renderOnboarding(); }
+      const row = { member_id: S.me.id, organisation_id: S.org, work_days: days, work_start: $('#p_ws').value || null, work_end: $('#p_we').value || null, weekly_hours: num($('#p_wh').value), comms_pref: $('#p_cm').value || null, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+      const { error } = await sb.from('gc_profiles').update(row).eq('member_id', S.me.id); if (error) return toast(/check/.test(error.message) ? 'Some required details are missing in your profile.' : errMsg(error), 'bad'); await next(); };
+  } else if (cur === 'goals') { el.innerHTML = goalsForm(true); wireGoals(next); }
+  else if (cur === 'documents') {
+    el.innerHTML = `<h3 style="margin:6px 0">ID document</h3><p class="muted">Upload a clear copy of your South African ID or passport (PDF or photo, up to 10 MB). It is stored privately: only you and the team leader can open it, and it is never shown in lists.</p>
+      <div id="docst" class="dim" style="margin:8px 0">Checking...</div><input type="file" id="docf" accept="application/pdf,image/jpeg,image/png,image/heic,image/webp" class="f" style="padding:8px">
+      <button class="btn pri" id="docup" style="margin-top:12px">Upload</button>`;
+    sb.from('gc_member_docs').select('kind,file_name,uploaded_at,verified_at').eq('member_id', S.me.id).eq('kind', 'id_document').order('uploaded_at', { ascending: false }).then(({ data }) => { const d = (data || [])[0]; $('#docst').innerHTML = d ? `Uploaded ${esc(d.file_name || '')} on ${fmtDT(d.uploaded_at)}. ${d.verified_at ? '<span style="color:var(--lime)">Verified by the team leader.</span>' : 'Waiting for the team leader to verify it.'} You can replace it.` : 'Not uploaded yet.'; });
+    $('#docup').onclick = async () => { const f = $('#docf').files[0]; if (!f) return toast('Choose a file first.', 'bad'); if (f.size > 10485760) return toast('That file is larger than 10 MB.', 'bad');
+      const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, ''), path = `${S.org}/${S.me.id}/id-${Date.now()}.${ext}`;
+      $('#docup').disabled = true; const up = await sb.storage.from('gc-private').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+      if (up.error) { $('#docup').disabled = false; return toast(errMsg(up.error), 'bad'); }
+      const { error } = await sb.from('gc_member_docs').insert({ organisation_id: S.org, member_id: S.me.id, kind: 'id_document', path, file_name: f.name.slice(0, 120), size_bytes: f.size });
+      $('#docup').disabled = false; if (error) return toast(errMsg(error), 'bad'); toast('ID document uploaded.'); await next(); };
+  } else if (cur === 'agreement') {
+    if (!P3.active) { el.innerHTML = `<h3 style="margin:6px 0">Participation agreement</h3><div class="hw" style="padding:16px"><b>Not available yet</b><p class="muted" style="margin:6px 0 0">The team agreement is being reviewed by an attorney. Your team leader activates it once it is approved, and you will be able to sign it here. ${S.me.access === 'owner' ? 'As the owner you can keep working meanwhile.' : 'Until then the work board stays closed, as the team leader decided.'}</p></div>`; return; }
+    agreementSign(el, P3.active, next);
+  }
+  icons();
+}
+
+/* ---------- goals form (onboarding and Personal Goals page) ---------- */
+function goalsForm(onb) {
+  const g = P3.goals || {}, a = { ...(P3.settings.plan_defaults || {}), ...((P3.plan && P3.plan.assumptions) || {}) };
+  const money = (id, l, v) => `<div><label class="l" for="${id}">${l}</label><input class="f" id="${id}" inputmode="numeric" value="${v ?? ''}" placeholder="R"></div>`;
+  return `${onb ? '<h3 style="margin:6px 0">Your goals</h3>' : ''}<form id="fgoal">
+    <div class="hw" style="padding:14px;margin-bottom:12px;border-color:var(--violet-t)"><div class="row" style="justify-content:space-between"><b>${ic('lock', 'sm')} Private goals</b><label class="row" style="gap:6px;font-size:13px"><input type="checkbox" id="g_share" ${g.shared_with_leader ? 'checked' : ''}> Share with the team leader</label></div>
+      <p class="dim" style="font-size:12px;margin:4px 0 0">Only you can see these${g.shared_with_leader ? ', and the team leader because you shared them' : ' unless you choose to share them with the team leader'}. Nobody else on the team ever sees them.</p>
+      <div class="g2">${money('g_ai', 'Annual income target, after tax (required)', g.annual_income_target)}${money('g_mi', 'Monthly income target', g.monthly_income_target)}${money('g_me', 'Monthly expenses', g.monthly_expenses)}${money('g_sv', 'Savings goal', g.savings_goal)}${money('g_ef', 'Emergency fund target', g.emergency_fund_target)}${money('g_dr', 'Debt reduction target', g.debt_reduction_target)}</div>
+      <label class="l">Big Why</label><textarea class="f" id="g_why" maxlength="2000" placeholder="Why this matters to you">${esc(g.big_why || '')}</textarea>
+      <div class="g2"><div><label class="l">Professional goals</label><textarea class="f" id="g_pro" maxlength="2000">${esc(g.professional_goals || '')}</textarea></div><div><label class="l">Family goals</label><textarea class="f" id="g_fam" maxlength="2000">${esc(g.family_goals || '')}</textarea></div></div>
+      <label class="l">Personal aspirations</label><textarea class="f" id="g_asp" maxlength="2000" style="min-height:56px">${esc(g.personal_aspirations || '')}</textarea></div>
+    <div class="hw" style="padding:14px"><b>What it takes</b> <span class="dim" style="font-size:12px">Shared with the team as your production commitment (activity numbers only, never your income).</span>
+      <div id="gcalc" style="margin-top:8px"></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--ice)">Assumptions</summary><div class="g2" style="margin-top:6px">${ASSUME.map(([k, l, m]) => `<div><label class="l">${l}</label><input class="f" data-as="${k}" data-m="${m}" type="number" step="any" value="${a[k] != null ? +(a[k] * m).toFixed(4) : ''}"></div>`).join('')}
+        <div><label class="l">Your share of the team's net commission (%)</label><input class="f" data-share="1" type="number" step="any" value="${Math.round(((a.share || {})[S.me.team_role] ?? 0.25) * 100)}"></div></div>
+        <p class="dim" style="font-size:12px">Team defaults are set by the team leader. The 70% net figure illustrates 5% transaction deduction, 8% royalty and 20% company dollar; actual statements will replace it. Share defaults follow the proposed Model A: 45% acquisition, 45% team leader, 10% administration. Not yet approved.</p></details></div>
+    <button class="btn pri" style="margin-top:14px">${onb ? 'Save and continue' : 'Save goals and commit plan'}</button></form>`;
+}
+function readAssume() {
+  const a = JSON.parse(JSON.stringify(P3.settings.plan_defaults || {}));
+  $$('[data-as]').forEach(i => { if (i.value !== '') a[i.dataset.as] = Number(i.value) / Number(i.dataset.m); });
+  const sh = $('[data-share]'); a.share = { ...(a.share || {}) }; if (sh && sh.value !== '') a.share[S.me.team_role] = Number(sh.value) / 100;
+  return a;
+}
+function wireGoals(after) {
+  const recalc = () => { $('#gcalc').innerHTML = planView(num($('#g_ai').value), readAssume(), S.me.team_role); };
+  $$('#fgoal input').forEach(i => i.oninput = recalc); recalc();
+  $('#fgoal').onsubmit = async e => { e.preventDefault(); const income = num($('#g_ai').value); if (!(income > 0)) return toast('Enter your annual income target.', 'bad');
+    const a = readAssume(), c = calcPlan(income, a, S.me.team_role); if (!c) return toast('Check the assumptions: earnings per transaction must be above zero.', 'bad');
+    const g = { member_id: S.me.id, organisation_id: S.org, annual_income_target: income, monthly_income_target: num($('#g_mi').value), monthly_expenses: num($('#g_me').value), savings_goal: num($('#g_sv').value), emergency_fund_target: num($('#g_ef').value), debt_reduction_target: num($('#g_dr').value), big_why: $('#g_why').value.trim() || null, professional_goals: $('#g_pro').value.trim() || null, family_goals: $('#g_fam').value.trim() || null, personal_aspirations: $('#g_asp').value.trim() || null, shared_with_leader: $('#g_share').checked, updated_at: new Date().toISOString() };
+    const p = { member_id: S.me.id, organisation_id: S.org, assumptions: a, transactions: c.tx, listings: c.listings, appointments: c.appts, leads: c.leads, conversations: c.convs, calls: c.calls, production_hours: Math.round(c.hours), production_days: c.days, calls_per_day: c.callsPerDay, updated_at: new Date().toISOString(), committed_at: new Date().toISOString() };
+    const r1 = await sb.from('gc_goals_private').upsert(g); if (r1.error) return toast(errMsg(r1.error), 'bad');
+    const r2 = await sb.from('gc_production_plans').upsert(p); if (r2.error) return toast(errMsg(r2.error), 'bad');
+    P3.goals = g; P3.plan = p; toast('Goals saved and plan committed.'); after && after(); };
+}
+
+/* ---------- agreement signing ---------- */
+function agreementSign(el, ag, after) {
+  el.innerHTML = `<h3 style="margin:6px 0">${esc(ag.title)} <span class="mono dim">v${esc(ag.version)}</span></h3>
+    <p class="dim" style="font-size:12px;margin:0 0 8px">Approved by ${esc(ag.legal_reviewer)} on ${esc(ag.legal_approved_on)}. Fingerprint <span class="mono">${esc(ag.body_hash.slice(0, 16))}</span></p>
+    <div class="hw" style="padding:16px;max-height:44vh;overflow:auto;white-space:pre-wrap;font-size:13.5px" id="agtext">${esc(ag.body)}</div>
+    <label class="row" style="gap:8px;margin:12px 0"><input type="checkbox" id="agread"> I have read and understood the whole agreement.</label>
+    <label class="l">Type your full legal name</label><input class="f" id="agname" autocomplete="off" placeholder="${esc((P3.profile && P3.profile.legal_name) || '')}">
+    <label class="l">Sign with your finger, pen or mouse</label><canvas id="agsig" width="600" height="160" style="width:100%;height:140px;background:#fff;border-radius:14px;touch-action:none;border:1px solid var(--bd2)"></canvas>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn ghost" id="agclr">Clear signature</button></div>
+    <button class="btn pri" id="agsign" style="margin-top:12px;width:100%;justify-content:center;height:44px">Sign agreement</button>`;
+  const cv = $('#agsig'), cx = cv.getContext('2d'); let drawing = false, inked = false;
+  cx.lineWidth = 2.4; cx.lineCap = 'round'; cx.strokeStyle = '#111';
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { drawing = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); cx.beginPath(); cx.moveTo(x, y); };
+  cv.onpointermove = e => { if (!drawing) return; const [x, y] = pt(e); cx.lineTo(x, y); cx.stroke(); inked = true; };
+  cv.onpointerup = () => drawing = false;
+  $('#agclr').onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); inked = false; };
+  $('#agsign').onclick = async () => {
+    if (!$('#agread').checked) return toast('Confirm that you read the agreement.', 'bad');
+    if (!inked) return toast('Draw your signature.', 'bad');
+    const h = await sha256(ag.body); if (h !== ag.body_hash) return toast('The agreement text does not match its fingerprint. Reload and try again.', 'bad');
+    const { error } = await sb.rpc('gc_accept_agreement', { p_id: ag.id, p_typed_name: $('#agname').value, p_signature: cv.toDataURL('image/png'), p_hash: h, p_user_agent: navigator.userAgent });
+    if (error) return toast(errMsg(error), 'bad'); toast('Agreement signed.'); after && after();
+  };
+}
+async function signedCopy(agId, memberId) {
+  const [{ data: ag }, { data: acc }] = await Promise.all([sb.from('gc_agreements').select('*').eq('id', agId).single(), sb.from('gc_agreement_acceptances').select('*').eq('agreement_id', agId).eq('member_id', memberId).maybeSingle()]);
+  if (!ag || !acc) return toast('No signed copy found.', 'bad');
+  const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to download the signed copy.', 'bad');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(ag.title)} v${esc(ag.version)} - signed by ${esc(acc.typed_name)}</title><style>body{font:14px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:32px auto;padding:0 20px;color:#111}pre{white-space:pre-wrap;font:inherit}.box{border:1px solid #ccc;border-radius:10px;padding:14px;margin-top:20px}.m{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}</style></head><body>
+    <h1 style="font-size:20px">${esc(ag.title)}</h1><p>Version ${esc(ag.version)} · approved by ${esc(ag.legal_reviewer)} on ${esc(ag.legal_approved_on)}</p><pre>${esc(ag.body)}</pre>
+    <div class="box"><b>Signed electronically in MRET AgentOS</b><p>Name typed: ${esc(acc.typed_name)}<br>Signed: ${fmtDT(acc.accepted_at)} (SAST)<br>Device: ${esc(acc.user_agent || '')}</p>${acc.signature_png ? `<img src="${acc.signature_png}" alt="Signature" style="max-width:320px;border-bottom:1px solid #999">` : ''}<p class="m">Text fingerprint (SHA-256): ${esc(acc.body_hash)}</p></div>
+    <script>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ---------- pages ---------- */
+function goalsPage() { return `<h1 class="big">Personal Goals</h1><p class="sub">Your income target, worked back to the daily activity it takes.</p><div style="max-width:820px">${goalsForm(false)}${S.me.access === 'owner' ? `<button class="btn ghost" id="teamdef" style="margin-top:8px">${ic('users', 'sm')}Save these assumptions as the team defaults</button>` : ''}</div>`; }
+async function saveTeamDefaults() { const a = readAssume(); const { error } = await sb.from('gc_settings').update({ plan_defaults: a, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); P3.settings.plan_defaults = a; toast('Team default assumptions saved.'); }
+async function agreementsPage() {
+  const pg = $('#page'); pg.innerHTML = `<h1 class="big">Agreements</h1><p class="sub">The MRET Team participation agreement, its versions and signatures.</p><div id="agbody"><p class="muted">Loading...</p></div>`;
+  const [{ data: ags }, { data: accs }] = await Promise.all([sb.from('gc_agreements').select('*').eq('organisation_id', S.org).order('created_at', { ascending: false }), sb.from('gc_agreement_acceptances').select('agreement_id,member_id,typed_name,accepted_at')]);
+  const owner = S.me.access === 'owner', el = $('#agbody'); if (!el) return;
+  const active = (ags || []).find(a => a.status === 'active');
+  let html = '';
+  if (active) {
+    const mine = (accs || []).find(x => x.agreement_id === active.id && x.member_id === S.me.id);
+    html += `<div class="hw" style="padding:16px;margin-bottom:12px;max-width:820px"><div class="row" style="justify-content:space-between"><div><b>${esc(active.title)}</b> <span class="badge b-lime">Active v${esc(active.version)}</span><div class="dim" style="font-size:12.5px">Approved by ${esc(active.legal_reviewer)} on ${esc(active.legal_approved_on)}</div></div>
+      ${mine ? `<button class="btn" data-copy="${active.id}|${S.me.id}">${ic('download', 'sm')}My signed copy</button>` : `<button class="btn pri" id="signnow">Sign now</button>`}</div>
+      ${owner ? `<div style="margin-top:12px">${S.members.filter(m => m.status === 'active' || m.status === 'invited').map(m => { const a = (accs || []).find(x => x.agreement_id === active.id && x.member_id === m.id); return `<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)">${av(m, 's')}<span style="flex:1">${esc(m.display_name)}</span>${a ? `<span class="dim" style="font-size:12px">Signed ${fmtDT(a.accepted_at)}</span><button class="btn ghost" data-copy="${active.id}|${m.id}">Copy</button>` : '<span class="badge b-amber">Not signed</span>'}</div>`; }).join('')}</div>` : ''}</div>`;
+  } else html += `<div class="hw" style="padding:16px;margin-bottom:12px;max-width:820px;border-color:var(--amber-t)"><b>No active agreement</b><p class="muted" style="margin:6px 0 0">${owner ? 'Team members cannot use the work board until you activate a version that an attorney has approved, and they sign it.' : 'The agreement is with an attorney. You can sign it here once the team leader activates it.'}</p></div>`;
+  if (owner) {
+    html += `<div class="row" style="justify-content:space-between;max-width:820px;margin:18px 0 8px"><b>Versions</b><button class="btn" id="agnew">${ic('plus', 'sm')}New draft from the latest</button></div>` +
+      (ags || []).map(a => `<div class="hw" style="padding:14px;margin-bottom:10px;max-width:820px"><div class="row" style="justify-content:space-between"><div><b>v${esc(a.version)}</b> ${badge(a.status, { draft: { label: 'Draft', tone: 'amber' }, active: { label: 'Active', tone: 'lime' }, retired: { label: 'Retired', tone: 'grey' } })} <span class="dim" style="font-size:12.5px">${esc(a.title)}</span></div>
+        ${a.status === 'draft' ? `<div class="row"><button class="btn" data-agedit="${a.id}">Edit</button><button class="btn pri" data-agact="${a.id}">Record legal approval and activate</button></div>` : `<span class="dim" style="font-size:12px">${a.activated_at ? 'Activated ' + fmtDT(a.activated_at) : ''}</span>`}</div></div>`).join('');
+  }
+  el.innerHTML = html; icons();
+  $$('[data-copy]', el).forEach(b => b.onclick = () => { const [a, m] = b.dataset.copy.split('|'); signedCopy(a, m); });
+  $('#signnow') && ($('#signnow').onclick = () => { modal(`<div class="sh"><h3>Sign the agreement</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb" id="signbox"></div>`, () => agreementSign($('#signbox'), active, async () => { closeModal(); await p3Load(); agreementsPage(); })); });
+  $('#agnew') && ($('#agnew').onclick = async () => { const base = (ags || [])[0]; const nums = (ags || []).map(a => parseFloat(a.version) || 0); const nv = (Math.max(0, ...nums) + 0.1).toFixed(1);
+    const { error } = await sb.from('gc_agreements').insert({ organisation_id: S.org, version: nv, title: base ? base.title : 'MRET Team Participation Agreement', body: base ? base.body : 'Draft', status: 'draft', created_by: S.me.id }); if (error) return toast(errMsg(error), 'bad'); agreementsPage(); });
+  $$('[data-agedit]', el).forEach(b => b.onclick = () => { const a = ags.find(x => x.id === b.dataset.agedit);
+    modal(`<div class="sh"><h3>Edit draft v${esc(a.version)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fage"><label class="l">Title</label><input class="f" id="agt" value="${esc(a.title)}" maxlength="200"><label class="l">Text</label><textarea class="f" id="agb" style="min-height:46vh;font-size:13px">${esc(a.body)}</textarea><button class="btn pri" style="margin-top:12px">Save draft</button></form>`, () => {
+      $('#fage').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('gc_agreements').update({ title: $('#agt').value.trim(), body: $('#agb').value }).eq('id', a.id); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Draft saved.'); agreementsPage(); }; }); });
+  $$('[data-agact]', el).forEach(b => b.onclick = () => { const a = ags.find(x => x.id === b.dataset.agact);
+    modal(`<div class="sh"><h3>Activate v${esc(a.version)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fagact">
+      <p class="muted" style="margin-top:0">Activate only the exact text a qualified South African attorney has approved. Once active it cannot be changed, and every team member must sign it before they can work.${/DRAFT/.test(a.body + a.title) ? ' <b style="color:var(--amber)">This text still contains the word DRAFT and placeholders in brackets. Edit them first.</b>' : ''}</p>
+      <label class="l">Attorney or firm that approved it</label><input class="f" id="agrev" required maxlength="200"><label class="l">Date of approval</label><input class="f" id="agdt" type="date" required max="${today()}"><label class="l">Note (optional)</label><input class="f" id="agnote" maxlength="300">
+      <label class="row" style="gap:8px;margin-top:12px"><input type="checkbox" id="agok" required> I confirm the attorney approved this exact text.</label><button class="btn pri" style="margin-top:14px">Activate</button></form>`, () => {
+      $('#fagact').onsubmit = async e => { e.preventDefault(); const { error } = await sb.rpc('gc_activate_agreement', { p_id: a.id, p_reviewer: $('#agrev').value, p_approved_on: $('#agdt').value, p_note: $('#agnote').value }); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Agreement activated. Team members are asked to sign it.'); await p3Load(); agreementsPage(); }; }); });
+}
+
+const weekStart = d => { const x = new Date(+new Date(d) + OFF); const dow = (x.getUTCDay() + 6) % 7; return new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate() - dow)).toISOString().slice(0, 10); };
+let accWeek = null;
+async function accountabilityPage() {
+  accWeek = accWeek || weekStart(Date.now());
+  const pg = $('#page'), from = new Date(accWeek + 'T00:00:00+02:00'), to = new Date(+from + 7 * 864e5);
+  pg.innerHTML = `<h1 class="big">Team Accountability</h1><p class="sub">Weekly scorecards from the work board, commitments and coaching.</p>
+    <div class="row" style="margin-bottom:12px"><button class="ib" data-wk="-1" aria-label="Previous week">${ic('chevron-left')}</button><b>Week of ${fmtD(from)}</b><button class="ib" data-wk="1" aria-label="Next week">${ic('chevron-right')}</button><button class="btn ghost" data-wk="0">This week</button></div><div id="accb"><p class="muted">Loading...</p></div>`;
+  icons(); $$('[data-wk]').forEach(b => b.onclick = () => { const n = +b.dataset.wk; accWeek = n ? new Date(+new Date(accWeek + 'T12:00:00Z') + n * 7 * 864e5).toISOString().slice(0, 10) : weekStart(Date.now()); accountabilityPage(); });
+  const [{ data: tes }, { data: cms }, { data: plans }, { data: coach }] = await Promise.all([
+    sb.from('gc_time_entries').select('member_id,started_at,ended_at,classification').eq('organisation_id', S.org).gte('started_at', from.toISOString()).lt('started_at', to.toISOString()),
+    sb.from('gc_commitments').select('*').eq('organisation_id', S.org).eq('week_start', accWeek).order('created_at'),
+    sb.from('gc_production_plans').select('*').eq('organisation_id', S.org),
+    sb.from('gc_coaching').select('*').eq('organisation_id', S.org).order('created_at', { ascending: false }).limit(60)]);
+  const el = $('#accb'); if (!el) return;
+  const all = [...S.items.values()].filter(i => !i.parent_id), people = S.members.filter(m => m.status === 'active');
+  const row = m => { const own = all.filter(i => i.owner_id === m.id), comp = own.filter(i => i.status === 'completed' && new Date(i.completed_at) >= from && new Date(i.completed_at) < to), withDl = comp.filter(i => i.deadline), onT = withDl.filter(i => new Date(i.completed_at) <= new Date(i.deadline));
+    const open = own.filter(i => OPEN(i.status)), od = open.filter(i => eff(i) === 'overdue').length, nn = open.filter(i => !String(i.next_action || '').trim()).length;
+    const t = (tes || []).filter(x => x.member_id === m.id && x.ended_at), mins = t.reduce((s, x) => s + (new Date(x.ended_at) - new Date(x.started_at)) / 6e4, 0), rev = t.filter(x => x.classification === 'revenue_generating').reduce((s, x) => s + (new Date(x.ended_at) - new Date(x.started_at)) / 6e4, 0);
+    const c = (cms || []).filter(x => x.member_id === m.id), kept = c.filter(x => x.status === 'done').length, pl = (plans || []).find(p => p.member_id === m.id);
+    return { m, comp: comp.length, onTime: withDl.length ? Math.round(onT.length / withDl.length * 100) : null, od, nn, mins, rev, kept, total: c.length, pl }; };
+  const rows = people.map(row), cell = (v, bad) => `<td style="text-align:right;${bad ? 'color:var(--red)' : ''}">${v}</td>`;
+  const mineC = (cms || []).filter(x => x.member_id === S.me.id);
+  el.innerHTML = `<div class="tbl-wrap hw" style="margin-bottom:14px"><table class="tbl" style="min-width:760px"><thead><tr><th>Person</th><th style="text-align:right">Completed</th><th style="text-align:right">On time</th><th style="text-align:right">Overdue now</th><th style="text-align:right">No next action</th><th style="text-align:right">Time recorded</th><th style="text-align:right">Revenue-generating</th><th style="text-align:right">Commitments kept</th><th style="text-align:right">Plan: calls per day</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><div class="row" style="flex-wrap:nowrap">${av(r.m, 's')}${esc(r.m.display_name)}</div></td>${cell(r.comp)}${cell(r.onTime == null ? 'n/a' : r.onTime + '%', r.onTime != null && r.onTime < 80)}${cell(r.od, r.od > 0)}${cell(r.nn, r.nn > 0)}${cell(hm(r.mins))}${cell(hm(r.rev))}${cell(r.total ? r.kept + '/' + r.total : 'none set')}${cell(r.pl && r.pl.calls_per_day ? r.pl.calls_per_day : 'no plan')}</tr>`).join('')}</tbody></table></div>
+    <div class="g2" style="align-items:start;gap:14px">
+      <div class="hw" style="padding:16px"><b>My commitments this week</b>
+        ${mineC.map(c => `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>${esc(c.text)}${c.target != null ? ` <span class="dim">(target ${c.target}${c.actual != null ? ', actual ' + c.actual : ''})</span>` : ''}</span>${badge(c.status, { open: { label: 'Open', tone: 'ice' }, done: { label: 'Done', tone: 'lime' }, partial: { label: 'Partial', tone: 'amber' }, missed: { label: 'Missed', tone: 'red' } })}</div>
+          ${c.status === 'open' ? `<div class="row" style="margin-top:6px"><button class="btn" data-cdone="${c.id}">Done</button><button class="btn" data-cmiss="${c.id}|partial">Partial</button><button class="btn" data-cmiss="${c.id}|missed">Missed</button></div>` : c.reason ? `<div class="dim" style="font-size:12px">${esc((REASONS.find(x => x[0] === c.reason) || [, ''])[1])}${c.reason_note ? ': ' + esc(c.reason_note) : ''}</div>` : ''}</div>`).join('') || '<p class="dim">No commitments yet.</p>'}
+        ${S.canWork ? `<form id="fcmt" class="row" style="margin-top:10px;flex-wrap:nowrap"><input class="f" id="cmtx" placeholder="For example: 250 calls to homeowners in Faerie Glen" maxlength="300"><input class="f" id="cmtt" type="number" placeholder="Target" style="max-width:110px"><button class="btn pri">Add</button></form>` : ''}</div>
+      <div class="hw" style="padding:16px"><b>Coaching, recognition and improvement plans</b>
+        ${isMgr() ? `<form id="fcoach" style="margin:8px 0 10px"><div class="row" style="flex-wrap:nowrap"><select class="f" id="cfor">${people.filter(m => m.id !== S.me.id).map(m => `<option value="${m.id}">${esc(m.display_name)}</option>`).join('')}</select><select class="f" id="ckind" style="max-width:190px"><option value="coaching">Coaching note</option><option value="recognition">Recognition</option><option value="improvement_plan">Improvement plan</option><option value="review">Performance review</option></select></div>
+          <textarea class="f" id="cbody" style="margin-top:6px;min-height:60px" maxlength="5000" placeholder="Observation, agreed action and how you will both know it worked"></textarea><div class="row" style="margin-top:6px"><label class="dim" style="font-size:12.5px">Review on <input type="date" id="crev" class="f" style="display:inline-block;width:auto;min-height:34px"></label><button class="btn pri">Save</button></div></form>` : ''}
+        ${(coach || []).map(c => `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div class="row" style="gap:6px">${av(mem(c.member_id), 's')}<b style="font-size:13px">${esc((mem(c.member_id) || {}).display_name || '')}</b>${badge(c.kind, { coaching: { label: 'Coaching', tone: 'ice' }, recognition: { label: 'Recognition', tone: 'lime' }, improvement_plan: { label: 'Improvement plan', tone: 'amber' }, review: { label: 'Review', tone: 'violet' } })}<span class="dim" style="font-size:12px">${fmtD(c.created_at)} by ${esc((mem(c.author_id) || {}).display_name || '')}${c.review_on ? ' · review ' + esc(c.review_on) : ''}</span></div><div style="white-space:pre-wrap;margin-top:4px;font-size:13.5px">${esc(c.body)}</div></div>`).join('') || '<p class="dim">No notes yet. Notes are visible only to the person and to managers.</p>'}</div></div>
+    <details class="hw" style="padding:14px 16px;margin-top:14px"><summary style="cursor:pointer"><b>Metric definitions</b></summary><dl class="kv" style="font-size:13px">
+      <dt>Completed</dt><dd>Work items the person owns that were completed during this week (SAST).</dd><dt>On time</dt><dd>Of those with a deadline, the share completed by the deadline.</dd><dt>Overdue now</dt><dd>Open items they own that are past their deadline right now.</dd>
+      <dt>No next action</dt><dd>Open items they own with no next action written.</dd><dt>Time recorded</dt><dd>Finished time entries started this week. Unrecorded time is never treated as inactivity.</dd>
+      <dt>Commitments kept</dt><dd>Commitments for this week marked Done, out of all set.</dd><dt>Calls, conversations, leads, appointments</dt><dd>Counted automatically from the CRM in Phase 4. Not shown until then.</dd></dl></details>`;
+  icons();
+  $('#fcmt') && ($('#fcmt').onsubmit = async e => { e.preventDefault(); const t = $('#cmtx').value.trim(); if (t.length < 3) return; const { error } = await sb.from('gc_commitments').insert({ organisation_id: S.org, member_id: S.me.id, week_start: accWeek, text: t, target: num($('#cmtt').value) }); if (error) return toast(errMsg(error), 'bad'); accountabilityPage(); });
+  $$('[data-cdone]').forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_commitments').update({ status: 'done', updated_at: new Date().toISOString() }).eq('id', b.dataset.cdone); if (error) return toast(errMsg(error), 'bad'); accountabilityPage(); });
+  $$('[data-cmiss]').forEach(b => b.onclick = () => { const [id, stt] = b.dataset.cmiss.split('|');
+    modal(`<div class="sh"><h3>${stt === 'partial' ? 'Partly done' : 'Not done'}: what got in the way?</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fmiss"><label class="l">Reason</label><select class="f" id="mr" required><option value="">Choose</option>${opts(REASONS, '')}</select><label class="l">Actual result (optional)</label><input class="f" id="ma" type="number"><label class="l">What happened</label><input class="f" id="mn" maxlength="300"><p class="dim" style="font-size:12px">This is for improving how the team works, not for blame.</p><button class="btn pri">Save</button></form>`, () => {
+      $('#fmiss').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('gc_commitments').update({ status: stt, reason: $('#mr').value, reason_note: $('#mn').value.trim() || null, actual: num($('#ma').value), updated_at: new Date().toISOString() }).eq('id', id); if (error) return toast(errMsg(error), 'bad'); closeModal(); accountabilityPage(); }; }); });
+  $('#fcoach') && ($('#fcoach').onsubmit = async e => { e.preventDefault(); const b = $('#cbody').value.trim(); if (b.length < 3) return; const { error } = await sb.from('gc_coaching').insert({ organisation_id: S.org, member_id: $('#cfor').value, author_id: S.me.id, kind: $('#ckind').value, body: b, review_on: $('#crev').value || null }); if (error) return toast(errMsg(error), 'bad'); toast('Saved.'); accountabilityPage(); });
+}
+
+/* team page: onboarding status and ID verification */
+async function teamOnboarding() {
+  const el = $('#tonb'); if (!el || !isMgr()) return;
+  const people = S.members.filter(m => m.status === 'active');
+  const states = await Promise.all(people.map(m => sb.rpc('gc_onboarding_state', { p_member: m.id }).then(r => r.data || {})));
+  const { data: docs } = S.me.access === 'owner' ? await sb.from('gc_member_docs').select('id,member_id,kind,path,file_name,uploaded_at,verified_at').order('uploaded_at', { ascending: false }) : { data: [] };
+  const chip = (okv, l) => `<span class="badge b-${okv ? 'lime' : 'grey'}">${okv ? '&#10003; ' : ''}${l}</span>`;
+  el.innerHTML = `<b>Onboarding</b>${people.map((m, n) => { const s = states[n], d = (docs || []).find(x => x.member_id === m.id && x.kind === 'id_document'); return `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--bd);gap:8px">${av(m, 's')}<span style="min-width:140px">${esc(m.display_name)}</span>${chip(s.profile, 'Profile')}${chip(s.goals, 'Goals')}${chip(s.documents, 'ID document')}${chip(s.agreement, s.agreement_active ? 'Agreement' : 'Agreement (none active)')}
+    ${d ? `<button class="btn ghost" data-docview="${esc(d.path)}">View ID</button>${d.verified_at ? '<span class="dim" style="font-size:12px">Verified</span>' : `<button class="btn" data-docok="${d.id}">Mark verified</button>`}` : ''}</div>`; }).join('')}
+    <p class="dim" style="font-size:12px;margin-bottom:0">Members can use the board only when all four are done and an approved agreement is active. Owners are never blocked.</p>`;
+  $$('[data-docview]', el).forEach(b => b.onclick = async () => { const { data, error } = await sb.storage.from('gc-private').createSignedUrl(b.dataset.docview, 60); if (error) return toast(errMsg(error), 'bad'); window.open(data.signedUrl, '_blank', 'noopener'); });
+  $$('[data-docok]', el).forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_member_docs').update({ verified_by: S.me.id, verified_at: new Date().toISOString() }).eq('id', b.dataset.docok); if (error) return toast(errMsg(error), 'bad'); teamOnboarding(); });
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -1181,6 +1472,8 @@ async function start2(quiet) {
     const ok = await load();
     if (!ok) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">No access yet</h2><p class="muted">You are signed in as ${esc(S.session.user.email)}, but this email is not on the MRET Team. Ask your team leader to invite this exact email address.</p><button class="btn" id="so2">Sign out</button></div></div>`; $('#so2').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my';
+    await p3Load();
+    if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
