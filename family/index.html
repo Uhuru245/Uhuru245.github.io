@@ -325,11 +325,11 @@ const OPEN = s => s !== 'completed' && s !== 'cancelled';
 const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4'];
 
 const NAV = [
-  ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check', 8]]],
+  ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check']]],
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
-  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up', '7b'], ['marketing', 'Marketing and Content', 'megaphone', '7b'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy', '7b'], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
-  ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
-  ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
+  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up', '7b'], ['marketing', 'Marketing and Content', 'megaphone', '7b'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy', '7b'], ['training', 'Training', 'graduation-cap', '8b'], ['recruitment', 'Recruitment', 'user-plus', '8b']]],
+  ['Intelligence', [['time', 'Time Intelligence', 'timer'], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart'], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
+  ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range'], ['plans', 'Business Plans', 'notebook'], ['135', '1-3-5', 'list-ordered'], ['411', '4-1-1', 'list-checks'], ['kpis', 'KPIs', 'target']]],
   ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'settings']]]];
 const PLANNED = {
   3: 'Phase 3: Team onboarding, roles and permissions, the participation agreement, personal goals and team accountability.',
@@ -339,6 +339,7 @@ const PLANNED = {
   '7b': 'Phase 7b: Growth Engine campaigns with consent and opt-out, the marketing and content workflow, and support tickets.',
   7: 'Phase 7: Gmail and WhatsApp Business, the Unified Inbox, Notification Centre, calendar and bookings, and the automation builder.',
   8: 'Phase 8: Time Intelligence, performance trajectory, 10-2-3-6 coaching, 1-3-5, 4-1-1 and KPIs.',
+  '8b': 'Phase 8b: The training calendar, attendance and competency assessments, and the recruitment pipeline.',
   9: 'Phase 9: The AI Chief of Staff on the OpenAI API, and the ChatGPT connection.',
   10: 'Phase 10: The full CEO Cockpit with financial intelligence and team scorecards.'
 };
@@ -737,6 +738,14 @@ function page() {
   else if (r === 'commission') { pg.innerHTML = commissionPage(); wire(); wireCommission(); icons(); return; }
   else if (r === 'finance') { pg.innerHTML = financePage(); wire(); wireFinance(); icons(); return; }
   else if (r === 'cap') { pg.innerHTML = capPage(); wire(); wireCap(); icons(); return; }
+  else if (r === 'kpis') { kpisPage(); return; }
+  else if (r === 'trajectory') { trajectoryPage(); return; }
+  else if (r === 'time') { timePage(); return; }
+  else if (r === 'planner') { plannerPage(); return; }
+  else if (r === 'coaching') { coachingPage(); return; }
+  else if (r === 'plans') { plansPage(); return; }
+  else if (r === '135') { page135(); return; }
+  else if (r === '411') { page411(); return; }
   else pg.innerHTML = plannedPage(r);
   wire(); icons();
 }
@@ -3065,6 +3074,405 @@ function integrationsPage() {
       ['ChatGPT and OpenAI', 'The AI Chief of Staff and the ChatGPT connection come in Phase 9 and need an OpenAI API key.', 'Phase 9']].map(([t, d, s]) => `<div class="hw" style="padding:16px"><b>${t}</b><div style="margin:6px 0"><span class="badge b-${/Connected|^On|Tap/.test(s) ? 'lime' : /Phase/.test(s) ? 'grey' : 'amber'}">${esc(s)}</span></div><p class="dim" style="font-size:12.5px;margin:0">${d}</p></div>`).join('')}</div>`;
 }
 
+/* ================= Phase 8: productivity and strategy ================= */
+// Time Intelligence, Daily Planner, Performance Trajectory and patterns, 10-2-3-6 coaching, Business Plans, 1-3-5, 4-1-1, KPIs.
+// Every figure is counted from records (gc_kpi_actuals). Targets and forecasts state their assumptions. Unrecorded time is never idle.
+S.p8 = { kpis: [], strategy: [], goals: [], patterns: [] };
+const PAT = { late_start: 'Late starts', missed_prospecting: 'Missed prospecting', follow_up: 'Inconsistent follow-up', admin_heavy: 'Too much administration', low_conversion: 'Low conversion to appointments',
+  missed_commitments: 'Repeated missed commitments', workload: 'Unrealistic workload', unanswered: 'Unanswered client messages', unresolved_blockers: 'Unresolved blockers', stale_listings: 'Listings needing a price review' };
+const PST = { open: { label: 'Open', tone: 'amber' }, accepted: { label: 'Intervention agreed', tone: 'violet' }, dismissed: { label: 'Dismissed', tone: 'grey' }, resolved: { label: 'Resolved', tone: 'lime' }, not_resolved: { label: 'Not resolved', tone: 'red' } };
+const RAG = { green: { label: 'On track', tone: 'lime' }, amber: { label: 'Attention', tone: 'amber' }, red: { label: 'Behind', tone: 'red' }, none: { label: 'No target', tone: 'grey' } };
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const hr = h => (Math.round((h || 0) * 10) / 10).toLocaleString('en-ZA') + ' h';
+const iso = d => new Date(d).toISOString();
+const sastMid = ds => new Date(ds + 'T00:00:00+02:00');
+const addDays = (ds, n) => new Date(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10) + n)).toISOString().slice(0, 10);
+
+async function p8Load() {
+  const y = +today().slice(0, 4);
+  const [k, s, g, p] = await Promise.all([sb.from('gc_kpis').select('*').eq('organisation_id', S.org).order('position'), sb.from('gc_strategy').select('*').eq('organisation_id', S.org).order('position'),
+    sb.from('gc_goals411').select('*').eq('organisation_id', S.org).gte('year', y - 1).order('created_at'), sb.from('gc_patterns').select('*').eq('organisation_id', S.org).gte('detected_at', new Date(Date.now() - 120 * 864e5).toISOString()).order('detected_at', { ascending: false })]);
+  S.p8 = { kpis: k.data || [], strategy: s.data || [], goals: g.data || [], patterns: p.data || [] };
+}
+async function reloadP8() { await Promise.all([p8Load(), p3Load()]); page(); }
+
+/* ---------- production model ---------- */
+const PM = () => (P3.settings && P3.settings.production_model) || { months: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], weeks: [1, 2], weekdays: [2, 3, 4], hours_per_day: 6, blocks: [], rhythm: [], streams: [], registration_lag_days: 90, min_production_hours_for_day: 4 };
+function isProd(ds, m = PM()) { const d = new Date(ds + 'T12:00:00Z'), dow = (d.getUTCDay() + 6) % 7 + 1, wk = Math.min(4, Math.floor((d.getUTCDate() - 1) / 7) + 1); return m.months.includes(d.getUTCMonth() + 1) && m.weeks.includes(wk) && m.weekdays.includes(dow); }
+function prodDays(from, to, m = PM()) { let n = 0; for (let d = from; d < to; d = addDays(d, 1)) if (isProd(d, m)) n++; return n; }
+const workDays = (from, to) => { let n = 0; for (let d = from; d < to; d = addDays(d, 1)) { const w = new Date(d + 'T12:00:00Z').getUTCDay(); if (w > 0 && w < 6) n++; } return n; };
+const blockMins = (b) => { const [h1, m1] = b.from.split(':').map(Number), [h2, m2] = b.to.split(':').map(Number); return Math.max(0, h2 * 60 + m2 - h1 * 60 - m1); };
+function capacity(year, m = PM()) {
+  const days = prodDays(year + '-01-01', (year + 1) + '-01-01', m), hrs = days * m.hours_per_day;
+  const pro = (m.blocks || []).filter(b => b.kind === 'prospecting').reduce((s, b) => s + blockMins(b), 0) / 60, con = (m.blocks || []).filter(b => b.kind === 'conversion').reduce((s, b) => s + blockMins(b), 0) / 60;
+  return { days, hrs, weeks: m.months.length * m.weeks.length, prospecting: days * pro, conversion: days * con };
+}
+
+/* ---------- periods, targets, status ---------- */
+function period(kind, now = today()) {
+  const y = +now.slice(0, 4), mo = +now.slice(5, 7);
+  if (kind === 'week') { const f = weekStart(Date.now()); return { kind, from: f, to: addDays(f, 7), label: 'This week' }; }
+  if (kind === 'month') { const f = now.slice(0, 8) + '01'; return { kind, from: f, to: new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10), label: MN[mo - 1] + ' ' + y }; }
+  if (kind === 'quarter') { const q = Math.floor((mo - 1) / 3); return { kind, from: new Date(Date.UTC(y, q * 3, 1)).toISOString().slice(0, 10), to: new Date(Date.UTC(y, q * 3 + 3, 1)).toISOString().slice(0, 10), label: 'Q' + (q + 1) + ' ' + y }; }
+  return { kind: 'year', from: y + '-01-01', to: (y + 1) + '-01-01', label: String(y) };
+}
+// target for a period, and what should be done by today; the unit follows the KPI's "per"
+// targets count from when the team started using Glass Command, never from before it existed
+const TRACK = () => { const d = S.members.map(m => m.created_at).filter(Boolean).sort()[0]; return d ? saDay(d) : today(); };
+function targetFor(k, p0, now = today()) {
+  if (k.target == null) return null;
+  const p = { ...p0, from: p0.from < TRACK() ? TRACK() : p0.from }; if (p.from >= p.to) return null;
+  const t = Number(k.target), cut = now < p.from ? p.from : now >= p.to ? p.to : addDays(now, 1);
+  if (k.unit === 'percent' || k.direction === 'down') return { total: t, expected: t, elapsed: 1, basis: k.direction === 'down' ? 'at most ' + t : t + '%' };
+  const span = { production_day: [prodDays(p.from, p.to), prodDays(p.from, cut), 'production days'], working_day: [workDays(p.from, p.to), workDays(p.from, cut), 'working days'],
+    week: [(sastMid(p.to) - sastMid(p.from)) / 6048e5, (sastMid(cut) - sastMid(p.from)) / 6048e5, 'weeks'], month: [(sastMid(p.to) - sastMid(p.from)) / (30.44 * 864e5), (sastMid(cut) - sastMid(p.from)) / (30.44 * 864e5), 'months'],
+    year: [(sastMid(p.to) - sastMid(p.from)) / (365 * 864e5), (sastMid(cut) - sastMid(p.from)) / (365 * 864e5), 'years'] }[k.per] || [1, 1, ''];
+  const [units, done, word] = span;
+  return { total: t * units, expected: t * done, elapsed: units ? done / units : 1, units, done, basis: t + ' per ' + k.per.replace('_', ' ') + ' x ' + (Math.round(units * 10) / 10) + ' ' + word };
+}
+function status(k, actual, tg) {
+  if (!tg || actual == null) return 'none';
+  if (k.direction === 'down') return actual <= tg.total ? 'green' : actual <= tg.total + 2 ? 'amber' : 'red';
+  if (k.unit === 'percent') return actual >= tg.total ? 'green' : actual >= tg.total * k.red_at ? 'amber' : 'red';
+  if (!(tg.expected > 0)) return 'green';
+  const r = actual / tg.expected; return r >= Number(k.amber_at) ? 'green' : r >= Number(k.red_at) ? 'amber' : 'red';
+}
+const fmtK = (k, v) => v == null ? 'n/a' : k.unit === 'rand' ? R0(v) : k.unit === 'hours' ? hr(v) : k.unit === 'percent' ? Math.round(v) + '%' : Math.round(v * 10) / 10;
+async function actuals(from, to, member) { const { data, error } = await sb.rpc('gc_kpi_actuals', { p_org: S.org, p_from: iso(sastMid(from)), p_to: iso(sastMid(to)), p_member: member || null }); if (error) { toast(errMsg(error), 'bad'); return null; } return data; }
+function spark(vals, tone = 'ice') { const v = vals.map(x => Number(x) || 0), mx = Math.max(1, ...v), w = 84, h = 22; return `<svg viewBox="0 0 ${w} ${h}" style="width:${w}px;height:${h}px" aria-hidden="true"><polyline fill="none" stroke="var(--${tone})" stroke-width="1.6" points="${v.map((x, i) => (i * w / Math.max(1, v.length - 1)).toFixed(1) + ',' + (h - 2 - x / mx * (h - 4)).toFixed(1)).join(' ')}"/></svg>`; }
+const whoSel = (id, v, team = true) => `<select class="f" id="${id}" style="max-width:220px">${team ? `<option value="">Whole team</option>` : ''}${S.members.filter(m => m.status === 'active').map(m => `<option value="${m.id}"${m.id === v ? ' selected' : ''}>${esc(m.display_name)}</option>`).join('')}</select>`;
+const perSel = (id, v, list = [['week', 'This week'], ['month', 'This month'], ['quarter', 'This quarter'], ['year', 'This year']]) => `<select class="f" id="${id}" style="max-width:180px">${opts(list, v)}</select>`;
+
+/* ---------- KPIs ---------- */
+let kpiSt = { per: 'month', who: '' };
+async function kpisPage() {
+  const pg = $('#page'), p = period(kpiSt.per);
+  pg.innerHTML = `<h1 class="big">KPIs</h1><p class="sub">Every KPI is counted from the team's records and has a written definition. Targets turn into what should be done by today; the status compares the two.</p>
+    <div class="row" style="margin-bottom:12px">${perSel('kper', kpiSt.per)}${whoSel('kwho', kpiSt.who)}</div><div id="kbody"><p class="muted">Counting...</p></div>`;
+  icons(); $('#kper').onchange = e => { kpiSt.per = e.target.value; kpisPage(); }; $('#kwho').onchange = e => { kpiSt.who = e.target.value; kpisPage(); };
+  const [a, ser] = await Promise.all([actuals(p.from, p.to, kpiSt.who), sb.rpc('gc_kpi_series', { p_org: S.org, p_weeks: 12, p_member: kpiSt.who || null })]);
+  const el = $('#kbody'); if (!el || !a) return;
+  const rows = S.p8.kpis.filter(k => k.active && (!k.finance || a.finance));
+  el.innerHTML = `<div class="tbl-wrap hw"><table class="tbl" style="min-width:880px"><thead><tr><th>KPI</th><th style="text-align:right">Actual</th><th style="text-align:right">Expected by today</th><th style="text-align:right">Target (${esc(p.label)})</th><th>Status</th><th>12 weeks</th>${isMgr() ? '<th></th>' : ''}</tr></thead><tbody>
+    ${rows.map(k => { const v = a[k.key], tg = targetFor(k, p), st = status(k, v, tg), s = (ser.data || []).map(w => w[k.key]);
+      return `<tr><td><b>${esc(k.name)}</b><div class="dim" style="font-size:12px;max-width:340px">${esc(k.definition)}</div></td><td style="text-align:right" class="num"><b>${fmtK(k, v)}</b>${k.key === 'on_time' && a.on_time_base ? `<div class="dim" style="font-size:11px">of ${a.on_time_base}</div>` : ''}</td>
+        <td style="text-align:right">${tg ? fmtK(k, tg.expected) : '-'}</td><td style="text-align:right">${tg ? fmtK(k, tg.total) + `<div class="dim" style="font-size:11px">${esc(tg.basis)}</div>` : '<span class="dim">not set</span>'}</td><td>${badge(st, RAG)}</td><td>${s.length ? spark(s, st === 'red' ? 'red' : st === 'amber' ? 'amber' : 'lime') : ''}</td>
+        ${isMgr() ? `<td><button class="ib" data-kedit="${k.id}" aria-label="Edit ${esc(k.name)}">${ic('pencil')}</button></td>` : ''}</tr>`; }).join('')}</tbody></table></div>
+    <details class="hw" style="padding:14px 16px;margin-top:12px"><summary style="cursor:pointer"><b>How the status works</b></summary><p style="font-size:13px">Expected by today = the target spread over the period by its unit (production days follow your 10-2-3-6 model). Green: actual is at least ${Math.round((rows[0] || { amber_at: 0.9 }).amber_at * 100)}% of expected. Amber: at least the red threshold. Red: below it. Lower-is-better KPIs (overdue work, follow-ups) are green at or under target and amber up to 2 over. Finance KPIs are shown to the owner and managers only. Unrecorded time is never treated as inactivity.</p></details>`;
+  icons();
+  $$('[data-kedit]', el).forEach(b => b.onclick = () => { const k = S.p8.kpis.find(x => x.id === b.dataset.kedit);
+    modal(`<div class="sh"><h3>${esc(k.name)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fkpi"><label class="l">Definition</label><textarea class="f" id="kd" maxlength="1000">${esc(k.definition)}</textarea>
+      <div class="g2"><div><label class="l">Target</label><input class="f" id="kt" type="number" step="any" min="0" value="${k.target ?? ''}"></div><div><label class="l">Per</label><select class="f" id="kp">${opts([['production_day', 'Production day'], ['working_day', 'Working day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], k.per)}</select></div>
+      <div><label class="l">Amber below (% of expected)</label><input class="f" id="ka" type="number" min="1" max="100" value="${Math.round(k.amber_at * 100)}"></div><div><label class="l">Red below (% of expected)</label><input class="f" id="kr" type="number" min="1" max="100" value="${Math.round(k.red_at * 100)}"></div>
+      <div><label class="l">Owner</label><select class="f" id="ko"><option value="">None</option>${S.members.filter(m => m.status === 'active').map(m => `<option value="${m.id}"${m.id === k.owner_id ? ' selected' : ''}>${esc(m.display_name)}</option>`).join('')}</select></div></div>
+      <p class="dim" style="font-size:12px">Source: ${esc(k.source)}. The count itself cannot be changed here; only its target and thresholds.</p><button class="btn pri">Save</button></form>`, () => {
+      $('#fkpi').onsubmit = async e => { e.preventDefault(); const amb = (num($('#ka').value) || 90) / 100, red = (num($('#kr').value) || 70) / 100; if (red > amb) return toast('Red must be at or below amber.', 'bad');
+        const { error } = await sb.from('gc_kpis').update({ definition: $('#kd').value.trim(), target: $('#kt').value === '' ? null : Number($('#kt').value), per: $('#kp').value, amber_at: amb, red_at: red, owner_id: $('#ko').value || null, updated_by: S.me.id, updated_at: new Date().toISOString() }).eq('id', k.id);
+        if (error) return toast(errMsg(error), 'bad'); closeModal(); await p8Load(); toast('Saved.'); kpisPage(); }; }); });
+}
+
+/* ---------- Performance Trajectory ---------- */
+let trajTab = 'kpis', patFilter = 'open';
+function goalModel() {
+  const g = (P3.settings && P3.settings.trajectory_goal) || {}, pd = P3.settings.plan_defaults || {}, cc = (typeof CAPC === 'function' ? CAPC() : {}), m = PM();
+  const rate = Number(cc.company_dollar_rate) || 0.2, cap = Number(g.amount || cc.cap_amount) || 140000, gci = cap / rate, now = today(), lag = m.registration_lag_days || 90;
+  const perTx = (pd.avg_price || 1800000) * (pd.commission_rate || 0.05), tx = Math.ceil(gci / perTx), listings = Math.ceil(tx / (pd.listing_to_sale || 0.6)), appts = Math.ceil(listings / (pd.appointment_to_listing || 0.4));
+  const leads = Math.ceil(appts / (pd.lead_to_appointment || 0.33)), convs = Math.ceil(leads / (pd.conversation_to_lead || 0.2)), calls = Math.ceil(convs / (pd.call_to_conversation || 0.3));
+  const acceptBy = addDays(g.deadline, -lag), acceptFrom = addDays(g.period_start, -lag), daysLeft = Math.ceil((sastMid(g.deadline) - sastMid(now)) / 864e5);
+  const pdLeft = prodDays(now < acceptBy ? now : acceptBy, acceptBy), started = now >= g.period_start;
+  const pipe = isMgr() ? [...S.txs.values()].filter(t => PROB[t.status] != null && t.expected_registration && t.expected_registration >= g.period_start && t.expected_registration <= g.deadline) : [];
+  const pipeCd = pipe.reduce((s, t) => s + Number(t.estimated_gci || 0) * rate, 0);
+  return { g, rate, cap, gci, perTx, tx, listings, appts, leads, convs, calls, acceptBy, acceptFrom, daysLeft, pdLeft, started, pipe, pipeCd, pd, lag };
+}
+async function trajectoryPage() {
+  const pg = $('#page'), G = goalModel();
+  const tabs = [['kpis', 'Goal and KPIs'], ['patterns', 'Patterns behind performance']];
+  pg.innerHTML = `<h1 class="big">Performance Trajectory</h1><p class="sub">Where the business is heading, not only where it has been. Every forecast states its assumptions; confirmed income is kept apart from projected income.</p>
+    <div class="row" style="margin-bottom:12px">${tabs.map(([k, l]) => `<button class="btn ${trajTab === k ? 'pri' : ''}" data-tt="${k}">${l}</button>`).join('')}</div><div id="tbody"></div>`;
+  $$('[data-tt]').forEach(b => b.onclick = () => { trajTab = b.dataset.tt; trajectoryPage(); });
+  const el = $('#tbody');
+  if (trajTab === 'patterns') return patternsView(el);
+  const goal = `<div class="hw" style="padding:18px;margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="dim" style="font-size:12px">THE ONE THING</div><h2 style="margin:2px 0 6px">${esc(G.g.label || 'Goal')}</h2>
+      <div class="dim" style="font-size:13px">${R0(G.cap)} company dollar at ${pct(G.rate)} = ${R0(G.gci)} eligible GCI registered between ${fmtD(G.g.period_start + 'T12:00:00Z')} and ${fmtD(G.g.deadline + 'T12:00:00Z')} ${G.g.deadline.slice(0, 4)}.</div></div>
+      <div style="text-align:right"><div class="num" style="font-size:30px;font-weight:700">${Math.max(0, G.daysLeft)}</div><div class="dim" style="font-size:12px">days to the deadline</div></div></div>
+    ${!G.started ? `<div class="g2" style="margin-top:14px;gap:14px;align-items:start"><div><b>Preparation phase</b><p style="font-size:13.5px;margin:6px 0">The cap year starts ${fmtD(G.g.period_start + 'T12:00:00Z')}. Transfers take about ${G.lag} days, so the deals that count must be accepted between about <b>${fmtD(G.acceptFrom + 'T12:00:00Z')}</b> and <b>${fmtD(G.acceptBy + 'T12:00:00Z')}</b>.</p>
+        <dl class="kv"><dt>Transactions needed</dt><dd>${G.tx} at about ${R0(G.perTx)} GCI each</dd><dt>Listings needed</dt><dd>${G.listings}</dd><dt>Listing appointments</dt><dd>${G.appts}</dd><dt>Leads</dt><dd>${G.leads}</dd><dt>Conversations</dt><dd>${G.convs.toLocaleString('en-ZA')}</dd><dt>Calls</dt><dd>${G.calls.toLocaleString('en-ZA')}</dd>
+        <dt>Production days until ${fmtD(G.acceptBy + 'T12:00:00Z')}</dt><dd>${G.pdLeft}: ${G.pdLeft ? Math.ceil(G.calls / G.pdLeft) + ' calls and ' + (Math.round(G.appts / G.pdLeft * 10) / 10) + ' listing appointments per production day' : 'none left in your 10-2-3-6 model'}</dd></dl></div>
+      <div><b>Pipeline already pointing at the window</b>${isMgr() ? `<p class="num" style="font-size:22px;margin:6px 0">${R0(G.pipeCd)} <span class="dim" style="font-size:13px">estimated company dollar, ${G.pipe.length} transaction${G.pipe.length === 1 ? '' : 's'} expected to register in the window</span></p><p class="dim" style="font-size:12px">Projected, not confirmed: estimated GCI x ${pct(G.rate)}. It counts only once MAPP or a verified statement shows it.</p>` : '<p class="dim">Financial figures are for the team leader.</p>'}
+        <p class="dim" style="font-size:12px">Assumptions: average price ${R0(G.pd.avg_price || 1800000)}, commission ${pct(G.pd.commission_rate || 0.05)}, and the conversion ratios in Business Plans. Replace them with actual rates there once enough activity is recorded.</p></div></div>`
+      : isMgr() ? (() => { const M = capModel(); return `<dl class="kv" style="margin-top:12px"><dt>Company dollar so far</dt><dd>${R0(M.have)} of ${R0(M.cap)} (${R0(M.verified)} verified by MAPP${M.awaiting ? ', ' + R0(M.awaiting) + ' from verified statements' : ''})</dd><dt>Still needed</dt><dd>${R0(M.remaining)} by ${fmtD(G.g.deadline + 'T12:00:00Z')}</dd>
+        <dt>Required pace</dt><dd>${M.remaining > 0 ? R0(M.remaining / Math.max(1, G.daysLeft / 30.44)) + ' company dollar a month (' + R0(M.remaining / Math.max(1, G.daysLeft / 30.44) / M.rate) + ' GCI)' : 'capped'}</dd><dt>Current pace</dt><dd>${M.projDate ? 'caps around ' + fmtD(M.projDate.toISOString()) + (M.projDate.toISOString().slice(0, 10) <= G.g.deadline ? ', on track' : ', after the deadline') : 'no verified contributions yet'}</dd>
+        <dt>Pipeline</dt><dd>best case ${M.best.capped ? 'caps' : 'short'}, base case ${M.base.capped ? 'caps' : 'short'}, conservative ${M.cons.capped ? 'caps' : 'short'} (details on Road to Cap)</dd></dl>`; })() : '<p class="dim" style="margin-top:12px">Cap figures are for the team leader.</p>'}</div>`;
+  el.innerHTML = goal + '<div id="tkpi"><p class="muted">Counting...</p></div>';
+  const y = +today().slice(0, 4), p = { kind: 'year', from: y + '-01-01', to: (y + 1) + '-01-01', label: String(y) };
+  const a = await actuals(p.from, p.to, null), t = $('#tkpi'); if (!t || !a) return;
+  const keys = ['calls', 'conversations', 'contacts', 'leads', 'appointments', 'listings', 'registered', 'production_hours', ...(a.finance ? ['gci', 'company_dollar'] : [])];
+  const tf = p.from < TRACK() ? TRACK() : p.from, pdDone = prodDays(tf, addDays(today(), 1)), pdAll = prodDays(tf, p.to);
+  const rows = keys.map(key => { const k = S.p8.kpis.find(x => x.key === key); if (!k) return ''; const v = Number(a[key]) || 0, tg = targetFor(k, p);
+    if (!tg) return `<tr><td><b>${esc(k.name)}</b></td><td class="num" style="text-align:right">${fmtK(k, v)}</td><td colspan="5" class="dim">Set a target on the KPIs page to see the trajectory.</td></tr>`;
+    const pace = tg.elapsed > 0 ? v / tg.elapsed : null, gap = tg.total - v, remU = Math.max(0, (tg.units || 0) - (tg.done || 0)), need = remU > 0 ? gap / remU : null, st = status(k, v, tg);
+    const conf = !tg.units || tg.elapsed < 0.1 || pdDone < 10 ? 'Low' : tg.elapsed < 0.4 ? 'Medium' : 'High';
+    const act = st === 'green' ? 'Keep the current rhythm.' : key === 'calls' || key === 'conversations' ? 'Protect the 09:00 to 12:00 prospecting block on production days.' : key === 'appointments' || key === 'leads' ? 'Review the appointment ask and the list quality.' : key === 'production_hours' ? 'Record production time with timers; plan the blocks in the Daily Planner.' : 'Agree a recovery commitment in the 4-1-1.';
+    return `<tr><td><b>${esc(k.name)}</b></td><td class="num" style="text-align:right">${fmtK(k, v)}</td><td style="text-align:right">${fmtK(k, tg.expected)}</td><td style="text-align:right;${v - tg.expected < 0 ? 'color:var(--red)' : ''}">${(v - tg.expected >= 0 ? '+' : '') + fmtK(k, v - tg.expected)}</td>
+      <td style="text-align:right">${pace == null ? 'n/a' : fmtK(k, pace)}<div class="dim" style="font-size:11px">forecast of ${fmtK(k, tg.total)}</div></td><td style="text-align:right">${need == null ? '-' : gap <= 0 ? 'met' : fmtK(k, need) + `<div class="dim" style="font-size:11px">per ${k.per.replace('_', ' ')} left</div>`}</td>
+      <td>${badge(st, RAG)}<div class="dim" style="font-size:11px">${conf} confidence</div><div style="font-size:12px">${esc(act)}</div></td></tr>`; }).join('');
+  t.innerHTML = `<div class="tbl-wrap hw"><table class="tbl" style="min-width:920px"><thead><tr><th>${y} KPI</th><th style="text-align:right">Actual</th><th style="text-align:right">Expected by today</th><th style="text-align:right">Variance</th><th style="text-align:right">Current pace</th><th style="text-align:right">Recovery pace</th><th>Status and action</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="dim" style="font-size:12px">Forecast = actual / share of the year's target units elapsed (${pdDone} of ${pdAll} production days since ${fmtD(tf + 'T12:00:00Z')}${tf > p.from ? ', when the team started using Glass Command' : ''}). Recovery pace = what is still needed per remaining unit. Confidence is low early in the year and when little is recorded. Correlation is not causation: a pattern points to a conversation, not a verdict.</p>`;
+  icons();
+}
+async function patternsView(el) {
+  const list = S.p8.patterns.filter(p => patFilter === 'all' || (patFilter === 'open' ? ['open', 'accepted'].includes(p.status) : p.status === patFilter));
+  el.innerHTML = `<div class="row" style="margin-bottom:10px">${perSel('pf', patFilter, [['open', 'Open and agreed'], ['resolved', 'Resolved'], ['not_resolved', 'Not resolved'], ['dismissed', 'Dismissed'], ['all', 'All']])}${isMgr() ? `<button class="btn" id="pdet">${ic('scan-search', 'sm')}Check now</button>` : ''}<span class="dim" style="font-size:12px">Checked every morning at 06:15 from recorded work. Visible to the whole team.</span></div>
+    ${list.length ? list.map(p => { const who = p.member_id ? mem(p.member_id) : null, due = p.status === 'accepted' && p.review_on && p.review_on <= today();
+      return `<div class="hw" style="padding:14px 16px;margin-bottom:10px"><div class="row" style="justify-content:space-between"><div class="row" style="gap:8px">${who ? av(who, 's') + '<b>' + esc(who.display_name) + '</b>' : '<b>Team</b>'}<span>${esc(PAT[p.pattern] || p.pattern)}</span>${badge(p.status, PST)}${due ? '<span class="badge b-amber">Review due</span>' : ''}</div><span class="dim" style="font-size:12px">${fmtD(p.detected_at)}</span></div>
+        <dl class="kv" style="font-size:13.5px"><dt>Observation</dt><dd>${esc(p.observation)}</dd><dt>Possible explanation</dt><dd>${esc(p.explanation || '')}</dd><dt>Business impact</dt><dd>${esc(p.impact || '')}</dd><dt>${p.status === 'open' ? 'Recommended intervention' : 'Agreed intervention'}</dt><dd>${esc(p.intervention || '')}${p.action_item_id && S.items.get(p.action_item_id) ? ` <a href="#" data-open="${p.action_item_id}">${esc(S.items.get(p.action_item_id).ref)}</a>` : ''}${p.review_on ? ' · review ' + fmtD(p.review_on + 'T12:00:00Z') : ''}</dd>
+        ${p.member_note ? `<dt>Their side</dt><dd>${esc(p.member_note)}</dd>` : ''}${p.result ? `<dt>Result</dt><dd>${esc(p.result)}</dd>` : ''}</dl>
+        <details style="font-size:12.5px"><summary class="dim" style="cursor:pointer">Supporting records (${(p.supporting || []).length})</summary><pre class="mono" style="white-space:pre-wrap;font-size:12px;margin:6px 0">${esc((p.supporting || []).map(r => Object.entries(r).map(([k, v]) => k.replace(/_/g, ' ') + ': ' + v).join(', ')).join('\n'))}</pre></details>
+        <div class="row" style="margin-top:8px">${isMgr() && p.status === 'open' ? `<button class="btn pri" data-pacc="${p.id}">Agree an intervention</button><button class="btn ghost" data-pdis="${p.id}">Dismiss</button>` : ''}${isMgr() && p.status === 'accepted' ? `<button class="btn" data-pres="${p.id}">Record the result</button>` : ''}${p.member_id === S.me.id && ['open', 'accepted'].includes(p.status) ? `<button class="btn ghost" data-pnote="${p.id}">Add my side</button>` : ''}</div></div>`; }).join('') : '<div class="hw" style="padding:16px"><p class="muted" style="margin:0">No patterns here. Patterns appear when recorded work shows a repeated gap; they describe records, never people.</p></div>'}`;
+  icons(); $('#pf').onchange = e => { patFilter = e.target.value; patternsView(el); };
+  $$('[data-open]', el).forEach(a => a.onclick = e => { e.preventDefault(); openItem(a.dataset.open); });
+  $('#pdet') && ($('#pdet').onclick = async () => { const { data, error } = await sb.rpc('gc_detect_patterns', { p_org: S.org }); if (error) return toast(errMsg(error), 'bad'); await p8Load(); toast(data ? data + ' new pattern' + (data === 1 ? '' : 's') + ' found.' : 'No new patterns.'); patternsView(el); });
+  $$('[data-pacc]', el).forEach(b => b.onclick = () => { const p = S.p8.patterns.find(x => x.id === b.dataset.pacc);
+    modal(`<div class="sh"><h3>Agree an intervention</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpac"><p class="muted" style="margin-top:0">${esc(p.observation)}</p><label class="l">Action</label><textarea class="f" id="pa" maxlength="500" required>${esc(p.intervention || '')}</textarea>
+      <div class="g2"><div><label class="l">Owner</label>${whoSel('po', p.member_id || S.me.id, false)}</div><div><label class="l">Deadline</label><input class="f" id="pd" type="date" required value="${addDays(today(), 7)}"></div><div><label class="l">Review on</label><input class="f" id="pr" type="date" required value="${addDays(today(), 14)}"></div></div>
+      <p class="dim" style="font-size:12px">The action becomes a work item with an owner, a deadline and a next action. At the review you record whether it worked.</p><button class="btn pri">Create the work item</button></form>`, () => {
+      $('#fpac').onsubmit = async e => { e.preventDefault(); const { data, error } = await sb.rpc('gc_pattern_accept', { p_id: p.id, p_owner: $('#po').value, p_action: $('#pa').value.trim(), p_due: $('#pd').value, p_review: $('#pr').value });
+        if (error) return toast(errMsg(error), 'bad'); const ow = $('#po').value, rv = $('#pr').value, act = $('#pa').value.trim(); closeModal(); await Promise.all([p8Load(), reloadItems()]); const it = S.items.get(data);
+        patternsView(el); success('Intervention agreed', [['Work item', it ? it.ref : ''], ['Owner', (mem(ow) || {}).display_name || ''], ['Review', fmtD(rv + 'T12:00:00Z')]], act, null, data); }; }); });
+  $$('[data-pdis]', el).forEach(b => b.onclick = () => confirmSheet('Dismiss this pattern?', 'Use this when the records do not reflect what happened, for example work done outside Glass Command. The pattern stays in the history.', 'Dismiss', async () => {
+    const { error } = await sb.from('gc_patterns').update({ status: 'dismissed', updated_at: new Date().toISOString() }).eq('id', b.dataset.pdis); if (error) return toast(errMsg(error), 'bad'); await p8Load(); patternsView(el); }));
+  $$('[data-pres]', el).forEach(b => b.onclick = () => modal(`<div class="sh"><h3>Result of the intervention</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpres"><label class="l">Outcome</label><select class="f" id="rs">${opts([['resolved', 'It worked'], ['not_resolved', 'It did not work']], 'resolved')}</select>
+      <label class="l">What changed, in numbers if possible</label><textarea class="f" id="rt" maxlength="1000" required placeholder="For example: overdue follow-ups went from 6 to 1 in two weeks"></textarea><button class="btn pri">Save</button></form>`, () => {
+    $('#fpres').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('gc_patterns').update({ status: $('#rs').value, result: $('#rt').value.trim(), updated_at: new Date().toISOString() }).eq('id', b.dataset.pres); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p8Load(); toast('Result recorded.'); patternsView(el); }; }));
+  $$('[data-pnote]', el).forEach(b => b.onclick = () => modal(`<div class="sh"><h3>Your side</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpn"><textarea class="f" id="pnt" maxlength="1000" required placeholder="What the records do not show, or what would help"></textarea><button class="btn pri">Save</button></form>`, () => {
+    $('#fpn').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('gc_patterns').update({ member_note: $('#pnt').value.trim(), updated_at: new Date().toISOString() }).eq('id', b.dataset.pnote); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p8Load(); patternsView(el); }; }));
+}
+
+/* ---------- Time Intelligence ---------- */
+let timeSt = { per: 'week', who: '' };
+async function timePage() {
+  const pg = $('#page'), p = period(timeSt.per);
+  pg.innerHTML = `<h1 class="big">Time Intelligence</h1><p class="sub">Where recorded time goes and what it produces. Time is recorded with timers and quick entries only; nothing is tracked in the background and unrecorded time is never treated as inactivity.</p>
+    <div class="row" style="margin-bottom:12px">${perSel('tper', timeSt.per)}${whoSel('twho', timeSt.who)}</div><div id="tib"><p class="muted">Adding up...</p></div>`;
+  icons(); $('#tper').onchange = e => { timeSt.per = e.target.value; timePage(); }; $('#twho').onchange = e => { timeSt.who = e.target.value; timePage(); };
+  let q = sb.from('gc_time_entries').select('id,item_id,member_id,started_at,ended_at,classification,kind,correction_reason').eq('organisation_id', S.org).gte('started_at', iso(sastMid(p.from))).lt('started_at', iso(sastMid(p.to))).not('ended_at', 'is', null).limit(5000);
+  if (timeSt.who) q = q.eq('member_id', timeSt.who);
+  const [{ data: te }, a, { data: runs }] = await Promise.all([q, actuals(p.from, p.to, timeSt.who), isMgr() ? sb.from('gc_automation_runs').select('detail').eq('organisation_id', S.org).eq('status', 'success').gte('created_at', iso(sastMid(p.from))).lt('created_at', iso(sastMid(p.to))).limit(2000) : { data: [] }]);
+  const el = $('#tib'); if (!el || !a) return;
+  const E = te || [], H = x => (new Date(x.ended_at) - new Date(x.started_at)) / 36e5, tot = E.reduce((s, x) => s + H(x), 0);
+  const by = (f) => { const m = new Map(); E.forEach(x => { const k = f(x); m.set(k, (m.get(k) || 0) + H(x)); }); return [...m].sort((x, y) => y[1] - x[1]); };
+  const days = new Map(); E.forEach(x => { const k = x.member_id + '|' + saDay(x.started_at); const d = days.get(k) || { first: x.started_at, last: x.ended_at, n: 0 }; if (+new Date(x.started_at) < +new Date(d.first)) d.first = x.started_at; if (+new Date(x.ended_at) > +new Date(d.last)) d.last = x.ended_at; d.n++; days.set(k, d); });
+  const dv = [...days.values()], hm = t => { const d = new Date(+new Date(t) + OFF); return d.getUTCHours() * 60 + d.getUTCMinutes(); }, avgT = arr => arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null, mm = v => v == null ? 'n/a' : String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(Math.round(v % 60)).padStart(2, '0');
+  const focus = E.filter(x => x.kind === 'focus').reduce((s, x) => s + H(x), 0), prod = Number(a.production_hours) || 0, admin = by(x => x.classification).find(([k]) => k === 'administration');
+  const items = [...S.items.values()].filter(i => i.status === 'completed' && +new Date(i.completed_at) >= +sastMid(p.from) && +new Date(i.completed_at) < +sastMid(p.to) && (!timeSt.who || i.owner_id === timeSt.who) && i.est_minutes);
+  const est = items.reduce((s, i) => s + i.est_minutes, 0) / 60, act = items.reduce((s, i) => s + (i.actual_minutes || 0), 0) / 60;
+  const waiting = by(x => x.classification).find(([k]) => k === 'waiting'), blocked = [...S.items.values()].filter(i => i.status === 'blocked' && (!timeSt.who || i.owner_id === timeSt.who));
+  const autoActs = (runs || []).reduce((s, r) => s + (Array.isArray(r.detail) ? r.detail.length : 0), 0);
+  const per = (n, d) => d > 0 ? Math.round(n / d * 100) / 100 : null, max = Math.max(1, ...by(x => x.classification).map(x => x[1]));
+  const bar = (l, h, tone = 'ice') => `<div style="margin:6px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${esc(l)}</span><span>${hr(h)} <span class="dim">${tot ? Math.round(h / tot * 100) : 0}%</span></span></div><div style="height:6px;border-radius:3px;background:var(--bd)"><div style="height:6px;border-radius:3px;width:${Math.round(h / max * 100)}%;background:var(--${tone})"></div></div></div>`;
+  const TC = Object.fromEntries(TCLASS), misses = [...S.items.values()].filter(i => i.miss_reason && (!timeSt.who || i.owner_id === timeSt.who)), RS = Object.fromEntries(REASONS);
+  el.innerHTML = `<div class="row" style="gap:12px;margin-bottom:14px">${[['Recorded', hr(tot)], ['Production (revenue generating)', hr(prod)], ['Focus sessions', hr(focus)], ['Average first recorded work', mm(avgT(dv.map(d => hm(d.first))))], ['Average last recorded work', mm(avgT(dv.map(d => hm(d.last))))], ['Timer starts per working day', dv.length ? Math.round(dv.reduce((s, d) => s + d.n, 0) / dv.length * 10) / 10 : 'n/a']].map(([l, v]) => `<div class="hw" style="padding:12px 16px;flex:1;min-width:150px"><div class="dim" style="font-size:11px">${l}</div><b class="num" style="font-size:22px">${v}</b></div>`).join('')}</div>
+    <div class="g2" style="gap:14px;align-items:start"><div class="hw" style="padding:16px"><b>By classification</b>${by(x => x.classification).map(([k, h]) => bar(TC[k] || k, h, k === 'revenue_generating' ? 'lime' : k === 'administration' ? 'amber' : k === 'waiting' ? 'red' : 'ice')).join('') || '<p class="dim">No recorded time in this period.</p>'}
+      <b style="display:block;margin-top:12px">By department</b>${by(x => (S.items.get(x.item_id) || {}).department || 'operations').map(([k, h]) => bar(DP[k] || k, h)).join('') || '<p class="dim">-</p>'}</div>
+      <div class="hw" style="padding:16px"><b>Productivity economics</b><dl class="kv" style="font-size:13.5px">
+        ${a.finance ? `<dt>Revenue per production hour</dt><dd>${prod ? R0(a.gci / prod) : 'n/a'} <span class="dim">(${R0(a.gci)} verified GCI / ${hr(prod)})</span></dd>` : ''}
+        <dt>Appointments per production hour</dt><dd>${per(a.appointments, prod) ?? 'n/a'} <span class="dim">(${a.appointments} / ${hr(prod)})</span></dd><dt>Qualified leads per production hour</dt><dd>${per(a.leads, prod) ?? 'n/a'}</dd>
+        <dt>Calls per production hour</dt><dd>${per(a.calls, prod) ?? 'n/a'}</dd><dt>Listings per appointment</dt><dd>${per(a.listings, a.appointments) ?? 'n/a'}</dd>
+        <dt>Administration hours per registered transaction</dt><dd>${a.registered ? hr((admin ? admin[1] : 0) / a.registered) : 'n/a (no registrations in the period)'}</dd>
+        <dt>Planned vs actual</dt><dd>${items.length ? `${hr(act)} recorded on ${items.length} completed items estimated at ${hr(est)} (${est ? Math.round(act / est * 100) : 0}%)` : 'no completed items with an estimate'}</dd>
+        <dt>Time waiting</dt><dd>${hr(waiting ? waiting[1] : 0)}; ${blocked.length} item${blocked.length === 1 ? '' : 's'} blocked now</dd>
+        ${isMgr() ? `<dt>Automation time saved</dt><dd>about ${hr(autoActs * 3 / 60)} <span class="dim">estimated: ${autoActs} automated actions x 3 minutes each; not verified</span></dd>` : ''}</dl>
+        <p class="dim" style="font-size:12px">Time per transaction, listing and lead needs work items linked to those records; until then these ratios use period totals. Calls and appointments come from the Database; GCI from verified statements only.</p></div></div>
+    <div class="g2" style="gap:14px;align-items:start;margin-top:14px">${!timeSt.who ? `<div class="tbl-wrap hw"><table class="tbl"><thead><tr><th>Person</th><th style="text-align:right">Recorded</th><th style="text-align:right">Production</th><th style="text-align:right">Admin</th><th style="text-align:right">Days</th></tr></thead><tbody>
+      ${S.members.filter(m => m.status === 'active').map(m => { const me = E.filter(x => x.member_id === m.id), t = me.reduce((s, x) => s + H(x), 0), pr = me.filter(x => x.classification === 'revenue_generating').reduce((s, x) => s + H(x), 0), ad = me.filter(x => x.classification === 'administration').reduce((s, x) => s + H(x), 0);
+        return `<tr><td><div class="row" style="flex-wrap:nowrap">${av(m, 's')}${esc(m.display_name)}</div></td><td style="text-align:right">${hr(t)}</td><td style="text-align:right">${hr(pr)}</td><td style="text-align:right">${hr(ad)}</td><td style="text-align:right">${new Set(me.map(x => saDay(x.started_at))).size}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+      <div class="hw" style="padding:16px"><b>Why planned work was not finished</b>${misses.length ? Object.entries(misses.reduce((o, i) => (o[i.miss_reason] = (o[i.miss_reason] || 0) + 1, o), {})).sort((x, y) => y[1] - x[1]).map(([k, v]) => `<div class="row" style="justify-content:space-between;font-size:13px;padding:3px 0"><span>${esc(RS[k] || k)}</span><b>${v}</b></div>`).join('') : '<p class="dim">No reasons recorded yet. Record them in the Daily Planner at the end of the day.</p>'}</div></div>`;
+  icons();
+}
+
+/* ---------- Daily Planner ---------- */
+async function plannerPage() {
+  const pg = $('#page'), d = today(), m = PM(), prod = isProd(d), from = sastMid(d), to = new Date(+from + 864e5), tom = addDays(d, 1);
+  const mine = [...S.items.values()].filter(i => i.owner_id === S.me.id && !i.parent_id), due = mine.filter(i => OPEN(i.status) && i.deadline && +new Date(i.deadline) < +to).sort((x, y) => new Date(x.deadline) - new Date(y.deadline));
+  const tomorrow = mine.filter(i => OPEN(i.status) && i.deadline && +new Date(i.deadline) >= +to && +new Date(i.deadline) < +to + 864e5).sort((x, y) => (y.revenue_class === 'revenue_generating') - (x.revenue_class === 'revenue_generating'));
+  pg.innerHTML = `<h1 class="big">Daily Planner</h1><p class="sub">${new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())} · ${prod ? '<span class="badge b-lime">Production day</span>' : '<span class="badge b-grey">Not a production day in your 10-2-3-6 model</span>'}</p><div id="plb"><p class="muted">Loading your day...</p></div>`;
+  const [{ data: te }, { data: busy }, { data: fu }, { data: cm }] = await Promise.all([sb.from('gc_time_entries').select('*').eq('member_id', S.me.id).gte('started_at', iso(from)).lt('started_at', iso(to)),
+    sb.from('gc_calendar_busy').select('*').eq('member_id', S.me.id).lt('starts_at', iso(to)).gt('ends_at', iso(from)), sb.from('gc_contacts').select('id,ref,first_name,last_name,next_action,next_action_at').eq('owner_id', S.me.id).in('status', ['lead', 'active']).lt('next_action_at', iso(to)).order('next_action_at').limit(30),
+    sb.from('gc_commitments').select('*').eq('member_id', S.me.id).eq('week_start', weekStart(Date.now()))]);
+  const el = $('#plb'); if (!el) return;
+  const at = hhmm => new Date(d + 'T' + hhmm + ':00+02:00'), ov = (b) => (te || []).reduce((s, x) => { const a = Math.max(+new Date(x.started_at), +at(b.from)), e = Math.min(+new Date(x.ended_at || Date.now()), +at(b.to)); return s + Math.max(0, e - a) / 6e4; }, 0);
+  const vws = [...(S.viewings ? S.viewings.values() : [])].filter(v => v.agent_id === S.me.id && v.status === 'scheduled' && +new Date(v.scheduled_at) >= +from && +new Date(v.scheduled_at) < +to);
+  const ev = [...(busy || []).map(b => ({ t: b.starts_at, l: b.title || 'Busy', s: 'Calendar' })), ...vws.map(v => ({ t: v.scheduled_at, l: 'Viewing: ' + lsLabel(S.listings.get(v.listing_id)), s: 'Viewing' }))].sort((x, y) => new Date(x.t) - new Date(y.t));
+  const late = due.filter(i => +new Date(i.deadline) < Date.now());
+  el.innerHTML = `<div class="g2" style="gap:14px;align-items:start"><div class="hw" style="padding:16px"><b>Time blocks</b>${(m.blocks || []).map(b => { const rec = ov(b), pl = blockMins(b), now = Date.now(), live = now >= +at(b.from) && now < +at(b.to);
+      return `<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><span><b class="mono">${b.from} to ${b.to}</b> ${badge(b.kind, { preparation: { label: 'Preparation', tone: 'ice' }, prospecting: { label: 'Prospecting', tone: 'lime' }, conversion: { label: 'Conversion', tone: 'violet' } })}${live ? ' <span class="badge b-amber">Now</span>' : ''}</span><span class="dim" style="font-size:12px">${Math.round(rec)} of ${pl} min recorded</span></div>
+        <div class="dim" style="font-size:13px">${esc(b.label || '')}</div>${b.kind !== 'preparation' && prod ? `<button class="btn" style="margin-top:6px" data-blk="${esc(b.kind)}|${b.from}|${b.to}">${ic('play', 'sm')}Start the ${esc(b.kind)} block</button>` : ''}</div>`; }).join('') || '<p class="dim">No blocks set. The owner sets them in 10-2-3-6 Coaching.</p>'}</div>
+    <div class="hw" style="padding:16px"><b>Appointments today</b>${ev.length ? ev.map(e => `<div class="te"><span class="mono">${new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit' }).format(new Date(e.t))}</span><span style="flex:1">${esc(e.l)}</span><span class="dim" style="font-size:12px">${e.s}</span></div>`).join('') : '<p class="dim">Nothing booked.</p>'}
+      <b style="display:block;margin-top:12px">Follow-ups due (${(fu || []).length})</b>${(fu || []).slice(0, 8).map(c => `<div class="te"><span class="mono dim">${esc(c.ref || '')}</span><span style="flex:1">${esc([c.first_name, c.last_name].filter(Boolean).join(' '))}: ${esc(c.next_action || '')}</span><span class="dim" style="font-size:12px">${fmtD(c.next_action_at)}</span></div>`).join('') || '<p class="dim">None due.</p>'}</div></div>
+    <div class="g2" style="gap:14px;align-items:start;margin-top:14px"><div class="hw" style="padding:16px"><b>Due today (${due.length})</b>${due.map(i => `<div class="te"><span class="mono dim">${esc(i.ref)}</span><a href="#" data-open="${i.id}" style="flex:1">${esc(i.title)}</a>${+new Date(i.deadline) < Date.now() ? badge('overdue') : ''}${i.revenue_class === 'revenue_generating' ? '<span class="badge b-lime">Revenue</span>' : ''}</div>`).join('') || '<p class="dim">Nothing due.</p>'}
+      ${late.length ? `<b style="display:block;margin-top:12px">Not finished in time: why?</b><p class="dim" style="font-size:12px;margin:2px 0 6px">A reason helps find the fix; it is never used as a score.</p>${late.map(i => `<div class="row" style="flex-wrap:nowrap;padding:4px 0"><span style="flex:1;font-size:13px">${esc(i.title)}</span><select class="f" data-miss="${i.id}" style="max-width:200px;min-height:34px"><option value="">Choose a reason</option>${opts(REASONS, i.miss_reason)}</select></div>`).join('')}` : ''}</div>
+      <div class="hw" style="padding:16px"><b>Tomorrow's priorities</b>${tomorrow.slice(0, 5).map(i => `<div class="te"><span class="mono dim">${esc(i.ref)}</span><a href="#" data-open="${i.id}" style="flex:1">${esc(i.title)}</a></div>`).join('') || '<p class="dim">Nothing due tomorrow yet.</p>'}
+        <b style="display:block;margin-top:12px">This week's commitments</b>${(cm || []).map(c => `<div class="te"><span style="flex:1">${esc(c.text)}</span>${badge(c.status, { open: { label: 'Open', tone: 'ice' }, done: { label: 'Done', tone: 'lime' }, partial: { label: 'Partial', tone: 'amber' }, missed: { label: 'Missed', tone: 'red' } })}</div>`).join('') || '<p class="dim">None set. Add them in the 4-1-1.</p>'}
+        <p class="dim" style="font-size:12px;margin-bottom:0">Week ${Math.min(4, Math.floor((+d.slice(8, 10) - 1) / 7) + 1)} of the month: ${esc((m.rhythm || [])[Math.min(4, Math.floor((+d.slice(8, 10) - 1) / 7) + 1) - 1] || '')}.</p></div></div>`;
+  icons();
+  $$('[data-open]', el).forEach(a => a.onclick = e => { e.preventDefault(); openItem(a.dataset.open); });
+  $$('[data-miss]', el).forEach(s => s.onchange = async () => { if (!s.value) return; const { error } = await sb.from('gc_items').update({ miss_reason: s.value, updated_at: new Date().toISOString() }).eq('id', s.dataset.miss); if (error) return toast(errMsg(error), 'bad'); const it = S.items.get(s.dataset.miss); if (it) it.miss_reason = s.value; toast('Reason recorded.'); });
+  $$('[data-blk]', el).forEach(b => b.onclick = async () => { const [kind, f, t] = b.dataset.blk.split('|'), title = (kind === 'prospecting' ? 'Prospecting block ' : 'Conversion block ') + fmtD(d + 'T12:00:00Z');
+    let it = mine.find(i => i.title === title && OPEN(i.status));
+    if (!it) it = await create({ title, department: kind === 'prospecting' ? 'acquisition' : 'conversion', revenue_class: 'revenue_generating', priority: 'high', deadline: fromLocal(d + 'T' + t), next_action: kind === 'prospecting' ? 'Work the prepared list; log every call' : 'Appointments, viewings and offers', est_minutes: blockMins({ from: f, to: t }) });
+    if (it) { await startTimer(it.id, 'revenue_generating'); plannerPage(); } });
+}
+
+/* ---------- 10-2-3-6 Coaching ---------- */
+let coachY = null;
+async function coachingPage() {
+  const now = today(); coachY = coachY || (+now.slice(5, 7) === 12 ? +now.slice(0, 4) + 1 : +now.slice(0, 4));
+  const pg = $('#page'), m = PM(), y = coachY, cap = capacity(y, m), trk = TRACK(), ys = (y + '-01-01') < trk ? trk : y + '-01-01';
+  pg.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">10-2-3-6 Coaching</h1><p class="sub" style="margin:0">${m.months.length} production months, ${m.weeks.length} production weeks a month, ${m.weekdays.length} production days a week, ${m.hours_per_day} productive hours a day. A dedicated production framework, not the whole working year.</p></div><div class="row"><select class="f" id="coy" style="max-width:110px">${[+now.slice(0, 4), +now.slice(0, 4) + 1].map(v => `<option${v === y ? ' selected' : ''}>${v}</option>`).join('')}</select>${isOwner() ? '<button class="btn" id="pmset">Adjust the model</button>' : ''}</div></div><div id="cob"><p class="muted">Loading...</p></div>`;
+  icons(); $('#pmset') && ($('#pmset').onclick = modelForm); $('#coy').onchange = e => { coachY = +e.target.value; coachingPage(); };
+  const [{ data: te }, a] = await Promise.all([sb.from('gc_time_entries').select('member_id,started_at,ended_at,classification').eq('organisation_id', S.org).eq('classification', 'revenue_generating').gte('started_at', iso(sastMid(y + '-01-01'))).not('ended_at', 'is', null).limit(10000), actuals(y + '-01-01', (y + 1) + '-01-01', null)]);
+  const el = $('#cob'); if (!el || !a) return;
+  const dayH = new Map(); (te || []).forEach(x => { const k = x.member_id + '|' + saDay(x.started_at); dayH.set(k, (dayH.get(k) || 0) + (new Date(x.ended_at) - new Date(x.started_at)) / 36e5); });
+  const minH = m.min_production_hours_for_day || 4, planYTD = ys > now ? 0 : prodDays(ys, addDays(now, 1), m), people = S.members.filter(x => x.status === 'active');
+  const held = mid => { let n = 0, h = 0; for (const [k, v] of dayH) { const [id, d] = k.split('|'); if (id !== mid) continue; h += v; if (isProd(d, m) && v >= minH) n++; } return { n, h }; };
+  const teamDay = d => people.some(p => (dayH.get(p.id + '|' + d) || 0) >= minH);
+  const month = mo => { const f = new Date(Date.UTC(y, mo, 1)), n = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); let cells = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">' + '<span></span>'.repeat((f.getUTCDay() + 6) % 7);
+    for (let i = 1; i <= n; i++) { const d = new Date(Date.UTC(y, mo, i)).toISOString().slice(0, 10), p = isProd(d, m), pre = d < trk, done = p && d <= now && teamDay(d); cells += `<span title="${d}${p ? ' production day' : ''}${pre ? ' (before Glass Command)' : ''}" style="height:12px;border-radius:3px;background:${p ? (pre ? 'var(--tx3)' : d > now ? 'var(--ice)' : done ? 'var(--lime)' : 'var(--red)') : 'var(--bd)'};opacity:${p && !pre ? 1 : 0.5}"></span>`; }
+    return `<div><div class="row" style="justify-content:space-between;font-size:12px"><b>${MN[mo]}</b><span class="dim">${m.months.includes(mo + 1) ? prodDays(f.toISOString().slice(0, 10), new Date(Date.UTC(y, mo + 1, 1)).toISOString().slice(0, 10), m) + ' days' : 'off'}</span></div>${cells}</div></div>`; };
+  const streams = Object.entries(a.interactions_by_stream || {}), ls = a.listings_by_stream || {}, SN = { on_market: 'On-market sellers', targeted_homeowner: 'Targeted homeowners', cold_outreach: 'Cold outreach and database building', referral: 'Referrals', database: 'Database', digital: 'Digital', walk_in: 'Walk-in', other: 'Other', unknown: 'No stream recorded' };
+  const wk = Math.min(4, Math.floor((+now.slice(8, 10) - 1) / 7) + 1);
+  el.innerHTML = `<div class="row" style="gap:12px;margin-bottom:14px">${[['Production days ' + y, cap.days], ['Production hours', Math.round(cap.hrs)], ['Prospecting hours', Math.round(cap.prospecting)], ['Listing and conversion hours', Math.round(cap.conversion)], ['Planned so far', planYTD + ' days' + (ys > y + '-01-01' && planYTD ? '' : '')]].map(([l, v]) => `<div class="hw" style="padding:12px 16px;flex:1;min-width:140px"><div class="dim" style="font-size:11px">${l}</div><b class="num" style="font-size:22px">${v}</b></div>`).join('')}</div>
+    <div class="hw" style="padding:16px;margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${y} production calendar</b><span class="dim" style="font-size:12px"><span style="color:var(--lime)">&#9632;</span> held (someone recorded ${minH}+ production hours) <span style="color:var(--red)">&#9632;</span> planned, not held <span style="color:var(--ice)">&#9632;</span> ahead${trk > y + '-01-01' ? ' <span style="color:var(--tx3)">&#9632;</span> before Glass Command' : ''}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:10px">${Array.from({ length: 12 }, (_, i) => month(i)).join('')}</div></div>
+    <div class="g2" style="gap:14px;align-items:start"><div class="tbl-wrap hw"><table class="tbl"><thead><tr><th>Person</th><th style="text-align:right">Production days held</th><th style="text-align:right">Production hours</th></tr></thead><tbody>
+      ${people.map(p => { const h = held(p.id); return `<tr><td><div class="row" style="flex-wrap:nowrap">${av(p, 's')}${esc(p.display_name)}</div></td><td style="text-align:right">${h.n} of ${planYTD}</td><td style="text-align:right">${hr(h.h)} <span class="dim">of ${Math.round(planYTD * m.hours_per_day)}</span></td></tr>`; }).join('')}</tbody></table>
+      <p class="dim" style="font-size:12px;padding:0 12px">A production day counts as held when ${minH} or more production hours are recorded on it. Unrecorded days are shown as not held, not as idle.</p></div>
+      <div class="hw" style="padding:16px"><b>Daily structure</b>${(m.blocks || []).map(b => `<div class="te"><span class="mono">${b.from}-${b.to}</span><span style="flex:1">${esc(b.label || b.kind)}</span></div>`).join('')}
+        <b style="display:block;margin-top:12px">Monthly rhythm</b>${(m.rhythm || []).map((r, i) => `<div class="te" style="${i + 1 === wk ? 'font-weight:700' : ''}"><span class="mono">Week ${i + 1}</span><span style="flex:1">${esc(r)}</span>${i + 1 === wk ? '<span class="badge b-lime">This week</span>' : ''}${m.weeks.includes(i + 1) ? '<span class="badge b-ice">Production</span>' : ''}</div>`).join('')}</div></div>
+    <div class="hw" style="padding:16px;margin-top:14px"><b>Prospecting streams this year</b><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Stream</th><th style="text-align:right">Conversations</th><th style="text-align:right">Appointments</th><th style="text-align:right">Appointment rate</th><th style="text-align:right">Listings</th></tr></thead><tbody>
+      ${streams.length ? streams.sort((x, z) => z[1].appointments - x[1].appointments).map(([k, v]) => `<tr><td>${esc(SN[k] || k)}${(m.streams || []).includes(k) ? ' <span class="badge b-ice">Focus</span>' : ''}</td><td style="text-align:right">${v.conversations}</td><td style="text-align:right">${v.appointments}</td><td style="text-align:right">${v.conversations ? Math.round(v.appointments / v.conversations * 1000) / 10 + '%' : 'n/a'}</td><td style="text-align:right">${ls[k] || 0}</td></tr>`).join('') : '<tr><td colspan="5" class="dim">No interactions recorded this year. Set each contact\'s stream in the Database to compare streams.</td></tr>'}</tbody></table></div></div>`;
+  icons();
+}
+function modelForm() {
+  const m = PM(), ck = (name, list, sel) => list.map(([v, l]) => `<label class="row" style="gap:4px;font-size:13px"><input type="checkbox" name="${name}" value="${v}"${sel.includes(v) ? ' checked' : ''}>${l}</label>`).join('');
+  modal(`<div class="sh"><h3>The 10-2-3-6 model</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpm"><label class="l">Production months</label><div class="row">${ck('mo', MN.map((l, i) => [i + 1, l]), m.months)}</div>
+    <label class="l">Production weeks of each month</label><div class="row">${ck('wk', [[1, 'Week 1'], [2, 'Week 2'], [3, 'Week 3'], [4, 'Week 4']], m.weeks)}</div><label class="l">Production days</label><div class="row">${ck('wd', WD.map((l, i) => [i + 1, l]), m.weekdays)}</div>
+    <div class="g2"><div><label class="l">Productive hours per day</label><input class="f" id="pmh" type="number" min="1" max="12" step="0.5" value="${m.hours_per_day}"></div><div><label class="l">Hours that make a day count as held</label><input class="f" id="pmn" type="number" min="1" max="12" step="0.5" value="${m.min_production_hours_for_day || 4}"></div>
+      ${(m.blocks || []).map((b, i) => `<div><label class="l">${esc(b.kind)} block</label><div class="row" style="flex-wrap:nowrap"><input class="f" type="time" id="bf${i}" value="${b.from}"><input class="f" type="time" id="bt${i}" value="${b.to}"></div></div>`).join('')}
+      <div><label class="l">Days from accepted offer to registration</label><input class="f" id="pml" type="number" min="30" max="240" value="${m.registration_lag_days || 90}"></div></div>
+    <p class="dim" style="font-size:12px" id="pmcap"></p><button class="btn pri">Save</button></form>`, () => {
+    const read = () => ({ ...m, months: $$('[name=mo]:checked').map(x => +x.value), weeks: $$('[name=wk]:checked').map(x => +x.value), weekdays: $$('[name=wd]:checked').map(x => +x.value), hours_per_day: Number($('#pmh').value) || 6, min_production_hours_for_day: Number($('#pmn').value) || 4,
+      blocks: (m.blocks || []).map((b, i) => ({ ...b, from: $('#bf' + i).value || b.from, to: $('#bt' + i).value || b.to })), registration_lag_days: Number($('#pml').value) || 90 });
+    const upd = () => { const c = capacity(+today().slice(0, 4), read()); $('#pmcap').textContent = `This gives ${c.days} production days and ${Math.round(c.hrs)} production hours in ${today().slice(0, 4)} (${Math.round(c.prospecting)} prospecting, ${Math.round(c.conversion)} conversion).`; };
+    $$('#fpm input').forEach(i => i.oninput = upd); upd();
+    $('#fpm').onsubmit = async e => { e.preventDefault(); const n = read(); if (!n.months.length || !n.weeks.length || !n.weekdays.length) return toast('Choose at least one month, week and day.', 'bad');
+      const { error } = await sb.from('gc_settings').update({ production_model: n, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Model saved.'); reloadP8(); }; });
+}
+
+/* ---------- Business Plans ---------- */
+async function plansPage() {
+  const pg = $('#page'), y = +today().slice(0, 4), pd = P3.settings.plan_defaults || {};
+  pg.innerHTML = `<h1 class="big">Business Plans</h1><p class="sub">Each person's plan, worked back from their income goal, against what has actually been recorded this year. Assumed conversion ratios are replaced with actual ones once there is enough activity.</p><div id="bpb"><p class="muted">Loading...</p></div>`;
+  const people = S.members.filter(m => m.status === 'active'), f90 = addDays(today(), -90);
+  const [{ data: plans }, ...acts] = await Promise.all([sb.from('gc_production_plans').select('*').eq('organisation_id', S.org), actuals(f90, addDays(today(), 1), null), actuals(y + '-01-01', (y + 1) + '-01-01', null), ...people.map(m => actuals(y + '-01-01', (y + 1) + '-01-01', m.id))]);
+  const el = $('#bpb'); if (!el || !acts[0]) return;
+  const r90 = acts[0], ytd = acts[1], share = ((sastMid(today()) - sastMid(y + '-01-01')) / (365 * 864e5));
+  const RT = [['call_to_conversation', 'Calls to conversations', r90.conversations, r90.calls], ['conversation_to_lead', 'Conversations to qualified leads', r90.leads, r90.conversations], ['lead_to_appointment', 'Leads to appointments', r90.appointments, r90.leads], ['appointment_to_listing', 'Appointments to listings', r90.listings, r90.appointments]];
+  const MIN = 30, ready = RT.filter(([, , a, b]) => b >= MIN);
+  const line = (l, plan, act) => `<tr><td class="muted">${l}</td><td style="text-align:right">${plan == null ? '-' : Math.round(plan).toLocaleString('en-ZA')}</td><td style="text-align:right"><b>${Math.round(act || 0).toLocaleString('en-ZA')}</b></td><td style="text-align:right">${plan ? Math.round(plan * share).toLocaleString('en-ZA') : '-'}</td><td style="text-align:right;${plan && act < plan * share ? 'color:var(--red)' : ''}">${plan ? Math.round((act || 0) - plan * share).toLocaleString('en-ZA') : '-'}</td></tr>`;
+  const card = (m, pl, a) => `<div class="hw" style="padding:16px"><div class="row" style="gap:8px">${av(m, 's')}<b>${esc(m.display_name)}</b>${pl && pl.committed_at ? '<span class="badge b-lime">Committed</span>' : '<span class="badge b-grey">No plan committed</span>'}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px"><thead><tr class="dim" style="font-size:11px"><th style="text-align:left">${y}</th><th style="text-align:right">Plan</th><th style="text-align:right">Actual</th><th style="text-align:right">Due by now</th><th style="text-align:right">Gap</th></tr></thead><tbody>
+    ${line('Calls', pl && pl.calls, a.calls)}${line('Conversations', pl && pl.conversations, a.conversations)}${line('Leads', pl && pl.leads, a.leads)}${line('Appointments', pl && pl.appointments, a.appointments)}${line('Listings', pl && pl.listings, a.listings)}${line('Transactions', pl && pl.transactions, a.registered)}${line('Production hours', pl && pl.production_hours, a.production_hours)}</tbody></table></div>`;
+  el.innerHTML = `<div class="hw" style="padding:16px;margin-bottom:14px"><b>Conversion ratios: assumed against actual (team, last 90 days)</b><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ratio</th><th style="text-align:right">Assumed</th><th style="text-align:right">Actual</th><th style="text-align:right">Sample</th></tr></thead><tbody>
+      ${RT.map(([k, l, a, b]) => `<tr><td>${l}</td><td style="text-align:right">${pd[k] != null ? pct(pd[k]) : '-'}</td><td style="text-align:right">${b ? pct(Math.round(a / b * 1000) / 1000) : 'n/a'}</td><td style="text-align:right">${a} of ${b}${b < MIN ? ' <span class="dim">(needs ' + MIN + ')</span>' : ''}</td></tr>`).join('')}</tbody></table></div>
+      ${isOwner() && ready.length ? `<button class="btn pri" id="useact">Use the ${ready.length} actual ratio${ready.length === 1 ? '' : 's'} with enough data</button>` : ''}<p class="dim" style="font-size:12px;margin-bottom:0">A ratio is only replaced when its base has at least ${MIN} records. Plans recalculate from the new ratios when each person next saves their goals.</p></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">${people.map((m, i) => card(m, (plans || []).find(p => p.member_id === m.id), acts[2 + i] || {})).join('')}</div>
+    <p class="dim" style="font-size:12px">Due by now = plan x ${Math.round(share * 100)}% of the year elapsed. Transactions = registrations in the period. Team totals: ${ytd.calls} calls, ${ytd.appointments} appointments, ${ytd.listings} listings, ${ytd.registered} registrations this year.</p>`;
+  icons();
+  $('#useact') && ($('#useact').onclick = () => confirmSheet('Use the actual ratios?', ready.map(([k, l, a, b]) => l + ': ' + pct(pd[k] || 0) + ' becomes ' + pct(Math.round(a / b * 1000) / 1000)).join('; ') + '. The change is audited.', 'Use actual ratios', async () => {
+    const n = { ...pd }; ready.forEach(([k, , a, b]) => { n[k] = Math.max(0.001, Math.round(a / b * 1000) / 1000); });
+    const { error } = await sb.from('gc_settings').update({ plan_defaults: n, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); await p3Load(); toast('Ratios updated.'); plansPage(); }));
+}
+
+/* ---------- 1-3-5 ---------- */
+let y135 = null;
+async function page135() {
+  const cy = +today().slice(0, 4), hasOne = yy => S.p8.strategy.some(s => s.level === 'one' && s.year === yy);
+  y135 = y135 || (hasOne(cy) ? cy : hasOne(cy + 1) ? cy + 1 : cy);
+  const pg = $('#page'), S8 = S.p8.strategy.filter(s => s.year === y135 && s.status !== 'dropped'), one = S8.find(s => s.level === 'one'), pri = S8.filter(s => s.level === 'priority' && one && s.parent_id === one.id).sort((a, b) => a.position - b.position);
+  pg.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">1-3-5</h1><p class="sub" style="margin:0">One goal, three priorities, five strategies each. Every strategy has an owner, a target, a deadline and a measure, and shows the work that supports it.</p></div>
+    <select class="f" id="y135" style="max-width:120px">${[y135 - 1, y135, y135 + 1].map(v => `<option${v === y135 ? ' selected' : ''}>${v}</option>`).join('')}</select></div><div id="b135"><p class="muted">Loading...</p></div>`;
+  icons(); $('#y135').onchange = e => { y135 = +e.target.value; page135(); };
+  const a = await actuals(y135 + '-01-01', (y135 + 1) + '-01-01', null), el = $('#b135'); if (!el) return;
+  const prog = s => { if (!s.kpi_key || s.target == null || !a || a[s.kpi_key] == null) return ''; const v = Number(a[s.kpi_key]), k = S.p8.kpis.find(x => x.key === s.kpi_key), p = Math.min(1, v / Number(s.target)); return `<div class="row" style="gap:6px;font-size:12px"><div style="flex:1;height:6px;border-radius:3px;background:var(--bd)"><div style="height:6px;border-radius:3px;width:${Math.round(p * 100)}%;background:var(--${p >= 1 ? 'lime' : 'ice'})"></div></div><span>${k ? fmtK(k, v) : v} of ${k ? fmtK(k, Number(s.target)) : s.target}</span></div>`; };
+  const support = s => { const g = S.p8.goals.filter(x => x.strategy_id === s.id); return `<span class="dim" style="font-size:12px">${g.length ? g.length + ' 4-1-1 goal' + (g.length === 1 ? '' : 's') + ' support this' : 'No 4-1-1 goals linked yet'}</span>`; };
+  el.innerHTML = one ? `<div class="hw" style="padding:18px;margin-bottom:14px;border-color:var(--lime-t)"><div class="dim" style="font-size:12px">THE ONE THING ${y135}</div><h2 style="margin:4px 0">${esc(one.title)}</h2><div class="dim" style="font-size:13px">${esc(one.measurement || '')}${one.deadline ? ' · by ' + fmtD(one.deadline + 'T12:00:00Z') : ''}</div>${prog(one)}${isMgr() ? `<button class="btn ghost" data-sedit="${one.id}" style="margin-top:8px">Edit</button>` : ''}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">${[0, 1, 2].map(i => { const p = pri[i]; if (!p) return `<div class="hw" style="padding:16px;border-style:dashed"><b class="dim">Priority ${i + 1}</b>${isMgr() ? `<p><button class="btn" data-padd="${one.id}">Add priority ${i + 1}</button></p>` : '<p class="dim">Not set.</p>'}</div>`;
+      const st = S8.filter(s => s.level === 'strategy' && s.parent_id === p.id).sort((a, b) => a.position - b.position);
+      return `<div class="hw" style="padding:16px"><div class="row" style="justify-content:space-between"><b>Priority ${i + 1}</b>${isMgr() ? `<button class="ib" data-sedit="${p.id}" aria-label="Edit priority">${ic('pencil')}</button>` : ''}</div><div style="font-size:15px;margin:2px 0 8px">${esc(p.title)}</div>
+        ${st.map((s, j) => `<div style="padding:8px 0;border-top:1px solid var(--bd)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><span class="dim mono">${j + 1}.</span> ${esc(s.title)}</span>${isMgr() ? `<button class="ib" data-sedit="${s.id}" aria-label="Edit strategy">${ic('pencil')}</button>` : ''}</div>
+          <div class="row" style="gap:6px;font-size:12px">${av(mem(s.owner_id), 's')}<span>${esc((mem(s.owner_id) || {}).display_name || '')}</span><span class="dim">· ${esc(s.measurement || '')}${s.target != null && !s.kpi_key ? ' · target ' + s.target : ''} · by ${fmtD(s.deadline + 'T12:00:00Z')}</span>${s.status === 'done' ? '<span class="badge b-lime">Done</span>' : ''}</div>${prog(s)}${support(s)}</div>`).join('')}
+        ${isMgr() && st.length < 5 ? `<button class="btn ghost" data-sadd="${p.id}" style="margin-top:8px">Add strategy ${st.length + 1} of 5</button>` : ''}</div>`; }).join('')}</div>`
+    : `<div class="hw" style="padding:16px"><p class="muted">No ONE thing for ${y135} yet.</p>${isMgr() ? `<button class="btn pri" id="oneadd">Set the ONE thing</button>` : ''}</div>`;
+  icons();
+  const form = (row, level, parent) => { const kp = S.p8.kpis.filter(k => !k.finance || isMgr()).map(k => [k.key, k.name]);
+    modal(`<div class="sh"><h3>${row ? 'Edit' : 'Add'} ${level === 'one' ? 'the ONE thing' : level}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fst"><label class="l">Title</label><input class="f" id="stt" maxlength="300" required value="${esc(row ? row.title : '')}">
+      ${level !== 'priority' ? `<div class="g2"><div><label class="l">Owner</label>${whoSel('sto', row ? row.owner_id : S.me.id, false)}</div><div><label class="l">Deadline</label><input class="f" id="std" type="date" value="${esc(row ? row.deadline || '' : y135 + '-12-31')}"${level === 'strategy' ? ' required' : ''}></div>
+        <div><label class="l">Measured by KPI (optional)</label><select class="f" id="stk"><option value="">None</option>${opts(kp, row ? row.kpi_key : '')}</select></div><div><label class="l">Target</label><input class="f" id="stg" type="number" step="any" min="0" value="${row && row.target != null ? row.target : ''}"></div></div>
+        <label class="l">How it is measured</label><input class="f" id="stm" maxlength="500" value="${esc(row ? row.measurement || '' : '')}"${level === 'strategy' ? ' required' : ''} placeholder="For example: listing appointments logged in the Database">` : ''}
+      <div class="row" style="margin-top:10px"><button class="btn pri">Save</button>${row && row.level !== 'one' ? `<button type="button" class="btn ghost" id="stdrop">Drop</button>` : ''}${row && row.level === 'strategy' && row.status !== 'done' ? `<button type="button" class="btn" id="stdone">Mark done</button>` : ''}</div></form>`, () => {
+      $('#fst').onsubmit = async e => { e.preventDefault(); const f = { title: $('#stt').value.trim() };
+        if (level !== 'priority') Object.assign(f, { owner_id: $('#sto').value || null, deadline: $('#std').value || null, kpi_key: $('#stk').value || null, target: $('#stg').value === '' ? null : Number($('#stg').value), measurement: $('#stm').value.trim() || null });
+        if (level === 'strategy' && f.target == null && !f.kpi_key) return toast('Give a target or a KPI.', 'bad');
+        const q = row ? sb.from('gc_strategy').update(f).eq('id', row.id) : sb.from('gc_strategy').insert({ ...f, organisation_id: S.org, year: y135, level, parent_id: parent || null, position: S.p8.strategy.filter(s => s.parent_id === parent).length + 1, created_by: S.me.id });
+        const { error } = await q; if (error) return toast(errMsg(error), 'bad'); closeModal(); await p8Load(); page135(); };
+      $('#stdrop') && ($('#stdrop').onclick = async () => { const { error } = await sb.from('gc_strategy').update({ status: 'dropped' }).eq('id', row.id); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p8Load(); page135(); });
+      $('#stdone') && ($('#stdone').onclick = async () => { const { error } = await sb.from('gc_strategy').update({ status: 'done' }).eq('id', row.id); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p8Load(); page135(); }); }); };
+  $$('[data-sedit]', el).forEach(b => b.onclick = () => { const r = S.p8.strategy.find(s => s.id === b.dataset.sedit); form(r, r.level, r.parent_id); });
+  $$('[data-padd]', el).forEach(b => b.onclick = () => form(null, 'priority', b.dataset.padd));
+  $$('[data-sadd]', el).forEach(b => b.onclick = () => form(null, 'strategy', b.dataset.sadd));
+  $('#oneadd') && ($('#oneadd').onclick = () => form(null, 'one', null));
+}
+
+/* ---------- 4-1-1 ---------- */
+let st411 = null;
+async function page411() {
+  const t = today(); st411 = st411 || { y: +t.slice(0, 4), m: +t.slice(5, 7), who: S.me.id };
+  const { y, m, who } = st411, pg = $('#page'), mf = `${y}-${String(m).padStart(2, '0')}-01`, mt = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+  const weeks = []; for (let w = weekStart(sastMid(mf)); w < mt; w = addDays(w, 7)) weeks.push(w);
+  pg.innerHTML = `<h1 class="big">4-1-1</h1><p class="sub">Annual goals, the month's goals and the weekly commitments that deliver them. Each links back to a 1-3-5 strategy and, where possible, a KPI that counts progress.</p>
+    <div class="row" style="margin-bottom:12px"><button class="ib" data-mm="-1" aria-label="Previous month">${ic('chevron-left')}</button><b>${MN[m - 1]} ${y}</b><button class="ib" data-mm="1" aria-label="Next month">${ic('chevron-right')}</button><select class="f" id="w411" style="max-width:220px"><option value="team"${who === 'team' ? ' selected' : ''}>Team goals</option>${S.members.filter(x => x.status === 'active').map(x => `<option value="${x.id}"${x.id === who ? ' selected' : ''}>${esc(x.display_name)}</option>`).join('')}</select></div><div id="b411"><p class="muted">Loading...</p></div>`;
+  icons(); $$('[data-mm]').forEach(b => b.onclick = () => { let nm = m + +b.dataset.mm, ny = y; if (nm < 1) { nm = 12; ny--; } if (nm > 12) { nm = 1; ny++; } st411 = { ...st411, y: ny, m: nm }; page411(); }); $('#w411').onchange = e => { st411.who = e.target.value; page411(); };
+  const mem411 = who === 'team' ? null : who;
+  const [{ data: cms }, ay, am] = await Promise.all([sb.from('gc_commitments').select('*').eq('organisation_id', S.org).in('week_start', weeks).order('created_at'), actuals(y + '-01-01', (y + 1) + '-01-01', mem411), actuals(mf, mt, mem411)]);
+  const el = $('#b411'); if (!el) return;
+  const G = S.p8.goals.filter(g => g.year === y && (who === 'team' ? !g.member_id : g.member_id === who)), annual = G.filter(g => !g.month), monthly = G.filter(g => g.month === m);
+  const canEdit = who === 'team' ? isMgr() : who === S.me.id || isMgr(), strat = S.p8.strategy.filter(s => s.year === y && s.level === 'strategy' && s.status !== 'dropped');
+  const prog = (g, a) => { if (!g.kpi_key || g.target == null || !a || a[g.kpi_key] == null) return g.target != null ? `<span class="dim" style="font-size:12px">target ${g.target}</span>` : ''; const k = S.p8.kpis.find(x => x.key === g.kpi_key), v = Number(a[g.kpi_key]); return `<span style="font-size:12px">${k ? fmtK(k, v) : v} of ${k ? fmtK(k, Number(g.target)) : g.target} <span class="dim">counted</span></span>`; };
+  const gl = (g, a) => `<div class="te"><span style="flex:1">${esc(g.title)}${g.strategy_id ? ` <span class="dim" style="font-size:12px">· ${esc((S.p8.strategy.find(s => s.id === g.strategy_id) || {}).title || '')}</span>` : ''}</span>${prog(g, a)}${badge(g.status, { open: { label: 'Open', tone: 'ice' }, done: { label: 'Done', tone: 'lime' }, missed: { label: 'Missed', tone: 'red' } })}${canEdit && g.status === 'open' ? `<button class="ib" data-gdone="${g.id}" aria-label="Mark done">${ic('check')}</button>` : ''}</div>`;
+  const wc = (cms || []).filter(c => who === 'team' ? true : c.member_id === who);
+  el.innerHTML = `<div class="g2" style="gap:14px;align-items:start"><div class="hw" style="padding:16px"><div class="row" style="justify-content:space-between"><b>${y} goals</b>${canEdit ? `<button class="btn ghost" data-gadd="year">Add</button>` : ''}</div>${annual.map(g => gl(g, ay)).join('') || '<p class="dim">None yet.</p>'}</div>
+      <div class="hw" style="padding:16px"><div class="row" style="justify-content:space-between"><b>${MN[m - 1]} goals</b>${canEdit ? `<button class="btn ghost" data-gadd="month">Add</button>` : ''}</div>${monthly.map(g => gl(g, am)).join('') || '<p class="dim">None yet.</p>'}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px">${weeks.map((w, i) => { const list = wc.filter(c => c.week_start === w);
+      return `<div class="hw" style="padding:14px"><div class="row" style="justify-content:space-between"><b>Week ${i + 1}</b><span class="dim" style="font-size:12px">${fmtD(w + 'T12:00:00Z')}</span></div>${list.map(c => `<div style="padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px">${who === 'team' ? av(mem(c.member_id), 's') + ' ' : ''}${esc(c.text)}${c.target != null ? ` <span class="dim">(${c.actual != null ? c.actual + ' of ' : 'target '}${c.target})</span>` : ''} ${badge(c.status, { open: { label: 'Open', tone: 'ice' }, done: { label: 'Done', tone: 'lime' }, partial: { label: 'Partial', tone: 'amber' }, missed: { label: 'Missed', tone: 'red' } })}${c.goal_id ? `<div class="dim" style="font-size:11px">for: ${esc((S.p8.goals.find(g => g.id === c.goal_id) || {}).title || '')}</div>` : ''}</div>`).join('') || '<p class="dim" style="font-size:13px">No commitments.</p>'}
+        ${who === S.me.id && S.canWork ? `<button class="btn ghost" data-cadd="${w}" style="margin-top:6px">Add a commitment</button>` : ''}</div>`; }).join('')}</div>
+    <p class="dim" style="font-size:12px">Commitments are closed (done, partly done or missed, with the reason) on the Team Accountability page. Progress marked "counted" comes from the records, not from self-reporting.</p>`;
+  icons();
+  const kp = S.p8.kpis.filter(k => !k.finance || isMgr()).map(k => [k.key, k.name]);
+  $$('[data-gadd]', el).forEach(b => b.onclick = () => modal(`<div class="sh"><h3>${b.dataset.gadd === 'year' ? y + ' goal' : MN[m - 1] + ' goal'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fg4"><label class="l">Goal</label><input class="f" id="g4t" maxlength="300" required>
+      <div class="g2"><div><label class="l">Counted by KPI</label><select class="f" id="g4k"><option value="">None</option>${opts(kp, '')}</select></div><div><label class="l">Target</label><input class="f" id="g4g" type="number" step="any" min="0"></div></div>
+      <label class="l">Supports strategy</label><select class="f" id="g4s"><option value="">None</option>${strat.map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join('')}</select><button class="btn pri" style="margin-top:10px">Save</button></form>`, () => {
+    $('#fg4').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('gc_goals411').insert({ organisation_id: S.org, member_id: who === 'team' ? null : who, year: y, month: b.dataset.gadd === 'year' ? null : m, title: $('#g4t').value.trim(), kpi_key: $('#g4k').value || null, target: $('#g4g').value === '' ? null : Number($('#g4g').value), strategy_id: $('#g4s').value || null, created_by: S.me.id });
+      if (error) return toast(errMsg(error), 'bad'); closeModal(); await p8Load(); page411(); }; }));
+  $$('[data-gdone]', el).forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_goals411').update({ status: 'done', updated_at: new Date().toISOString() }).eq('id', b.dataset.gdone); if (error) return toast(errMsg(error), 'bad'); await p8Load(); page411(); });
+  $$('[data-cadd]', el).forEach(b => b.onclick = () => { const mine = [...annual, ...monthly];
+    modal(`<div class="sh"><h3>Commitment for the week of ${fmtD(b.dataset.cadd + 'T12:00:00Z')}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fc4"><label class="l">Commitment</label><input class="f" id="c4t" maxlength="300" required placeholder="For example: 250 calls to homeowners in Faerie Glen">
+      <div class="g2"><div><label class="l">Target</label><input class="f" id="c4g" type="number" step="any" min="0"></div><div><label class="l">For goal</label><select class="f" id="c4l"><option value="">None</option>${mine.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select></div></div><button class="btn pri" style="margin-top:10px">Save</button></form>`, () => {
+      $('#fc4').onsubmit = async e => { e.preventDefault(); const g = S.p8.goals.find(x => x.id === $('#c4l').value);
+        const { error } = await sb.from('gc_commitments').insert({ organisation_id: S.org, member_id: S.me.id, week_start: b.dataset.cadd, text: $('#c4t').value.trim(), target: $('#c4g').value === '' ? null : Number($('#c4g').value), goal_id: g ? g.id : null, strategy_id: g ? g.strategy_id : null, kpi_key: g ? g.kpi_key : null });
+        if (error) return toast(errMsg(error), 'bad'); closeModal(); page411(); }; }); });
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -3082,7 +3490,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load(); await p5Load(); await p6Load(); await p7Load();
+    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load();
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
