@@ -327,7 +327,7 @@ const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4
 const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check']]],
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
-  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up', '7b'], ['marketing', 'Marketing and Content', 'megaphone', '7b'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy', '7b'], ['training', 'Training', 'graduation-cap', '8b'], ['recruitment', 'Recruitment', 'user-plus', '8b']]],
+  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up'], ['marketing', 'Marketing and Content', 'megaphone'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy'], ['training', 'Training', 'graduation-cap', '8b'], ['recruitment', 'Recruitment', 'user-plus', '8b']]],
   ['Intelligence', [['time', 'Time Intelligence', 'timer'], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart'], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range'], ['plans', 'Business Plans', 'notebook'], ['135', '1-3-5', 'list-ordered'], ['411', '4-1-1', 'list-checks'], ['kpis', 'KPIs', 'target']]],
   ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'settings']]]];
@@ -468,7 +468,7 @@ function realtime() {
       if (S.insp === p.new.item_id && S.inspTab === 'comments') inspector();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_members', filter: f }, async () => { const { data } = await sb.from('gc_members').select('*').eq('organisation_id', S.org).order('created_at'); if (data) S.members = data; soft(); })
-    ; chan = p7Realtime(p6Realtime(p5Realtime(p4Realtime(chan)))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
+    ; chan = p7bRealtime(p7Realtime(p6Realtime(p5Realtime(p4Realtime(chan))))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
 }
 addEventListener('online', () => { S.sync = 'warn'; bar(); start(true); });
 addEventListener('offline', () => { S.sync = 'bad'; bar(); pill(); });
@@ -595,8 +595,8 @@ function metrics() {
     { k: 'time', t: 'Revenue-generating time', a: revMin, b: totalMin, v: totalMin ? hm(revMin) : 'No time yet', recs: [], def: 'Recorded time in the last 7 days classified as revenue generating, out of all recorded time (' + hm(totalMin) + '). Unrecorded time is not counted either way.' },
     S.canWork ? productionMetric() : { k: 'production', t: 'Calls today', off: 4, def: 'Available once your onboarding is complete.' },
     S.canWork ? pipelineMetric() : { k: 'pipeline', t: 'Listings on track', off: 5, def: 'Available once your onboarding is complete.' },
-    S.canWork ? capMetric() : { k: 'cap', t: 'Road to Cap', off: 6, def: 'Available once your onboarding is complete.' },
-    S.canWork ? financeMetric() : { k: 'finance', t: 'Financial targets', off: 6, def: 'Available once your onboarding is complete.' }];
+    S.canWork ? capMetric() : { k: 'cap', t: 'Road to Cap', off: 6, offText: 'After onboarding', def: 'Available once your onboarding is complete.' },
+    S.canWork ? financeMetric() : { k: 'finance', t: 'Financial targets', off: 6, offText: 'After onboarding', def: 'Available once your onboarding is complete.' }];
 }
 function ringSvg(p, tone, off) {
   const r = 22, c = 2 * Math.PI * r, f = off ? 0 : Math.max(0, Math.min(1, p));
@@ -606,7 +606,7 @@ function ringSvg(p, tone, off) {
 function ringTone(m) { if (m.off || !m.b) return 'tx3'; const p = m.a / m.b; return p >= (m.target || 0.8) ? 'lime' : p >= 0.6 ? 'amber' : 'red'; }
 function rail() {
   const ms = metrics();
-  const html = ms.map(m => `<button class="ring ${m.off ? 'off' : ''}" data-ring="${m.k}" aria-label="${esc(m.t)}">${ringSvg(m.b ? m.a / m.b : 0, ringTone(m), m.off)}<div><div class="t">${esc(m.t)}</div><div class="v">${m.off ? `<span class="dim" style="font-size:13px;font-weight:500">Phase ${m.off}</span>` : esc(m.v)}</div></div></button>`).join('');
+  const html = ms.map(m => `<button class="ring ${m.off ? 'off' : ''}" data-ring="${m.k}" aria-label="${esc(m.t)}">${ringSvg(m.b ? m.a / m.b : 0, ringTone(m), m.off)}<div><div class="t">${esc(m.t)}</div><div class="v">${m.off ? `<span class="dim" style="font-size:13px;font-weight:500">${esc(m.offText || 'Phase ' + m.off)}</span>` : esc(m.v)}</div></div></button>`).join('');
   const r = $('#rail'); if (r) { r.innerHTML = `<div class="rail-title">Status</div>` + html; }
   const ri = $('#rail-inline'); if (ri) ri.innerHTML = ms.filter(m => !m.off).map(m => `<button class="ring" data-ring="${m.k}" aria-label="${esc(m.t)}">${ringSvg(m.b ? m.a / m.b : 0, ringTone(m), false)}<div><div class="t">${esc(m.t)}</div><div class="v">${esc(m.v)}</div></div></button>`).join('');
   $$('[data-ring]').forEach(b => b.onclick = () => ringPop(b, ms.find(m => m.k === b.dataset.ring)));
@@ -616,7 +616,7 @@ function ringPop(anchor, m) {
   const p = $('#pop');
   const variance = m.b && m.target ? Math.round((m.a / m.b - m.target) * 100) : null;
   p.innerHTML = `<h3 style="margin:0 0 4px">${esc(m.t)}</h3><p class="muted" style="margin:0 0 10px;font-size:13px">${esc(m.def)}</p>
-    ${m.off ? '<p class="dim">Not connected yet. No figure is shown rather than an invented one.</p>' : `<dl class="kv"><dt>Actual</dt><dd>${esc(m.v)}</dd>${m.target ? `<dt>Target</dt><dd>${Math.round(m.target * 100)}%</dd><dt>Variance</dt><dd style="color:var(--${variance >= 0 ? 'lime' : 'red'})">${variance == null ? 'n/a' : (variance > 0 ? '+' : '') + variance + ' points'}</dd>` : ''}</dl>
+    ${m.off ? (m.offText ? '' : '<p class="dim">Not connected yet. No figure is shown rather than an invented one.</p>') : `<dl class="kv"><dt>Actual</dt><dd>${esc(m.v)}</dd>${m.target ? `<dt>Target</dt><dd>${Math.round(m.target * 100)}%</dd><dt>Variance</dt><dd style="color:var(--${variance >= 0 ? 'lime' : 'red'})">${variance == null ? 'n/a' : (variance > 0 ? '+' : '') + variance + ' points'}</dd>` : ''}</dl>
     ${m.recs.length ? `<div class="rail-title" style="padding:0 0 6px">Underlying records</div>` + m.recs.slice(0, 12).map(i => `<div class="pr" data-open="${i.id}"><span class="mono dim">${esc(i.ref)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.title)}</span>${badge(eff(i))}</div>`).join('') : ''}`}`;
   place(p, anchor); bindOpen(p);
 }
@@ -739,6 +739,9 @@ function page() {
   else if (r === 'finance') { pg.innerHTML = financePage(); wire(); wireFinance(); icons(); return; }
   else if (r === 'cap') { pg.innerHTML = capPage(); wire(); wireCap(); icons(); return; }
   else if (r === 'kpis') { kpisPage(); return; }
+  else if (r === 'growth') { growthPage(); return; }
+  else if (r === 'marketing') { pg.innerHTML = marketingPage(); wire(); wireMarketing(); icons(); return; }
+  else if (r === 'support') { pg.innerHTML = supportPage(); wire(); wireSupport(); icons(); return; }
   else if (r === 'trajectory') { trajectoryPage(); return; }
   else if (r === 'time') { timePage(); return; }
   else if (r === 'planner') { plannerPage(); return; }
@@ -2751,12 +2754,12 @@ function wireCap() {
         const { error } = await sb.from('gc_settings').update({ cap_config: n, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Saved.'); reloadP6(); }; }); });
 }
 function capMetric() {
-  if (!isMgr()) return { k: 'cap', t: 'Road to Cap', off: 6, def: 'Road to Cap is visible to the team leader.' };
+  if (!isMgr()) return { k: 'cap', t: 'Road to Cap', off: 6, offText: 'Team leader only', def: 'Road to Cap is visible to the team leader.' };
   const M = capModel(); return { k: 'cap', t: 'Road to Cap', a: M.have, b: M.cap, v: Math.round(M.have / M.cap * 100) + '%', target: Math.min(1, (Date.now() - new Date(M.cy.start)) / (new Date(M.cy.deadline) - new Date(M.cy.start))) || 0.5, recs: [], def: R0(M.have) + ' of ' + R0(M.cap) + ' company dollar (MAPP-verified plus verified statements not yet in MAPP). Target ' + M.cy.deadline + '. The ring turns green when you are ahead of the straight-line pace to the target date.' };
 }
 function financeMetric() {
   if (!isMgr()) { const mine = S.allocs.filter(a => a.member_id === S.me.id); return { k: 'finance', t: 'My earnings', a: mine.filter(a => a.status === 'paid').length, b: mine.length, v: R0(mine.reduce((s, a) => s + Number(a.amount), 0)), recs: [], def: 'Your allocations from verified commission. The ring shows the share already paid.' }; }
-  const tgt = (P3.settings.finance_targets || {}).annual_net_commission; if (!tgt) return { k: 'finance', t: 'Financial targets', off: 6, def: 'Set an annual net commission target in Finance.' };
+  const tgt = (P3.settings.finance_targets || {}).annual_net_commission; if (!tgt) return { k: 'finance', t: 'Financial targets', off: 6, offText: 'Not set yet', def: 'Set an annual net commission target in Finance.' };
   const net = financeRows().reduce((s, r) => s + r.net, 0); return { k: 'finance', t: 'Net commission', a: net, b: tgt, v: Math.round(net / tgt * 100) + '%', recs: [], def: 'Net commission received on verified statements this cap year, against your target of ' + R0(tgt) + '.' };
 }
 
@@ -3473,6 +3476,208 @@ async function page411() {
         if (error) return toast(errMsg(error), 'bad'); closeModal(); page411(); }; }); });
 }
 
+/* ================= Phase 7b: Growth Engine, Marketing and Content, Support Tickets ================= */
+// Marketing email goes from the owner's Gmail under the owner's name, only to contacts with consent or existing clients, with an
+// unsubscribe link; the team is told why each campaign went out. Content needs approval before it is scheduled. Tickets have SLAs.
+S.p7b = { camps: [], content: [], tickets: [], kb: [] };
+const CPST = { draft: { label: 'Draft', tone: 'grey' }, pending_approval: { label: 'Waiting for approval', tone: 'amber' }, scheduled: { label: 'Scheduled', tone: 'ice' }, sending: { label: 'Sending', tone: 'violet' }, sent: { label: 'Sent', tone: 'lime' }, paused: { label: 'Paused', tone: 'amber' }, cancelled: { label: 'Cancelled', tone: 'grey' } };
+const PILLARS = [['seller_education', 'Seller education'], ['buyer_education', 'Buyer education'], ['property_marketing', 'Property marketing'], ['market_commentary', 'Market commentary'], ['agent_development', 'Agent development'], ['business_systems', 'Business systems'], ['ai_technology', 'AI and technology'], ['leadership', 'Leadership'], ['personal_development', 'Personal development'], ['faith_leadership', 'Faith-based leadership']];
+const CHANNELS = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linkedin', 'LinkedIn'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['whatsapp_status', 'WhatsApp status'], ['email', 'Email'], ['website', 'Website']];
+const FORMATS = [['post', 'Post'], ['reel', 'Reel'], ['story', 'Story'], ['carousel', 'Carousel'], ['video', 'Video'], ['article', 'Article'], ['email', 'Email'], ['live', 'Live']];
+const MCST = [['idea', 'Idea', 'grey'], ['scripting', 'Scripting', 'ice'], ['recording', 'Recording', 'ice'], ['editing', 'Editing', 'ice'], ['approval', 'Approval', 'amber'], ['scheduled', 'Scheduled', 'violet'], ['published', 'Published', 'lime'], ['archived', 'Archived', 'grey']];
+const TKST = { new: { label: 'New', tone: 'ice' }, in_progress: { label: 'In progress', tone: 'violet' }, waiting_requester: { label: 'Waiting for requester', tone: 'amber' }, escalated: { label: 'Escalated', tone: 'red' }, resolved: { label: 'Resolved', tone: 'lime' }, closed: { label: 'Closed', tone: 'grey' } };
+const TKPRI = { critical: { label: 'Critical', tone: 'red' }, high: { label: 'High', tone: 'amber' }, medium: { label: 'Medium', tone: 'ice' }, low: { label: 'Low', tone: 'grey' } };
+const TKCAT = [['technology', 'Technology'], ['listing', 'Listing'], ['transaction', 'Transaction'], ['documents', 'Documents'], ['marketing', 'Marketing'], ['client_service', 'Client service'], ['finance', 'Finance'], ['other', 'Other']];
+const csv = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+const HELP_URL = 'https://www.mret.co.za/help/';
+
+async function p7bLoad() {
+  const [c, m, t, k] = await Promise.all([sb.from('gc_campaigns').select('*').eq('organisation_id', S.org).order('created_at', { ascending: false }).limit(100), sb.from('gc_content').select('*').eq('organisation_id', S.org).order('created_at', { ascending: false }).limit(300),
+    sb.from('gc_tickets').select('*').eq('organisation_id', S.org).order('created_at', { ascending: false }).limit(300), sb.from('gc_kb_articles').select('*').eq('organisation_id', S.org).order('updated_at', { ascending: false }).limit(200)]);
+  S.p7b = { camps: c.data || [], content: m.data || [], tickets: t.data || [], kb: k.data || [] };
+}
+function p7bRealtime(ch) {
+  return ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_tickets', filter: 'organisation_id=eq.' + S.org }, async () => { await p7bLoad(); if (S.route === 'support' && !$('#modal.show')) page(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_campaigns', filter: 'organisation_id=eq.' + S.org }, async () => { await p7bLoad(); if (S.route === 'growth' && !$('#modal.show')) page(); });
+}
+
+/* ---------- Growth Engine ---------- */
+let growTab = 'campaigns';
+async function growthPage() {
+  const pg = $('#page'), cap = ((P3.settings.comms_config || {}).campaign_daily_cap) || 150;
+  pg.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Growth Engine</h1><p class="sub" style="margin:0">Campaigns go out from ${esc((S.members.find(m => m.access === 'owner') || {}).display_name || 'the owner')}'s Gmail under that name, only to contacts with marketing consent or existing clients, with an unsubscribe link. Up to ${cap} emails a day. The team is told why each campaign went out.</p></div>
+    <div class="row">${isOwner() ? `<button class="btn ghost" id="gcap">Daily limit</button>` : ''}${S.canWork ? `<button class="btn pri" id="gnew">${ic('plus', 'sm')}New campaign</button>` : ''}</div></div>
+    <div class="row" style="margin-bottom:12px">${[['campaigns', 'Campaigns'], ['optouts', 'Opt-outs and consent']].map(([k, l]) => `<button class="btn ${growTab === k ? 'pri' : ''}" data-gt="${k}">${l}</button>`).join('')}</div><div id="grb"><p class="muted">Loading...</p></div>`;
+  icons(); $$('[data-gt]').forEach(b => b.onclick = () => { growTab = b.dataset.gt; growthPage(); }); $('#gnew') && ($('#gnew').onclick = () => campForm(null));
+  $('#gcap') && ($('#gcap').onclick = () => modal(`<div class="sh"><h3>Daily email limit</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fgcap"><label class="l">Campaign emails per day (all campaigns together)</label><input class="f" id="gcv" type="number" min="1" max="450" value="${cap}"><p class="dim" style="font-size:12px">A personal Gmail allows about 500 emails a day in total, including your own. Bigger campaigns spread over several days.</p><button class="btn pri">Save</button></form>`, () => {
+    $('#fgcap').onsubmit = async e => { e.preventDefault(); const v = Math.max(1, Math.min(450, num($('#gcv').value) || 150)); const { error } = await sb.from('gc_settings').update({ comms_config: { ...(P3.settings.comms_config || {}), campaign_daily_cap: v }, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p3Load(); growthPage(); }; }));
+  const el = $('#grb');
+  if (growTab === 'optouts') {
+    const all = [...S.contacts.values()].filter(c => !c.merged_into), oo = all.filter(c => c.consent_status === 'opted_out'), ok_ = all.filter(c => c.consent_status === 'granted' || ['client', 'past_client'].includes(c.status) || (c.categories || []).includes('past_client'));
+    el.innerHTML = `<div class="row" style="gap:12px;margin-bottom:14px">${[['Can receive marketing', ok_.length], ['Opted out', oo.length], ['No consent recorded', all.length - ok_.length - oo.length]].map(([l, v]) => `<div class="hw" style="padding:12px 16px;flex:1;min-width:160px"><div class="dim" style="font-size:11px">${l}</div><b class="num" style="font-size:22px">${v}</b></div>`).join('')}</div>
+      <div class="hw" style="padding:16px"><b>Opted out</b><p class="dim" style="font-size:12px;margin:2px 0 8px">These contacts are never sent marketing again. Replies about their own property or request still reach them. Record consent on the contact in the Database (with how it was given).</p>${oo.map(c => `<div class="te"><span class="mono dim">${esc(c.ref)}</span><span style="flex:1">${esc(cname(c))}</span><span class="dim" style="font-size:12px">${esc(c.consent_basis || '')} ${c.consent_at ? fmtD(c.consent_at) : ''}</span></div>`).join('') || '<p class="dim">Nobody has opted out.</p>'}</div>`;
+    return icons();
+  }
+  const camps = S.p7b.camps, stats = await Promise.all(camps.slice(0, 30).map(k => sb.rpc('gc_campaign_stats', { p_campaign: k.id }).then(r => r.data || {})));
+  if (!$('#grb')) return;
+  el.innerHTML = camps.length ? camps.map((k, i) => { const s = stats[i] || {}; return `<div class="hw" style="padding:14px 16px;margin-bottom:10px;cursor:pointer" data-camp="${k.id}"><div class="row" style="justify-content:space-between"><div class="row" style="gap:8px"><span class="mono dim">${esc(k.ref)}</span><b>${esc(k.name)}</b>${badge(k.status, CPST)}<span class="badge b-grey">${k.channel === 'email' ? 'Email' : 'WhatsApp'}${k.kind === 'birthday' ? ', birthdays' : ''}</span></div><span class="dim" style="font-size:12px">${esc((mem(k.created_by) || {}).display_name || '')} · ${fmtD(k.created_at)}</span></div>
+      <div style="font-size:13.5px;margin:4px 0"><span class="dim">Why:</span> ${esc(k.purpose)}</div>${s.sent != null && (s.sent || s.queued || s.skipped) ? `<div class="row" style="gap:14px;font-size:13px"><span><b>${s.sent}</b> sent</span><span><b>${s.queued}</b> waiting</span><span><b>${s.replied}</b> replied</span><span><b>${s.opportunities}</b> opportunities within 30 days</span><span class="dim">${s.skipped + s.opted_out} left out</span>${s.failed ? `<span style="color:var(--red)">${s.failed} failed</span>` : ''}</div>` : ''}</div>`; }).join('')
+    : '<div class="hw" style="padding:16px"><p class="muted" style="margin:0">No campaigns yet. Start one with New campaign.</p></div>';
+  icons(); $$('[data-camp]', el).forEach(d => d.onclick = () => campSheet(d.dataset.camp));
+}
+function campForm(k) {
+  const a = (k && k.audience) || {}, ck = (name, list, sel) => list.map(([v, l]) => `<label class="row" style="gap:4px;font-size:13px"><input type="checkbox" name="${name}" value="${v}"${(sel || []).includes(v) ? ' checked' : ''}>${esc(l)}</label>`).join('');
+  modal(`<div class="sh"><h3>${k ? 'Edit ' + esc(k.ref) : 'New campaign'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fcamp">
+    <label class="l">Name</label><input class="f" id="kn" maxlength="120" required value="${esc(k ? k.name : '')}" placeholder="For example: Lynnwood sales update">
+    <label class="l">Why are we sending this? (the team sees this)</label><textarea class="f" id="kp" maxlength="600" required placeholder="For example: tell Lynnwood owners about two recent sales above asking, to book valuations">${esc(k ? k.purpose : '')}</textarea>
+    <div class="g2"><div><label class="l">Channel</label><select class="f" id="kc">${opts([['email', 'Email (from the owner\'s Gmail)'], ['whatsapp', 'WhatsApp (tap to send, one by one)']], k ? k.channel : 'email')}</select></div><div><label class="l">Type</label><select class="f" id="kk">${opts([['one_off', 'One-off'], ['birthday', 'Birthday greetings (every day)']], k ? k.kind : 'one_off')}</select></div></div>
+    <label class="l">Audience: categories</label><div class="row">${ck('ac', CATS, a.categories)}</div><label class="l">Status</label><div class="row">${ck('as', CSTAT.map(x => [x[0], x[1]]), a.statuses)}</div><label class="l">Prospecting stream</label><div class="row">${ck('am', STREAMS, a.streams)}</div>
+    <div class="g2"><div><label class="l">Suburbs (comma separated)</label><input class="f" id="asu" value="${esc((a.suburbs || []).join(', '))}"></div><div><label class="l">Tags (comma separated)</label><input class="f" id="atg" value="${esc((a.tags || []).join(', '))}"></div></div>
+    <label class="l" id="ksl">Subject</label><input class="f" id="ks" maxlength="200" value="${esc(k ? k.subject || '' : '')}"><label class="l">Message</label><textarea class="f" id="kb" maxlength="10000" style="min-height:140px" required>${esc(k ? k.body : 'Hi {{first_name}},\n\n')}</textarea>
+    <p class="dim" style="font-size:12px">Merge fields: {{first_name}}, {{last_name}}, {{suburb}}, {{agent_name}}. An unsubscribe line is added to every email automatically.</p>
+    <div><label class="l">Send from (optional)</label><input class="f" id="kw" type="datetime-local" value="${esc(k && k.scheduled_at ? toLocal(k.scheduled_at) : '')}"></div><button class="btn pri" style="margin-top:10px">Save draft</button></form>`, () => {
+    const sync = () => { const e = $('#kc').value === 'email'; $('#ks').style.display = $('#ksl').style.display = e ? '' : 'none'; }; $('#kc').onchange = sync; sync();
+    $('#fcamp').onsubmit = async e => { e.preventDefault(); const ch = $('#kc').value;
+      const f = { name: $('#kn').value.trim(), purpose: $('#kp').value.trim(), channel: ch, kind: $('#kk').value, subject: ch === 'email' ? $('#ks').value.trim() : null, body: $('#kb').value.trim(), scheduled_at: fromLocal($('#kw').value),
+        audience: { categories: $$('[name=ac]:checked').map(x => x.value), statuses: $$('[name=as]:checked').map(x => x.value), streams: $$('[name=am]:checked').map(x => x.value), suburbs: csv($('#asu').value), tags: csv($('#atg').value) } };
+      if (f.purpose.length < 10) return toast('Write why we are sending it (at least a sentence).', 'bad'); if (ch === 'email' && !f.subject) return toast('Give the email a subject.', 'bad');
+      const q = k ? sb.from('gc_campaigns').update({ ...f, updated_at: new Date().toISOString() }).eq('id', k.id).select().single() : sb.from('gc_campaigns').insert({ ...f, organisation_id: S.org, created_by: S.me.id }).select().single();
+      const { data, error } = await q; if (error) return toast(errMsg(error), 'bad'); closeModal(); await p7bLoad(); campSheet(data.id); }; });
+}
+async function campSheet(id) {
+  const k = S.p7b.camps.find(x => x.id === id); if (!k) return;
+  const [{ data: au }, { data: st }, { data: rec }] = await Promise.all([sb.rpc('gc_campaign_audience', { p_campaign: id }), sb.rpc('gc_campaign_stats', { p_campaign: id }), k.channel === 'whatsapp' && k.status === 'sending' ? sb.from('gc_campaign_recipients').select('*').eq('campaign_id', id).eq('status', 'queued').limit(200) : { data: [] }]);
+  const mine = k.created_by === S.me.id, editable = ['draft', 'pending_approval'].includes(k.status) && (mine || isMgr()), a = au || {}, s = st || {};
+  modal(`<div class="sh"><h3>${esc(k.ref)} ${esc(k.name)}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><div class="row" style="gap:6px;margin-bottom:6px">${badge(k.status, CPST)}<span class="badge b-grey">${k.channel === 'email' ? 'Email' : 'WhatsApp'}</span></div>
+    <dl class="kv" style="font-size:13.5px"><dt>Why</dt><dd>${esc(k.purpose)}</dd>${k.subject ? `<dt>Subject</dt><dd>${esc(k.subject)}</dd>` : ''}<dt>Message</dt><dd><pre style="white-space:pre-wrap;font:inherit;margin:0">${esc(k.body)}</pre></dd>
+      ${k.kind === 'one_off' && !k.launched_at ? `<dt>Audience now</dt><dd><b>${a.eligible || 0}</b> will receive it, of ${a.matched || 0} matching.${Object.entries(a.skipped || {}).map(([r, n]) => ` ${n} ${esc(r)}.`).join('')}${a.duplicates ? ' ' + a.duplicates + ' duplicate addresses.' : ''}</dd>` : ''}
+      ${k.launched_at ? `<dt>Results</dt><dd>${s.sent || 0} sent, ${s.queued || 0} waiting, ${s.replied || 0} replied, ${s.opportunities || 0} opportunities within 30 days, ${s.unsubscribed || 0} unsubscribed, ${(s.skipped || 0) + (s.opted_out || 0)} left out${s.failed ? ', ' + s.failed + ' failed' : ''}.</dd>` : ''}
+      ${k.approved_by ? `<dt>Approved by</dt><dd>${esc((mem(k.approved_by) || {}).display_name || '')} ${fmtD(k.approved_at)}</dd>` : ''}</dl>
+    ${(rec || []).length ? `<b>Send on WhatsApp (${rec.length} to go)</b><p class="dim" style="font-size:12px;margin:2px 0 6px">Open WhatsApp, press send there, then mark it sent here.</p>${rec.slice(0, 40).map(r => `<div class="te"><span style="flex:1">${esc(cname(S.contacts.get(r.contact_id)))}</span><button class="btn" data-wa="${r.id}|${r.contact_id}|${esc(r.address || '')}">${ic('message-circle', 'sm')}Open WhatsApp</button><button class="btn ghost" data-wsent="${r.id}">Mark sent</button></div>`).join('')}` : ''}
+    <div class="row" style="margin-top:12px">${editable ? `<button class="btn" id="cped">Edit</button>` : ''}${k.status === 'draft' && !isMgr() && mine ? `<button class="btn pri" id="cpsub">Submit for approval</button>` : ''}
+      ${isMgr() && ['draft', 'pending_approval', 'paused'].includes(k.status) ? `<button class="btn pri" id="cplaunch">${k.status === 'paused' ? 'Resume' : 'Approve and launch'}</button>` : ''}${isMgr() && ['sending', 'scheduled'].includes(k.status) ? `<button class="btn" id="cppause">Pause</button>` : ''}
+      ${editable || (isMgr() && ['paused', 'scheduled'].includes(k.status)) ? `<button class="btn ghost" id="cpcan">Cancel campaign</button>` : ''}</div></div>`, () => {
+    $('#cped') && ($('#cped').onclick = () => campForm(k));
+    $('#cpsub') && ($('#cpsub').onclick = async () => { const { error } = await sb.rpc('gc_campaign_submit', { p_campaign: k.id }); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p7bLoad(); toast('Sent to the owner for approval.'); growthPage(); });
+    $('#cplaunch') && ($('#cplaunch').onclick = () => confirmSheet(k.status === 'paused' ? 'Resume this campaign?' : 'Approve and launch?', (k.channel === 'email' ? `${k.kind === 'birthday' ? 'Birthday emails' : (a.eligible || 0) + ' emails'} will go from your Gmail under your name, up to the daily limit.` : `${a.eligible || 0} WhatsApp messages will be listed for the team to send one by one.`) + ' Everyone on the team is notified with the reason: "' + k.purpose + '".', k.status === 'paused' ? 'Resume' : 'Launch', async () => {
+      const { data, error } = await sb.rpc('gc_campaign_launch', { p_campaign: k.id }); if (error) return toast(errMsg(error), 'bad'); await p7bLoad();
+      success('Campaign launched', [['Recipients', String((data || {}).queued ?? '')], ['Left out', String((data || {}).skipped ?? '')], ['Team told', 'Yes, with the reason']], k.channel === 'email' ? 'The Mailer sends them within the daily limit.' : 'Open Growth Engine to send the WhatsApp messages.'); growthPage(); }));
+    $('#cppause') && ($('#cppause').onclick = async () => { const { error } = await sb.from('gc_campaigns').update({ status: 'paused', updated_at: new Date().toISOString() }).eq('id', k.id); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p7bLoad(); growthPage(); });
+    $('#cpcan') && ($('#cpcan').onclick = () => confirmSheet('Cancel this campaign?', 'Nothing more is sent. What was already sent stays in the history.', 'Cancel campaign', async () => { const { error } = await sb.from('gc_campaigns').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', k.id); if (error) return toast(errMsg(error), 'bad'); await p7bLoad(); growthPage(); }));
+    $$('[data-wa]').forEach(b => b.onclick = async () => { const [, cid, to] = b.dataset.wa.split('|'); const { data } = await sb.rpc('gc_render', { p_text: k.body, p_contact: cid, p_member: (S.members.find(m => m.access === 'owner') || S.me).id, p_extra: {} }); window.open('https://wa.me/' + digits(to) + '?text=' + encodeURIComponent(data || k.body), '_blank', 'noopener'); });
+    $$('[data-wsent]').forEach(b => b.onclick = async () => { const { error } = await sb.rpc('gc_campaign_mark_sent', { p_recipient: +b.dataset.wsent }); if (error) return toast(errMsg(error), 'bad'); b.closest('.te').remove(); toast('Marked sent and logged on the contact.'); });
+  });
+}
+
+/* ---------- Marketing and Content ---------- */
+let mcView = 'pipeline';
+function marketingPage() {
+  const L = S.p7b.content.filter(c => c.status !== 'archived'), PN = Object.fromEntries(PILLARS), MS = Object.fromEntries(MCST.map(x => [x[0], { label: x[1], tone: x[2] }]));
+  const leads = c => [...S.contacts.values()].filter(x => x.source_detail && x.source_detail.toUpperCase().includes(c.tracking_code)).length;
+  const pub = S.p7b.content.filter(c => c.status === 'published' && c.publish_at && Date.now() - new Date(c.publish_at) < 30 * 864e5);
+  const card = c => `<div class="hw" style="padding:10px 12px;margin-bottom:8px;cursor:pointer" data-mc="${c.id}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:13.5px">${esc(c.title)}</b><span class="mono dim" style="font-size:11px">${esc(c.tracking_code || c.ref)}</span></div>
+    <div class="row" style="gap:6px;font-size:12px;margin-top:4px">${av(mem(c.owner_id), 's')}<span class="dim">${esc(PN[c.pillar] || '')} · ${esc((c.channels || []).join(', '))}</span>${c.publish_at ? `<span class="dim">· ${fmtD(c.publish_at)}</span>` : c.due_on ? `<span class="dim">· due ${fmtD(c.due_on + 'T12:00:00Z')}</span>` : ''}</div></div>`;
+  let body;
+  if (mcView === 'pipeline') body = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">${MCST.filter(s => s[0] !== 'archived').map(([k, l, t]) => { const list = L.filter(c => c.status === k); return `<div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="badge b-${t}">${l}</span><span class="dim" style="font-size:12px">${list.length}</span></div>${list.map(card).join('')}</div>`; }).join('')}</div>`;
+  else if (mcView === 'calendar') { const w0 = weekStart(Date.now()); body = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">${[0, 1, 2, 3].map(i => { const f = new Date(new Date(w0 + 'T00:00:00+02:00').getTime() + i * 6048e5), t = new Date(+f + 6048e5), list = L.filter(c => { const d = c.publish_at ? new Date(c.publish_at) : c.due_on ? new Date(c.due_on + 'T12:00:00+02:00') : null; return d && d >= f && d < t; });
+      return `<div class="hw" style="padding:12px"><b>Week of ${fmtD(f)}</b><div style="margin-top:8px">${list.map(card).join('') || '<p class="dim" style="font-size:13px">Nothing planned.</p>'}</div></div>`; }).join('')}</div><p class="dim" style="font-size:12px">Plan a week ahead so nothing is posted last minute. Items show on their publishing date, or their due date until they are scheduled.</p>`; }
+  else body = `<div class="row" style="gap:12px;margin-bottom:14px">${[['Published (30 days)', pub.length], ['Reach', pub.reduce((s, c) => s + (c.reach || 0), 0)], ['Engagement', pub.reduce((s, c) => s + (c.engagement || 0), 0)], ['Enquiries', pub.reduce((s, c) => s + (c.enquiries || 0), 0)], ['Leads captured', pub.reduce((s, c) => s + leads(c), 0)]].map(([l, v]) => `<div class="hw" style="padding:12px 16px;flex:1;min-width:130px"><div class="dim" style="font-size:11px">${l}</div><b class="num" style="font-size:22px">${v}</b></div>`).join('')}</div>
+    <div class="tbl-wrap hw"><table class="tbl"><thead><tr><th>Pillar</th><th style="text-align:right">Published</th><th style="text-align:right">Reach</th><th style="text-align:right">Engagement</th><th style="text-align:right">Enquiries</th><th style="text-align:right">Leads captured</th></tr></thead><tbody>${PILLARS.map(([k, l]) => { const p = pub.filter(c => c.pillar === k); return p.length ? `<tr><td>${l}</td><td style="text-align:right">${p.length}</td><td style="text-align:right">${p.reduce((s, c) => s + (c.reach || 0), 0)}</td><td style="text-align:right">${p.reduce((s, c) => s + (c.engagement || 0), 0)}</td><td style="text-align:right">${p.reduce((s, c) => s + (c.enquiries || 0), 0)}</td><td style="text-align:right">${p.reduce((s, c) => s + leads(c), 0)}</td></tr>` : ''; }).join('') || '<tr><td colspan="6" class="dim">Nothing published in the last 30 days.</td></tr>'}</tbody></table></div>
+    <p class="dim" style="font-size:12px">Reach, engagement and enquiries are typed in from each platform (self-reported). Leads captured are counted: contacts whose source detail carries the post's tracking code (for example ${esc((L[0] || {}).tracking_code || 'MC-0001')}).</p>`;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Marketing and Content</h1><p class="sub" style="margin:0">From idea to published post, with approval before anything is scheduled.</p></div>${S.canWork ? `<button class="btn pri" id="mcnew">${ic('plus', 'sm')}New content</button>` : ''}</div>
+    <div class="row" style="margin-bottom:12px">${[['pipeline', 'Production'], ['calendar', 'Calendar'], ['results', 'Results']].map(([k, l]) => `<button class="btn ${mcView === k ? 'pri' : ''}" data-mv="${k}">${l}</button>`).join('')}</div>${body}`;
+}
+function wireMarketing() {
+  $$('[data-mv]').forEach(b => b.onclick = () => { mcView = b.dataset.mv; page(); });
+  $('#mcnew') && ($('#mcnew').onclick = () => contentForm(null));
+  $$('[data-mc]').forEach(d => d.onclick = () => contentForm(S.p7b.content.find(c => c.id === d.dataset.mc)));
+}
+function contentForm(c) {
+  const ck = (name, list, sel) => list.map(([v, l]) => `<label class="row" style="gap:4px;font-size:13px"><input type="checkbox" name="${name}" value="${v}"${(sel || []).includes(v) ? ' checked' : ''}>${esc(l)}</label>`).join('');
+  const st = c ? c.status : 'idea', canApprove = c && isMgr() && !c.approved_at;
+  modal(`<div class="sh"><h3>${c ? esc(c.ref) + ' ' + esc(c.title) : 'New content'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fmc">
+    <label class="l">Title</label><input class="f" id="mt" maxlength="200" required value="${esc(c ? c.title : '')}" placeholder="For example: 5 mistakes sellers make in December">
+    <div class="g2"><div><label class="l">Content pillar</label><select class="f" id="mp">${opts(PILLARS, c ? c.pillar : 'seller_education')}</select></div><div><label class="l">Format</label><select class="f" id="mf">${opts(FORMATS, c ? c.format : 'post')}</select></div>
+      <div><label class="l">Owner</label>${whoSel('mo', c ? c.owner_id : S.me.id, false)}</div><div><label class="l">Stage</label><select class="f" id="ms">${opts(MCST.map(x => [x[0], x[1]]), st)}</select></div>
+      <div><label class="l">Due</label><input class="f" id="md" type="date" value="${esc(c ? c.due_on || '' : '')}"></div><div><label class="l">Publish at</label><input class="f" id="mpa" type="datetime-local" value="${esc(c && c.publish_at ? toLocal(c.publish_at) : '')}"></div></div>
+    <label class="l">Channels</label><div class="row">${ck('mch', CHANNELS, c ? c.channels : [])}</div>
+    <label class="l">Script or caption</label><textarea class="f" id="msc" maxlength="10000" style="min-height:90px">${esc(c ? c.script || '' : '')}</textarea>
+    ${c ? `<label class="l">Published link</label><input class="f" id="mu" value="${esc(c.published_url || '')}" placeholder="https://">
+      <div class="g2"><div><label class="l">Reach</label><input class="f" id="mr" type="number" min="0" value="${c.reach ?? ''}"></div><div><label class="l">Engagement</label><input class="f" id="me" type="number" min="0" value="${c.engagement ?? ''}"></div><div><label class="l">Enquiries</label><input class="f" id="mq" type="number" min="0" value="${c.enquiries ?? ''}"></div><div><label class="l">Tracking code</label><input class="f mono" value="${esc(c.tracking_code || '')}" readonly></div></div>
+      <p class="dim" style="font-size:12px">Put the tracking code in the link or ask people to mention it; contacts captured with it in their source detail count as leads from this post. ${c.approved_at ? 'Approved by ' + esc((mem(c.approved_by) || {}).display_name || '') + ' ' + fmtD(c.approved_at) + '.' : 'Not approved yet: it cannot be scheduled or published until the owner or a manager approves it.'}</p>` : ''}
+    <div class="row" style="margin-top:10px"><button class="btn pri">Save</button>${canApprove ? `<button type="button" class="btn" id="mapp">Approve</button>` : ''}</div></form>`, () => {
+    $('#fmc').onsubmit = async e => { e.preventDefault();
+      const f = { title: $('#mt').value.trim(), pillar: $('#mp').value, format: $('#mf').value, owner_id: $('#mo').value || null, status: $('#ms').value, due_on: $('#md').value || null, publish_at: fromLocal($('#mpa').value), channels: $$('[name=mch]:checked').map(x => x.value), script: $('#msc').value.trim() || null };
+      if (c) Object.assign(f, { published_url: $('#mu').value.trim() || null, reach: $('#mr').value === '' ? null : num($('#mr').value), engagement: $('#me').value === '' ? null : num($('#me').value), enquiries: $('#mq').value === '' ? null : num($('#mq').value) });
+      const { error } = c ? await sb.from('gc_content').update(f).eq('id', c.id) : await sb.from('gc_content').insert({ ...f, organisation_id: S.org, created_by: S.me.id });
+      if (error) return toast(/approved before/.test(errMsg(error)) ? 'It needs approval before it can be scheduled or published.' : errMsg(error), 'bad'); closeModal(); await p7bLoad(); page(); };
+    $('#mapp') && ($('#mapp').onclick = async () => { const { error } = await sb.from('gc_content').update({ approved_by: S.me.id, approved_at: new Date().toISOString() }).eq('id', c.id); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p7bLoad(); toast('Approved.'); page(); }); });
+}
+
+/* ---------- Support Tickets ---------- */
+let tkTab = 'open', tkMine = false;
+function supportPage() {
+  const T = S.p7b.tickets.filter(t => (tkTab === 'open' ? !['resolved', 'closed'].includes(t.status) : tkTab === 'done' ? ['resolved', 'closed'].includes(t.status) : true) && (!tkMine || t.owner_id === S.me.id || t.requester_member_id === S.me.id));
+  const late = t => !['resolved', 'closed'].includes(t.status) && ((!t.first_response_at && new Date(t.first_response_due) < Date.now()) || new Date(t.resolution_due) < Date.now());
+  const recent = S.p7b.tickets.filter(t => Date.now() - new Date(t.created_at) < 30 * 864e5), byCat = TKCAT.map(([k, l]) => [k, l, recent.filter(t => t.category === k)]).filter(x => x[2].length >= 3);
+  let body;
+  if (tkTab === 'kb') body = `<div class="row" style="justify-content:flex-end;margin-bottom:8px">${S.canWork ? `<button class="btn" id="kbnew">${ic('plus', 'sm')}New article</button>` : ''}</div>${S.p7b.kb.map(a => `<div class="hw" style="padding:12px 16px;margin-bottom:8px;cursor:pointer" data-kb="${a.id}"><div class="row" style="justify-content:space-between"><b>${esc(a.title)}</b><span class="badge b-${a.audience === 'public' ? 'lime' : 'grey'}">${a.audience === 'public' ? 'Clients see this' : 'Team only'}</span></div><div class="dim" style="font-size:12.5px">${esc(a.body.slice(0, 160))}${a.body.length > 160 ? '...' : ''}</div></div>`).join('') || '<div class="hw" style="padding:16px"><p class="muted" style="margin:0">No articles yet. Turn a resolved ticket into one so the question is answered once.</p></div>'}
+    <p class="dim" style="font-size:12px">Articles marked for clients appear on <a href="${HELP_URL}" target="_blank" rel="noopener">${HELP_URL}</a>.</p>`;
+  else body = `${byCat.length ? `<div class="hw" style="padding:12px 16px;margin-bottom:12px;border-color:var(--amber-t)"><b>Recurring issues (last 30 days)</b>${byCat.map(([k, l, list]) => `<div class="row" style="justify-content:space-between;padding:4px 0"><span>${l}: ${list.length} tickets</span>${isMgr() ? `<button class="btn ghost" data-train="${k}">Plan training on this</button>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="tbl-wrap hw"><table class="tbl" style="min-width:760px"><thead><tr><th>Ticket</th><th>From</th><th>Priority</th><th>Status</th><th>Owner</th><th>Due</th></tr></thead><tbody>${T.map(t => `<tr data-tk="${t.id}" style="cursor:pointer"><td><span class="mono dim">${esc(t.ref)}</span> <b>${esc(t.subject)}</b><div class="dim" style="font-size:12px">${esc(Object.fromEntries(TKCAT)[t.category] || '')}</div></td>
+      <td>${t.source === 'client' ? esc(t.requester_name || t.requester_email) + ' <span class="badge b-violet">Client</span>' : esc((mem(t.requester_member_id) || {}).display_name || '')}</td><td>${badge(t.priority, TKPRI)}</td><td>${badge(t.status, TKST)}${late(t) ? ' <span class="badge b-red">Past SLA</span>' : ''}</td><td>${esc((mem(t.owner_id) || {}).display_name || '')}</td>
+      <td class="dim" style="font-size:12px">${['resolved', 'closed'].includes(t.status) ? fmtD(t.resolved_at || t.closed_at) : !t.first_response_at ? 'reply by ' + fmtD(t.first_response_due) + ' ' + new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit' }).format(new Date(t.first_response_due)) : 'resolve by ' + fmtD(t.resolution_due)}</td></tr>`).join('') || '<tr><td colspan="6" class="dim">No tickets here.</td></tr>'}</tbody></table></div>`;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Support Tickets</h1><p class="sub" style="margin:0">Issues from the team and from clients, with response and resolution times. Clients log requests at <a href="${HELP_URL}" target="_blank" rel="noopener">mret.co.za/help</a>; replies to them go from the owner's Gmail.</p></div>
+    <div class="row">${isOwner() ? '<button class="btn ghost" id="tkset">Response times</button>' : ''}${S.canWork ? `<button class="btn pri" id="tknew">${ic('plus', 'sm')}New ticket</button>` : ''}</div></div>
+    <div class="row" style="margin-bottom:12px">${[['open', 'Open'], ['done', 'Resolved'], ['all', 'All'], ['kb', 'Knowledge base']].map(([k, l]) => `<button class="btn ${tkTab === k ? 'pri' : ''}" data-tkt="${k}">${l}</button>`).join('')}${tkTab !== 'kb' ? `<label class="row" style="gap:6px;font-size:13px"><input type="checkbox" id="tkmine"${tkMine ? ' checked' : ''}>Only mine</label>` : ''}</div>${body}`;
+}
+function wireSupport() {
+  $$('[data-tkt]').forEach(b => b.onclick = () => { tkTab = b.dataset.tkt; page(); }); $('#tkmine') && ($('#tkmine').onchange = e => { tkMine = e.target.checked; page(); });
+  $$('[data-tk]').forEach(r => r.onclick = () => ticketSheet(r.dataset.tk));
+  $('#tknew') && ($('#tknew').onclick = () => modal(`<div class="sh"><h3>New ticket</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="ftk"><label class="l">Subject</label><input class="f" id="ts" maxlength="200" required><label class="l">What is happening?</label><textarea class="f" id="td" maxlength="8000" required placeholder="What you tried, what you expected, any error message"></textarea>
+    <div class="g2"><div><label class="l">Category</label><select class="f" id="tc">${opts(TKCAT, 'technology')}</select></div><div><label class="l">Priority</label><select class="f" id="tp">${opts(Object.entries(TKPRI).map(([k, v]) => [k, v.label]), 'medium')}</select></div></div><button class="btn pri" style="margin-top:10px">Log ticket</button></form>`, () => {
+    $('#ftk').onsubmit = async e => { e.preventDefault(); const { data, error } = await sb.from('gc_tickets').insert({ organisation_id: S.org, source: 'team', requester_member_id: S.me.id, subject: $('#ts').value.trim(), description: $('#td').value.trim(), category: $('#tc').value, priority: $('#tp').value }).select().single();
+      if (error) return toast(errMsg(error), 'bad'); closeModal(); await p7bLoad(); page(); success('Ticket logged', [['Reference', data.ref], ['Owner', (mem(data.owner_id) || {}).display_name || ''], ['First reply by', fmtD(data.first_response_due)]], 'The owner has been notified.'); }; }));
+  $$('[data-train]').forEach(b => b.onclick = async () => { const cat = b.dataset.train, l = Object.fromEntries(TKCAT)[cat], ids = S.p7b.tickets.filter(t => t.category === cat && Date.now() - new Date(t.created_at) < 30 * 864e5).map(t => t.id);
+    const w = await create({ title: 'Training: ' + l + ' (recurring support issue)', department: 'training', revenue_class: 'training', priority: 'medium', next_action: 'Prepare a short session from the resolved tickets', description: ids.length + ' ' + l.toLowerCase() + ' tickets in the last 30 days: ' + S.p7b.tickets.filter(t => ids.includes(t.id)).map(t => t.ref).join(', ') });
+    if (w) { await Promise.all(ids.map(id => sb.from('gc_tickets').update({ training_flag: true }).eq('id', id))); await p7bLoad(); toast('Training item ' + w.ref + ' added.'); page(); } });
+  $('#kbnew') && ($('#kbnew').onclick = () => kbForm(null)); $$('[data-kb]').forEach(d => d.onclick = () => kbForm(S.p7b.kb.find(a => a.id === d.dataset.kb)));
+  $('#tkset') && ($('#tkset').onclick = () => { const sc = P3.settings.support_config || { sla: {}, client_form: true };
+    modal(`<div class="sh"><h3>Response and resolution times</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fsla">${Object.entries(TKPRI).map(([k, v]) => `<div class="g2"><div><label class="l">${v.label}: first reply within (hours)</label><input class="f" id="sr_${k}" type="number" min="1" value="${((sc.sla || {})[k] || {}).response_h || ''}"></div><div><label class="l">resolve within (hours)</label><input class="f" id="sx_${k}" type="number" min="1" value="${((sc.sla || {})[k] || {}).resolve_h || ''}"></div></div>`).join('')}
+      <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="scf"${sc.client_form !== false ? ' checked' : ''}>Clients can log requests at mret.co.za/help</label><p class="dim" style="font-size:12px">Times are clock hours. New times apply to tickets logged from now on, or when a ticket's priority changes.</p><button class="btn pri">Save</button></form>`, () => {
+      $('#fsla').onsubmit = async e => { e.preventDefault(); const sla = Object.fromEntries(Object.keys(TKPRI).map(k => [k, { response_h: num($('#sr_' + k).value) || 8, resolve_h: num($('#sx_' + k).value) || 72 }]));
+        const { error } = await sb.from('gc_settings').update({ support_config: { ...sc, sla, client_form: $('#scf').checked }, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); closeModal(); await p3Load(); toast('Saved.'); }; }); });
+}
+async function ticketSheet(id) {
+  const t = S.p7b.tickets.find(x => x.id === id); if (!t) return;
+  const { data: ev } = await sb.from('gc_ticket_events').select('*').eq('ticket_id', id).order('created_at');
+  const who = e => e.kind === 'email_in' ? (t.requester_name || t.requester_email) : (mem(e.member_id) || {}).display_name || 'System', open = !['resolved', 'closed'].includes(t.status);
+  modal(`<div class="sh"><h3>${esc(t.ref)} ${esc(t.subject)}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><div class="row" style="gap:6px">${badge(t.status, TKST)}${badge(t.priority, TKPRI)}${t.source === 'client' ? '<span class="badge b-violet">Client</span>' : ''}${t.training_flag ? '<span class="badge b-ice">Training</span>' : ''}</div>
+    <dl class="kv" style="font-size:13.5px"><dt>From</dt><dd>${t.source === 'client' ? esc((t.requester_name || '') + ' <' + t.requester_email + '>') : esc((mem(t.requester_member_id) || {}).display_name || '')}</dd><dt>First reply</dt><dd>${t.first_response_at ? fmtD(t.first_response_at) : 'due ' + fmtD(t.first_response_due)}</dd><dt>Resolve by</dt><dd>${fmtD(t.resolution_due)}</dd>${t.resolution ? `<dt>Resolution</dt><dd>${esc(t.resolution)}</dd>` : ''}</dl>
+    <div class="hw" style="padding:10px 12px;margin:8px 0"><pre style="white-space:pre-wrap;font:inherit;margin:0">${esc(t.description)}</pre></div>
+    ${(ev || []).filter(e => e.kind !== 'created').map(e => `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div class="row" style="gap:6px;font-size:12px"><b>${esc(who(e))}</b><span class="dim">${fmtD(e.created_at)} ${new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit' }).format(new Date(e.created_at))}</span>${e.kind === 'note' ? '<span class="badge b-grey">Internal note</span>' : e.kind === 'reply' ? '<span class="badge b-lime">Sent to requester</span>' : e.kind === 'email_in' ? '<span class="badge b-violet">Their email</span>' : e.kind === 'escalation' ? '<span class="badge b-red">Escalation</span>' : ''}</div><pre style="white-space:pre-wrap;font:inherit;margin:4px 0 0;font-size:13.5px">${esc(e.body || '')}</pre></div>`).join('')}
+    ${S.canWork && open ? `<textarea class="f" id="tkr" maxlength="8000" style="margin-top:10px" placeholder="Write a reply or an internal note"></textarea><div class="row" style="margin-top:6px"><button class="btn pri" id="tkpub">${t.source === 'client' ? 'Email to ' + esc(t.requester_name || 'client') : 'Reply to ' + esc((mem(t.requester_member_id) || {}).display_name || 'requester')}</button><button class="btn" id="tkint">Internal note</button></div>
+      <div class="g2" style="margin-top:10px"><div><label class="l">Status</label><select class="f" id="tkst">${opts(Object.entries(TKST).filter(([k]) => k !== 'resolved' && k !== 'closed').map(([k, v]) => [k, v.label]), t.status)}</select></div><div><label class="l">Priority</label><select class="f" id="tkpr">${opts(Object.entries(TKPRI).map(([k, v]) => [k, v.label]), t.priority)}</select></div><div><label class="l">Owner</label>${whoSel('tkow', t.owner_id, false)}</div><div><label class="l">Category</label><select class="f" id="tkca">${opts(TKCAT, t.category)}</select></div></div>
+      <label class="l">Resolution (needed to resolve)</label><textarea class="f" id="tkres" maxlength="4000" placeholder="What fixed it">${esc(t.resolution || '')}</textarea><div class="row" style="margin-top:6px"><button class="btn" id="tksave">Save changes</button><button class="btn pri" id="tkdone">Resolve</button></div>`
+      : S.canWork ? `<div class="row" style="margin-top:10px"><button class="btn" id="tkreopen">Reopen</button>${t.status === 'resolved' ? '<button class="btn ghost" id="tkclose">Close</button>' : ''}<button class="btn ghost" id="tkkb">Make a help article</button></div>` : ''}</div>`, () => {
+    const ev2 = async (kind, pub) => { const b = $('#tkr').value.trim(); if (b.length < 2) return toast('Write something first.', 'bad'); const { error } = await sb.from('gc_ticket_events').insert({ organisation_id: S.org, ticket_id: t.id, kind, public: pub, body: b, member_id: S.me.id }); if (error) return toast(errMsg(error), 'bad'); await p7bLoad(); toast(pub ? (t.source === 'client' ? 'Queued to email from the owner\'s Gmail.' : 'Reply sent.') : 'Note added.'); ticketSheet(t.id); };
+    $('#tkpub') && ($('#tkpub').onclick = () => ev2('reply', true)); $('#tkint') && ($('#tkint').onclick = () => ev2('note', false));
+    const upd = async f => { const { error } = await sb.from('gc_tickets').update({ ...f, updated_at: new Date().toISOString() }).eq('id', t.id); if (error) return toast(/resolution/i.test(errMsg(error)) ? 'Write the resolution first.' : errMsg(error), 'bad'); await p7bLoad(); return true; };
+    $('#tksave') && ($('#tksave').onclick = async () => { if (await upd({ status: $('#tkst').value, priority: $('#tkpr').value, owner_id: $('#tkow').value, category: $('#tkca').value, resolution: $('#tkres').value.trim() || null })) { toast('Saved.'); ticketSheet(t.id); } });
+    $('#tkdone') && ($('#tkdone').onclick = async () => { if (!$('#tkres').value.trim()) return toast('Write the resolution first.', 'bad'); if (await upd({ status: 'resolved', resolution: $('#tkres').value.trim() })) { closeModal(); page(); toast(t.ref + ' resolved.'); } });
+    $('#tkreopen') && ($('#tkreopen').onclick = async () => { if (await upd({ status: 'in_progress' })) ticketSheet(t.id); });
+    $('#tkclose') && ($('#tkclose').onclick = async () => { if (await upd({ status: 'closed' })) { closeModal(); page(); } });
+    $('#tkkb') && ($('#tkkb').onclick = () => kbForm(null, { title: t.subject, body: t.resolution || '', ticket: t.id, category: t.category }));
+  });
+}
+function kbForm(a, seed = {}) {
+  modal(`<div class="sh"><h3>${a ? 'Edit article' : 'New help article'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fkb"><label class="l">Question or title</label><input class="f" id="kbt" maxlength="200" required value="${esc(a ? a.title : seed.title || '')}"><label class="l">Answer</label><textarea class="f" id="kbb" maxlength="20000" style="min-height:140px" required>${esc(a ? a.body : seed.body || '')}</textarea>
+    <div class="g2"><div><label class="l">Category</label><select class="f" id="kbc">${opts(TKCAT, a ? a.category : seed.category || 'other')}</select></div><div><label class="l">Who sees it</label><select class="f" id="kba">${opts([['team', 'Team only'], ...(isMgr() ? [['public', 'Clients too (on mret.co.za/help)']] : [])], a ? a.audience : 'team')}</select></div></div><button class="btn pri" style="margin-top:10px">Save</button></form>`, () => {
+    $('#fkb').onsubmit = async e => { e.preventDefault(); const f = { title: $('#kbt').value.trim(), body: $('#kbb').value.trim(), category: $('#kbc').value, audience: $('#kba').value, updated_by: S.me.id };
+      const r = a ? await sb.from('gc_kb_articles').update(f).eq('id', a.id).select().single() : await sb.from('gc_kb_articles').insert({ ...f, organisation_id: S.org, created_by: S.me.id }).select().single();
+      if (r.error) return toast(errMsg(r.error), 'bad'); if (seed.ticket) await sb.from('gc_tickets').update({ kb_article_id: r.data.id }).eq('id', seed.ticket); closeModal(); await p7bLoad(); toast('Article saved.'); if (S.route === 'support') { tkTab = 'kb'; page(); } }; });
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -3490,7 +3695,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load();
+    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load(); await p7bLoad();
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
