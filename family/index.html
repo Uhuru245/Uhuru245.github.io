@@ -329,7 +329,7 @@ const NAV = [
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
   ['Business Operations', [['comms', 'Communication Desk', 'messages-square', 7], ['growth', 'Growth Engine', 'trending-up', 7], ['marketing', 'Marketing and Content', 'megaphone', 7], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days', 7], ['support', 'Support Tickets', 'life-buoy', 7], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
   ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow', 7], ['autohealth', 'Automation Health', 'activity', 7]]],
-  ['Finance and Strategy', [['finance', 'Finance', 'wallet', 6], ['commission', 'Commission Centre', 'percent', 6], ['cap', 'Road to Cap', 'flag', 6], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
+  ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
   ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug', 7], ['settings', 'Settings', 'settings']]]];
 const PLANNED = {
   3: 'Phase 3: Team onboarding, roles and permissions, the participation agreement, personal goals and team accountability.',
@@ -466,7 +466,7 @@ function realtime() {
       if (S.insp === p.new.item_id && S.inspTab === 'comments') inspector();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_members', filter: f }, async () => { const { data } = await sb.from('gc_members').select('*').eq('organisation_id', S.org).order('created_at'); if (data) S.members = data; soft(); })
-    ; chan = p5Realtime(p4Realtime(chan)); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
+    ; chan = p6Realtime(p5Realtime(p4Realtime(chan))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
 }
 addEventListener('online', () => { S.sync = 'warn'; bar(); start(true); });
 addEventListener('offline', () => { S.sync = 'bad'; bar(); pill(); });
@@ -593,8 +593,8 @@ function metrics() {
     { k: 'time', t: 'Revenue-generating time', a: revMin, b: totalMin, v: totalMin ? hm(revMin) : 'No time yet', recs: [], def: 'Recorded time in the last 7 days classified as revenue generating, out of all recorded time (' + hm(totalMin) + '). Unrecorded time is not counted either way.' },
     S.canWork ? productionMetric() : { k: 'production', t: 'Calls today', off: 4, def: 'Available once your onboarding is complete.' },
     S.canWork ? pipelineMetric() : { k: 'pipeline', t: 'Listings on track', off: 5, def: 'Available once your onboarding is complete.' },
-    { k: 'cap', t: 'Road to Cap', off: 6, def: 'R140,000 company dollar by 30 June 2027. Only verified contributions count. Arrives in Phase 6.' },
-    { k: 'finance', t: 'Financial targets', off: 6, def: 'Verified GCI and commission received against targets. Arrives in Phase 6.' }];
+    S.canWork ? capMetric() : { k: 'cap', t: 'Road to Cap', off: 6, def: 'Available once your onboarding is complete.' },
+    S.canWork ? financeMetric() : { k: 'finance', t: 'Financial targets', off: 6, def: 'Available once your onboarding is complete.' }];
 }
 function ringSvg(p, tone, off) {
   const r = 22, c = 2 * Math.PI * r, f = off ? 0 : Math.max(0, Math.min(1, p));
@@ -723,6 +723,9 @@ function page() {
   else if (r === 'offers') { pg.innerHTML = offersPage(); wire(); $('#nof').onclick = () => offerForm({}); wireOfferRows(pg); icons(); return; }
   else if (r === 'transactions') { pg.innerHTML = transactionsPage(); wire(); $$('[data-tx]').forEach(x => x.onclick = () => openTx(x.dataset.tx)); icons(); return; }
   else if (r === 'documents') { if (!$('#dcb')) documentsPage(); return; }
+  else if (r === 'commission') { pg.innerHTML = commissionPage(); wire(); wireCommission(); icons(); return; }
+  else if (r === 'finance') { pg.innerHTML = financePage(); wire(); wireFinance(); icons(); return; }
+  else if (r === 'cap') { pg.innerHTML = capPage(); wire(); wireCap(); icons(); return; }
   else pg.innerHTML = plannedPage(r);
   wire(); icons();
 }
@@ -848,7 +851,7 @@ function widgetBody(k) {
     case 'team': return `<div class="wl-list">${S.members.filter(m => m.status === 'active').map(m => { const mine = open.filter(i => i.owner_id === m.id), od = mine.filter(i => eff(i) === 'overdue').length; return `<div data-own="${m.id}" style="align-items:center">${av(m, 's')}<span style="flex:1">${esc(m.display_name)}</span><span class="dim">${mine.length} open</span><span style="color:var(--${od ? 'red' : 'lime'});min-width:70px;text-align:right">${od} overdue</span></div>`; }).join('')}</div>`;
     case 'time': { const fin = S.week.filter(t => t.ended_at && Date.now() - new Date(t.started_at) < 7 * 864e5); const by = {}; fin.forEach(t => by[t.classification] = (by[t.classification] || 0) + (new Date(t.ended_at) - new Date(t.started_at)) / 6e4); const tot = Object.values(by).reduce((a, b) => a + b, 0);
       return tot ? `<div class="num" style="font-size:34px">${hm(tot)}</div><div class="meter" style="margin:10px 0 6px">${Object.entries(by).map(([c, v], n) => `<i title="${esc(c)}" style="width:${v / tot * 100}%;background:${c === 'revenue_generating' ? 'var(--lime)' : COLOURS[(n + 1) % COLOURS.length]}"></i>`).join('')}</div><div class="src">${hm(by.revenue_generating || 0)} revenue generating. Unrecorded time is not counted.</div>` : '<div class="dim">No time recorded yet. Start a timer on a work item.</div>'; }
-    case 'cap': return `<div class="dim" style="font-size:13px">R140,000 company dollar by 30 June 2027. Only verified contributions will count. Not connected until Phase 6, so no figure is shown.</div>`;
+    case 'cap': { if (!isMgr()) return `<div class="dim" style="font-size:13px">Road to Cap is visible to the team leader.</div>`; const M = capModel(); return big(R0(M.have), M.remaining <= 0 ? 'lime' : 'tx', 'of ' + R0(M.cap) + ' company dollar · ' + R0(M.remaining) + ' to go by ' + fmtD(M.cy.deadline + 'T12:00:00Z')); }
   }
   return '';
 }
@@ -1147,7 +1150,7 @@ function palette() {
     { t: 'Kanban view', icn: 'columns-3', run: () => { S.view = 'kanban'; localStorage.setItem('gc.view', 'kanban'); go('board'); } }, { t: 'Calendar view', icn: 'calendar-days', run: () => { S.view = 'calendar'; localStorage.setItem('gc.view', 'calendar'); go('board'); } },
     { t: 'Start a focus session', s: 'F', icn: 'crosshair', run: focusMode }, ...(S.running ? [{ t: 'Stop the running timer', icn: 'square', run: stopTimer }] : []),
     { t: 'Switch to ' + (local.get('gc.theme', 'dark') === 'dark' ? 'Titanium light' : 'Dark') + ' mode', icn: 'sun-moon', run: () => { local.set('gc.theme', local.get('gc.theme', 'dark') === 'dark' ? 'light' : 'dark'); applyLook(); } },
-    { t: 'Invite a team member', icn: 'user-plus', run: () => go('team') }, { t: 'Audit Centre', icn: 'shield-check', run: () => go('audit') }];
+    ...(S.canWork && isLeader() ? [{ t: 'Bring to the Table', icn: 'hand-coins', run: bringToTable }] : []), { t: 'Invite a team member', icn: 'user-plus', run: () => go('team') }, { t: 'Audit Centre', icn: 'shield-check', run: () => go('audit') }];
   const render = () => {
     const s = q.value.trim().toLowerCase(); const words = s.split(/\s+/).filter(Boolean);
     const m = t => words.every(w => t.toLowerCase().includes(w));
@@ -2421,6 +2424,320 @@ function pipelineMetric() {
   return { k: 'pipeline', t: 'Listings on track', a: healthy.length, b: live.length, v: live.length ? `${healthy.length}/${live.length}` : 'No listings', target: 1, recs: [], def: 'Active listings without a red flag (no viewings in 14 days, buyers mostly saying the price is too high, mandate about to expire).' };
 }
 
+/* ================= Phase 6: commission, Bring to the Table, finance, Road to Cap ================= */
+S.rules = []; S.deals = new Map(); S.stmts = []; S.allocs = []; S.expenses = []; S.capData = null;
+const CLEAR = [['agency_permission', 'Agency permission', 'Keller Williams Edge agrees, in writing, to the internal distribution arrangement.'], ['tax_treatment', 'Tax treatment', 'A tax practitioner has confirmed how the distributions are taxed (PAYE, provisional tax, VAT).'],
+  ['employment_classification', 'Employment classification', 'Confirmed whether each team member is an employee or independent contractor.'], ['ppra', 'PPRA requirements', 'Every person sharing in commission holds a valid Fidelity Fund Certificate or is otherwise permitted to.'],
+  ['legal_signoff', 'Legal sign-off', 'An attorney has approved the participation agreement and the distribution models.']];
+const DCAT = { acquisition: { label: 'Model A: acquisition', tone: 'ice' }, bring_to_table: { label: 'Model B: Bring to the Table', tone: 'violet' }, special: { label: 'Model C: special', tone: 'amber' } };
+const DSTAT = { preview: { label: 'Preview', tone: 'grey' }, locked: { label: 'Split locked', tone: 'ice' }, approved: { label: 'Approved for payment', tone: 'amber' }, paid: { label: 'Paid', tone: 'lime' }, cancelled: { label: 'Cancelled', tone: 'grey' } };
+const ASTAT = { calculated: { label: 'Calculated', tone: 'grey' }, approved: { label: 'Approved', tone: 'amber' }, paid: { label: 'Paid', tone: 'lime' } };
+const ROLE = { team_leader: 'Team leader', acquisition_originator: 'Originating acquisition', acquisition_1: 'Acquisition 1', acquisition_2: 'Acquisition 2', acquisition: 'Acquisition', administration: 'Administration', participant: 'Participant' };
+const EXCAT = [['software', 'Software'], ['ai_usage', 'AI usage'], ['marketing', 'Marketing'], ['photography', 'Photography'], ['transport', 'Transport'], ['administration', 'Administration'], ['accounting', 'Accounting'], ['banking', 'Banking'], ['training', 'Training'], ['equipment', 'Equipment'], ['other', 'Other']];
+function askText(title, label, fn) { modal(`<div class="sh"><h3>${esc(title)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fask"><label class="l">${esc(label)}</label><input class="f" id="askv" required><button class="btn pri" style="margin-top:12px">Confirm</button></form>`, () => { $('#fask').onsubmit = e => { e.preventDefault(); const v = $('#askv').value.trim(); if (v) fn(v); }; }); }
+DK.proof_of_payment = 'Proof of payment'; DK.receipt = 'Receipt';
+const isOwner = () => S.me && S.me.access === 'owner';
+const isLeader = () => S.me && (S.me.team_role === 'team_leader' || S.me.access === 'owner');
+const pct = x => (Math.round(Number(x) * 10000) / 100).toString().replace(/\.0+$/, '') + '%';
+const FR = () => (P3.settings && P3.settings.finance_rules) || { vat_rate: 0.15, team_transaction_fee: 0.05, royalty: 0.08, company_dollar: 0.2, paye: 0.2, order: ['vat', 'transaction_fee', 'royalty', 'company_dollar', 'paye'], tax_reserve_rate: 0 };
+const CAPC = () => (P3.settings && P3.settings.cap_config) || { cap_amount: 140000, company_dollar_rate: 0.2, year_start_month: 7, target_months_to_cap: 4, deadline: '2027-06-30' };
+function estNet(gross) { // estimate only: the configured deductions in the configured order; a verified statement always overrides
+  const r = FR(); let x = Number(gross) || 0; const steps = [];
+  for (const k of r.order || []) { const before = x;
+    if (k === 'vat') x = x / (1 + (r.vat_rate || 0)); else if (k === 'transaction_fee') x -= x * (r.team_transaction_fee || 0); else x -= x * (r[k] || 0);
+    steps.push([k, before - x]); }
+  return { net: Math.round(x * 100) / 100, steps };
+}
+async function p6Load() {
+  if (!S.canWork) return;
+  const q = t => sb.from(t).select('*').eq('organisation_id', S.org).limit(5000);
+  const [ru, de, al] = await Promise.all([q('gc_commission_rules'), q('gc_deals'), q('gc_allocations')]);
+  S.rules = ru.data || []; S.deals = new Map((de.data || []).map(d => [d.id, d])); S.allocs = al.data || [];
+  if (isMgr()) { const [st, ex, cs] = await Promise.all([q('gc_commission_statements'), q('gc_expenses'), sb.rpc('gc_cap_status', { p_org: S.org })]); S.stmts = st.data || []; S.expenses = ex.data || []; S.capData = cs.data || null; }
+}
+function p6Realtime(ch) {
+  const f = 'organisation_id=eq.' + S.org;
+  return ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_deals', filter: f }, p => { if (p.eventType === 'DELETE') S.deals.delete(p.old.id); else S.deals.set(p.new.id, p.new); soft(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_allocations', filter: f }, async () => { const { data } = await sb.from('gc_allocations').select('*').eq('organisation_id', S.org); S.allocs = data || []; soft(); });
+}
+async function reloadP6() { await Promise.all([p6Load(), p3Load()]); soft(); }
+const mname = id => (mem(id) || {}).display_name || 'Unknown';
+const txOf = d => d && d.transaction_id ? S.txs.get(d.transaction_id) : null;
+const stmtOf = d => d && d.transaction_id ? S.stmts.find(s => s.transaction_id === d.transaction_id && s.status === 'verified') : null;
+const cleared = () => { const c = (P3.settings && P3.settings.payout_clearance) || {}; return CLEAR.every(([k]) => c[k] && typeof c[k] === 'object'); };
+function capYear(now = Date.now()) {
+  const c = CAPC(), d = new Date(+now + OFF), m0 = (c.year_start_month || 7) - 1, y = d.getUTCMonth() >= m0 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+  const start = new Date(Date.UTC(y, m0, 1)).toISOString().slice(0, 10), end = new Date(Date.UTC(y + 1, m0, 0)).toISOString().slice(0, 10);
+  return { start, end, deadline: c.deadline && c.deadline >= start && c.deadline <= end ? c.deadline : end, nextTarget: new Date(Date.UTC(y + 1, m0 + (c.target_months_to_cap || 4), 0)).toISOString().slice(0, 10) };
+}
+
+/* ---------- Bring to the Table ---------- */
+function bringToTable() {
+  const cs = [...S.contacts.values()].filter(c => c.status !== 'archived').sort((a, b) => cname(a).localeCompare(cname(b)));
+  modal(`<div class="sh"><h3>Bring to the Table</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fbt">
+    <p class="muted" style="margin-top:0">An opportunity you bring in yourself. The team gets their tasks straight away; the split is a preview until you lock it.</p>
+    <label class="l">Client</label><select class="f" id="bt1" required><option value="">Choose a contact</option>${cs.map(c => `<option value="${c.id}">${esc(cname(c))}</option>`).join('')}</select>
+    <div class="g2"><div><label class="l">Type</label><select class="f" id="bt2">${opts([['seller', 'Seller'], ['buyer', 'Buyer'], ['landlord', 'Landlord'], ['investor', 'Investor']], 'seller')}</select></div><div><label class="l">Estimated commission incl. VAT (R)</label><input class="f" id="bt3" type="number" min="0" required></div>
+    <div style="grid-column:1/-1"><label class="l">Title</label><input class="f" id="bt4" required placeholder="For example: Moreleta Park family home"></div>
+    <div><label class="l">Address</label><input class="f" id="bt5"></div><div><label class="l">Suburb</label><input class="f" id="bt6" list="sublist2"></div></div><datalist id="sublist2">${SUBURBS.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+    <label class="l">Arrangement</label><div class="seg" id="btcat"><button type="button" data-c="bring_to_table" class="on">Bring to the Table (25% each)</button><button type="button" data-c="special">Special</button></div>
+    <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="bt7"> 99-year lease</label>
+    <div id="btsp" style="display:none"><label class="l">Why a special arrangement?</label><input class="f" id="bt8" placeholder="For example: joint origination with a referral partner"></div>
+    <label class="l">Notes for the team</label><textarea class="f" id="bt9" style="min-height:60px"></textarea>
+    <div class="hw" style="padding:12px;margin-top:12px" id="btprev"></div>
+    <button class="btn pri" style="margin-top:12px">Bring it to the table</button></form>`, () => {
+    let cat = 'bring_to_table';
+    const prev = async () => { const el = $('#btprev'); if (!el) return; const lease = $('#bt7').checked; if (lease && cat === 'bring_to_table') { cat = 'special'; $$('#btcat button').forEach(x => x.classList.toggle('on', x.dataset.c === cat)); }
+      $('#btsp').style.display = cat === 'special' ? '' : 'none';
+      if (cat === 'special') { el.innerHTML = '<b>Split preview</b><p class="dim" style="font-size:12.5px;margin:4px 0 0">A special arrangement has no automatic split. You set and lock the percentages in Commission Centre; nothing is paid without your approval.</p>'; return; }
+      const { data } = await sb.rpc('gc_deal_split', { p_org: S.org, p_category: cat, p_originator: S.me.id, p_lease: lease, p_custom: null });
+      const g = num($('#bt3').value) || 0, e = estNet(g);
+      el.innerHTML = data && data.ok ? `<b>Split preview</b> <span class="dim" style="font-size:12px">${esc(data.rule || '')}; estimate from the commission entered${g ? `, about ${R0(e.net)} after estimated deductions` : ''}</span>${data.participants.map(p => `<div class="row" style="justify-content:space-between;padding:3px 0"><span>${av(mem(p.member_id), 's')} ${esc(mname(p.member_id))} <span class="dim">${esc(ROLE[p.role] || p.role)}</span></span><b>${pct(p.share)}${g ? ' · ' + R0(e.net * p.share) : ''}</b></div>`).join('')}<p class="dim" style="font-size:12px;margin:6px 0 0">Estimate only. Real amounts come from the verified commission statement.</p>`
+        : `<span class="badge b-amber">Split not available</span><p style="font-size:13px;margin:6px 0 0">${esc((data && data.reason) || 'Could not preview')}</p>`; };
+    $$('#btcat button').forEach(b => b.onclick = () => { cat = b.dataset.c; $$('#btcat button').forEach(x => x.classList.toggle('on', x === b)); prev(); });
+    $('#bt7').onchange = prev; $('#bt3').oninput = prev; prev();
+    $('#fbt').onsubmit = async e => { e.preventDefault();
+      const { data, error } = await sb.rpc('gc_bring_to_table', { p_contact: $('#bt1').value, p_kind: $('#bt2').value, p_title: $('#bt4').value, p_estimated_commission: num($('#bt3').value), p_category: cat, p_lease: $('#bt7').checked, p_special_reason: $('#bt8').value || null, p_address: $('#bt5').value || null, p_suburb: $('#bt6').value || null, p_notes: $('#bt9').value || null });
+      if (error) return toast(errMsg(error), 'bad');
+      closeModal(); await Promise.all([p6Load(), p4Load(), reloadItems()]);
+      success('Brought to the table', [['Deal', data.deal], ['Opportunity', data.opportunity], ['Preliminary CMA', mname(data.acquisition)], ['Open the file', mname(data.administration)], ['Listing presentation', S.me.display_name]], 'Lock the split in Commission Centre once the roles are confirmed.', null, null); soft();
+    };
+  });
+}
+async function reloadItems() { const { data } = await sb.from('gc_items').select('*').eq('organisation_id', S.org).limit(10000); if (data) S.items = new Map(data.map(i => [i.id, i])); }
+
+/* ---------- Commission Centre ---------- */
+function commissionPage() {
+  const mine = S.allocs.filter(a => a.member_id === S.me.id), cy = capYear();
+  const sum = (arr, st) => arr.filter(a => !st || a.status === st).reduce((s, a) => s + Number(a.amount), 0);
+  const earnings = `<div class="hw" style="padding:16px;margin-bottom:14px"><b>My earnings</b><div class="row" style="gap:22px;margin:10px 0">${[['Calculated', sum(mine, 'calculated')], ['Approved', sum(mine, 'approved')], ['Paid', sum(mine, 'paid')]].map(([l, v]) => `<div><div class="dim" style="font-size:11px">${l}</div><b style="font-size:22px" class="num">${R0(v)}</b></div>`).join('')}</div>
+    ${mine.length ? `<table class="tbl" style="min-width:0"><thead><tr><th>Deal</th><th>Role</th><th>Share</th><th>Amount</th><th>Status</th><th>Paid</th></tr></thead><tbody>${mine.map(a => { const d = S.deals.get(a.deal_id) || {}; return `<tr><td>${esc((d.ref || '') + ' ' + (d.title || ''))}</td><td>${esc(ROLE[a.role] || a.role)}</td><td>${pct(a.share)}</td><td><b>${R0(a.amount)}</b></td><td>${badge(a.status, ASTAT)}</td><td>${a.paid_on ? esc(a.paid_on) + ' · ' + esc(a.payment_reference || '') : ''}${a.proof_document_id ? ` <button class="btn ghost" data-pop="${a.proof_document_id}">Proof</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`
+      : '<p class="dim" style="margin:0">No allocations yet. Amounts appear once a commission statement for a deal you share in is verified.</p>'}
+    <p class="dim" style="font-size:12px;margin:8px 0 0">Commission is not guaranteed: allocations are made only from commission actually received and verified. Payment is made by the team leader outside this system.</p></div>`;
+  if (!isMgr()) {
+    const deals = [...S.deals.values()];
+    return `<h1 class="big">Commission Centre</h1><p class="sub">Your share in team deals and what has been paid to you.</p>${earnings}${deals.length ? `<div class="hw" style="padding:16px"><b>Deals you share in</b>${deals.map(d => `<div class="te"><span class="mono dim">${esc(d.ref)}</span>${badge(d.category, DCAT)}<span style="flex:1">${esc(d.title)}</span>${badge(d.status, DSTAT)}<span>${pct(((d.participants || []).find(p => p.member_id === S.me.id) || {}).share || 0)}</span></div>`).join('')}</div>` : ''}`;
+  }
+  const c = (P3.settings && P3.settings.payout_clearance) || {}, deals = [...S.deals.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Commission Centre</h1><p class="sub" style="margin:0">Splits are locked per deal; amounts come only from verified commission statements; no money moves from here.</p></div>
+    <div class="row">${isLeader() ? `<button class="btn pri" id="btt">${ic('hand-coins', 'sm')}Bring to the Table</button>` : ''}<button class="btn" id="ndeal">${ic('plus', 'sm')}New deal</button></div></div>
+    <div class="hw" style="padding:16px;margin-bottom:14px;border-color:var(--${cleared() ? 'lime' : 'amber'}-t)"><div class="row" style="justify-content:space-between"><b>Payout clearance</b>${cleared() ? '<span class="badge b-lime">Payouts can be approved</span>' : '<span class="badge b-amber">Payouts locked</span>'}</div>
+      <p class="dim" style="font-size:12.5px;margin:4px 0 8px">Nothing can be approved for payment until each of these is confirmed and recorded. Splits and statements still work meanwhile.</p>
+      ${CLEAR.map(([k, l, why]) => { const v = c[k]; return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd);flex-wrap:nowrap"><span class="badge b-${v ? 'lime' : 'grey'}">${v ? '&#10003;' : '&ndash;'}</span><div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(l)}</b><div class="dim" style="font-size:12px">${v ? `Confirmed by ${esc(v.by)} on ${esc(v.on)} · ${esc(v.reference)}` : esc(why)}</div></div>${isOwner() ? `<button class="btn ghost" data-clr="${k}">${v ? 'Change' : 'Record'}</button>` : ''}</div>`; }).join('')}</div>
+    ${earnings}
+    <div class="tbl-wrap hw" style="margin-bottom:14px">${deals.length ? `<table class="tbl" style="min-width:820px"><thead><tr><th>Deal</th><th>Arrangement</th><th>Transaction</th><th>Commission</th><th>Split</th><th>Status</th></tr></thead><tbody>${deals.map(d => { const t = txOf(d), s = stmtOf(d); return `<tr data-deal="${d.id}" style="cursor:pointer"><td><span class="mono dim">${esc(d.ref)}</span> <b>${esc(d.title)}</b></td><td>${badge(d.category, DCAT)}</td><td>${t ? esc(t.ref) + ' ' + badge(t.status, TXSTAT) : '<span class="dim">not yet</span>'}</td>
+      <td>${s ? R0(s.net_received) + ' <span class="dim">received</span>' : d.estimated_commission ? R0(d.estimated_commission) + ' <span class="dim">estimate</span>' : t ? R0(t.estimated_gci) + ' <span class="dim">estimate</span>' : ''}</td><td>${(d.participants || []).map(p => av(mem(p.member_id), 's')).join('') || '<span class="dim">preview</span>'}</td><td>${badge(d.status, DSTAT)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty"><b>No deals yet</b>Use Bring to the Table, or create a deal for an acquisition-generated transaction.</div>'}</div>
+    <div class="hw" style="padding:16px"><div class="row" style="justify-content:space-between"><b>Commission rules</b>${isOwner() ? '<button class="btn ghost" id="nrule">New version</button>' : ''}</div>
+      ${S.rules.sort((a, b) => a.model.localeCompare(b.model) || b.version - a.version).map(r => `<div class="te"><span class="mono">${esc(r.model)} v${r.version}</span>${badge(r.status, { active: { label: 'Active', tone: 'lime' }, draft: { label: 'Draft', tone: 'amber' }, retired: { label: 'Retired', tone: 'grey' } })}<span style="flex:1">${esc(r.name)}: ${Object.entries(r.shares).map(([k, v]) => esc(ROLE[k] || k) + ' ' + pct(v)).join(', ')}</span>${r.status === 'draft' && isOwner() ? `<button class="btn" data-ract="${r.id}">Activate</button>` : ''}</div>`).join('')}
+      <p class="dim" style="font-size:12px;margin:8px 0 0">Model C (99-year leases, joint origination, referrals, extra team members) has no automatic rule: each special split is set and locked by you, with the reason recorded. A deal keeps the rule version it was locked under.</p></div>`;
+}
+function wireCommission() {
+  $$('[data-pop]').forEach(b => b.onclick = async () => { const { data } = await sb.from('gc_documents').select('path').eq('id', b.dataset.pop).maybeSingle(); if (data) openDoc(data.path); });
+  $('#btt') && ($('#btt').onclick = bringToTable);
+  $('#ndeal') && ($('#ndeal').onclick = dealForm);
+  $$('[data-deal]').forEach(r => r.onclick = () => dealSheet(r.dataset.deal));
+  $$('[data-clr]').forEach(b => b.onclick = () => { const k = b.dataset.clr, l = CLEAR.find(x => x[0] === k), v = (P3.settings.payout_clearance || {})[k] || {};
+    modal(`<div class="sh"><h3>${esc(l[1])}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fclr"><p class="muted" style="margin-top:0">${esc(l[2])}</p>
+      <label class="l">Confirmed by</label><input class="f" id="cl1" required value="${esc(v.by || '')}" placeholder="Name and capacity"><div class="g2"><div><label class="l">Date</label><input class="f" id="cl2" type="date" required value="${esc(v.on || '')}"></div><div><label class="l">Reference</label><input class="f" id="cl3" required value="${esc(v.reference || '')}" placeholder="Letter, email or opinion reference"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri">Record</button>${v.by ? '<button type="button" class="btn ghost danger" id="clx">Remove confirmation</button>' : ''}</div></form>`, () => {
+      $('#fclr').onsubmit = async e => { e.preventDefault(); const { error } = await sb.rpc('gc_record_clearance', { p_org: S.org, p_item: k, p_confirmed_by: $('#cl1').value, p_on: $('#cl2').value, p_reference: $('#cl3').value }); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Recorded.'); reloadP6(); };
+      $('#clx') && ($('#clx').onclick = async () => { const { error } = await sb.rpc('gc_record_clearance', { p_org: S.org, p_item: k, p_confirmed_by: null, p_on: null, p_reference: null }); if (error) return toast(errMsg(error), 'bad'); closeModal(); reloadP6(); });
+    }); });
+  $$('[data-ract]').forEach(b => b.onclick = () => confirmSheet('Activate this rule?', 'The current active version of this model is retired. Deals already locked keep the version they were locked under.', 'Activate', async () => { const { error } = await sb.rpc('gc_activate_rule', { p_rule: b.dataset.ract }); if (error) return toast(errMsg(error), 'bad'); reloadP6(); }));
+  $('#nrule') && ($('#nrule').onclick = () => { const act = m => S.rules.find(r => r.model === m && r.status === 'active') || {};
+    modal(`<div class="sh"><h3>New rule version</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="frl"><label class="l">Model</label><select class="f" id="rl1">${opts([['A', 'Model A: acquisition-generated'], ['B', 'Model B: Bring to the Table']], 'A')}</select><div id="rlsh"></div>
+      <label class="l">What changed and why</label><input class="f" id="rl2" required><p class="dim" style="font-size:12px">Saved as a draft. Changing commission rules needs the team's agreement; activate only once agreed. It never changes deals already locked.</p><button class="btn pri">Save draft</button></form>`, () => {
+      const draw = () => { const a = act($('#rl1').value); $('#rlsh').innerHTML = `<div class="g2">${Object.entries(a.shares || {}).map(([k, v]) => `<div><label class="l">${esc(ROLE[k] || k)} (%)</label><input class="f" data-sh="${k}" type="number" step="0.01" min="0" max="100" value="${Math.round(v * 10000) / 100}"></div>`).join('')}</div>`; };
+      $('#rl1').onchange = draw; draw();
+      $('#frl').onsubmit = async e => { e.preventDefault(); const m = $('#rl1').value, shares = {}; $$('[data-sh]').forEach(i => shares[i.dataset.sh] = (num(i.value) || 0) / 100);
+        const v = Math.max(0, ...S.rules.filter(r => r.model === m).map(r => r.version)) + 1;
+        const { error } = await sb.from('gc_commission_rules').insert({ organisation_id: S.org, model: m, version: v, name: (act(m).name || 'Model ' + m), shares, notes: $('#rl2').value, created_by: S.me.id });
+        if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Draft ' + m + ' v' + v + ' saved.'); reloadP6(); };
+    }); });
+}
+function dealForm() {
+  const txs = [...S.txs.values()].filter(t => !t.fallen_reason && ![...S.deals.values()].some(d => d.transaction_id === t.id));
+  modal(`<div class="sh"><h3>New deal</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fdl"><label class="l">Transaction</label><select class="f" id="dl1"><option value="">Not yet (link later)</option>${txs.map(t => `<option value="${t.id}">${esc(t.ref + ' ' + lsLabel(S.listings.get(t.listing_id)))}</option>`).join('')}</select>
+    <label class="l">Title</label><input class="f" id="dl2" required><label class="l">Arrangement</label><select class="f" id="dl3">${opts([['acquisition', 'Model A: acquisition-generated (45/45/10)'], ['special', 'Model C: special arrangement']], 'acquisition')}</select>
+    <div id="dlA"><label class="l">Originating Acquisition Specialist</label><select class="f" id="dl4">${S.members.filter(m => m.status === 'active' && m.team_role === 'acquisition').map(m => `<option value="${m.id}">${esc(m.display_name)}</option>`).join('')}</select></div>
+    <div id="dlC" style="display:none"><label class="l">Why a special arrangement?</label><input class="f" id="dl5"><label class="row" style="gap:8px;margin-top:8px"><input type="checkbox" id="dl6"> 99-year lease</label></div>
+    <label class="l">Estimated commission incl. VAT (R)</label><input class="f" id="dl7" type="number" min="0"><button class="btn pri" style="margin-top:12px">Create deal</button><p class="dim" style="font-size:12px">For Bring to the Table, use the Bring to the Table button.</p></form>`, () => {
+    $('#dl3').onchange = () => { const s = $('#dl3').value === 'special'; $('#dlA').style.display = s ? 'none' : ''; $('#dlC').style.display = s ? '' : 'none'; };
+    $('#dl1').onchange = () => { const t = S.txs.get($('#dl1').value); if (t && !$('#dl2').value) $('#dl2').value = lsLabel(S.listings.get(t.listing_id)); };
+    $('#fdl').onsubmit = async e => { e.preventDefault(); const sp = $('#dl3').value === 'special';
+      const { data, error } = await sb.from('gc_deals').insert({ organisation_id: S.org, title: $('#dl2').value.trim(), category: $('#dl3').value, transaction_id: $('#dl1').value || null, originator_id: sp ? null : $('#dl4').value || null, special_reason: sp ? $('#dl5').value.trim() || null : null, is_99_year_lease: sp && $('#dl6').checked, estimated_commission: num($('#dl7').value), created_by: S.me.id }).select().single();
+      if (error) return toast(/gc_deals_special/.test(errMsg(error)) ? 'Give the reason for the special arrangement.' : errMsg(error), 'bad'); S.deals.set(data.id, data); closeModal(); dealSheet(data.id); };
+  });
+}
+async function dealSheet(id) {
+  const d = S.deals.get(id); if (!d) return; const t = txOf(d), st = S.stmts.filter(s => d.transaction_id && s.transaction_id === d.transaction_id), ver = st.find(s => s.status === 'verified'), draft = st.find(s => s.status === 'draft');
+  const al = S.allocs.filter(a => a.deal_id === d.id), est = ver ? Number(ver.net_received) : estNet(d.estimated_commission || (t ? t.estimated_gci * (1 + FR().vat_rate) : 0)).net;
+  let preview = d.participants && d.participants.length ? d.participants : null, reason = '';
+  if (d.status === 'preview' && d.category !== 'special') { const { data } = await sb.rpc('gc_deal_split', { p_org: S.org, p_category: d.category, p_originator: d.originator_id, p_lease: d.is_99_year_lease, p_custom: null }); if (data && data.ok) preview = data.participants; else reason = (data && data.reason) || ''; }
+  const custom = d.status === 'preview' && d.category === 'special';
+  modal(`<div class="sh"><span class="mono dim">${esc(d.ref)}</span>${badge(d.status, DSTAT)}<h3>${esc(d.title)}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb">
+    <dl class="kv"><dt>Arrangement</dt><dd>${badge(d.category, DCAT)}${d.special_reason ? ' ' + esc(d.special_reason) : ''}${d.is_99_year_lease ? ' (99-year lease)' : ''}</dd><dt>Originated by</dt><dd>${esc(d.originator_id ? mname(d.originator_id) : 'not set')}</dd>
+      <dt>Transaction</dt><dd>${t ? esc(t.ref + ' ' + lsLabel(S.listings.get(t.listing_id))) + ' ' + badge(t.status, TXSTAT) : `<select class="f" id="dslink" style="max-width:320px"><option value="">Link a transaction</option>${[...S.txs.values()].filter(x => ![...S.deals.values()].some(y => y.transaction_id === x.id)).map(x => `<option value="${x.id}">${esc(x.ref + ' ' + lsLabel(S.listings.get(x.listing_id)))}</option>`).join('')}</select>`}</dd>
+      ${d.locked_at ? `<dt>Locked</dt><dd>${fmtDT(d.locked_at)} by ${esc(mname(d.locked_by))}${d.rule_id ? ' · rule ' + esc((S.rules.find(r => r.id === d.rule_id) || {}).model + ' v' + (S.rules.find(r => r.id === d.rule_id) || {}).version) : ''}</dd>` : ''}${d.reopen_note ? `<dt>Reopened</dt><dd>${esc(d.reopen_note)}</dd>` : ''}</dl>
+    <h4 style="margin:12px 0 4px">Split ${d.status === 'preview' ? '<span class="dim" style="font-weight:400">(preview)</span>' : ''}</h4>
+    ${custom ? `<div id="cus">${S.members.filter(m => m.status === 'active').map(m => { const p = (d.participants || []).find(x => x.member_id === m.id); return `<div class="row" style="padding:3px 0;flex-wrap:nowrap"><span style="flex:1">${av(m, 's')} ${esc(m.display_name)}</span><input class="f" data-cs="${m.id}" data-role="${esc(m.team_role)}" type="number" min="0" max="100" step="0.01" style="max-width:110px" value="${p ? Math.round(p.share * 10000) / 100 : ''}" placeholder="%"></div>`; }).join('')}</div>`
+      : preview ? preview.map(p => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--bd)"><span>${av(mem(p.member_id), 's')} ${esc(mname(p.member_id))} <span class="dim">${esc(ROLE[p.role] || p.role)}</span></span><b>${pct(p.share)} · ${R0(est * p.share)}${ver ? '' : ' <span class="dim" style="font-weight:400">est.</span>'}</b></div>`).join('') : `<p><span class="badge b-amber">Not available</span> ${esc(reason)}</p>`}
+    <div class="row" style="margin-top:10px">${d.status === 'preview' && isOwner() ? `<button class="btn pri" id="dlock">${ic('lock', 'sm')}Lock split</button>` : ''}${d.status === 'locked' && isOwner() && !al.length ? '<button class="btn ghost" id="dreopen">Reopen</button>' : ''}${d.status === 'preview' ? '<button class="btn ghost danger" id="dcancel">Cancel deal</button>' : ''}</div>
+    ${t ? `<h4 style="margin:16px 0 4px">Commission statement</h4>${ver ? stmtView(ver) : stmtForm(draft, t)}` : '<p class="dim" style="font-size:12.5px">The commission statement is captured once the deal has a transaction.</p>'}
+    ${al.length ? `<h4 style="margin:16px 0 4px">Allocations</h4><table class="tbl" style="min-width:0"><tbody>${al.map(a => `<tr><td>${av(mem(a.member_id), 's')} ${esc(mname(a.member_id))}</td><td>${esc(ROLE[a.role] || a.role)} ${pct(a.share)}</td><td><b>${R0(a.amount)}</b></td><td>${badge(a.status, ASTAT)}</td><td>${a.status === 'approved' && isOwner() ? `<button class="btn" data-apay="${a.id}">Mark paid</button>` : a.status === 'paid' ? esc(a.paid_on + ' · ' + a.payment_reference) : ''}</td></tr>`).join('')}</tbody></table>
+      <p class="dim" style="font-size:12px">Total ${R0(al.reduce((s, a) => s + Number(a.amount), 0))} of ${R0(ver ? ver.net_received : 0)} received.</p>` : ''}
+    <div class="row" style="margin-top:10px">${ver && d.status === 'locked' && !al.some(a => a.status !== 'calculated') ? `<button class="btn" id="dcalc">${al.length ? 'Recalculate' : 'Calculate allocations'}</button>` : ''}${al.some(a => a.status === 'calculated') && isOwner() ? `<button class="btn pri" id="dappr" ${cleared() ? '' : 'disabled title="Record every payout clearance first"'}>Approve for payment</button>${cleared() ? '' : '<span class="dim" style="font-size:12px">Locked until every payout clearance is recorded.</span>'}` : ''}</div></div>`, () => {
+    const done = async msg => { await reloadP6(); toast(msg); dealSheet(id); };
+    $('#dslink') && ($('#dslink').onchange = async e => { if (!e.target.value) return; const { error } = await sb.from('gc_deals').update({ transaction_id: e.target.value }).eq('id', d.id); if (error) return toast(errMsg(error), 'bad'); done('Linked.'); });
+    $('#dlock') && ($('#dlock').onclick = async () => { let cus = null;
+      if (custom) { cus = $$('[data-cs]').filter(i => num(i.value)).map(i => ({ member_id: i.dataset.cs, role: i.dataset.role === 'team_leader' ? 'team_leader' : i.dataset.role, share: num(i.value) / 100 })); }
+      const { error } = await sb.rpc('gc_lock_deal', { p_deal: d.id, p_custom: cus }); if (error) return toast(errMsg(error), 'bad'); done('Split locked.'); });
+    $('#dreopen') && ($('#dreopen').onclick = () => askText('Reopen ' + d.ref, 'Why reopen this split?', async r => { const { error } = await sb.rpc('gc_reopen_deal', { p_deal: d.id, p_reason: r }); if (error) return toast(errMsg(error), 'bad'); closeModal(); done('Reopened.'); }));
+    $('#dcancel') && ($('#dcancel').onclick = async () => { const { error } = await sb.from('gc_deals').update({ status: 'cancelled' }).eq('id', d.id); if (error) return toast(errMsg(error), 'bad'); closeModal(); reloadP6(); });
+    $('#dcalc') && ($('#dcalc').onclick = async () => { const { error } = await sb.rpc('gc_calculate_allocations', { p_deal: d.id }); if (error) return toast(errMsg(error), 'bad'); done('Allocations calculated from the verified statement.'); });
+    $('#dappr') && ($('#dappr').onclick = () => confirmSheet('Approve for payment?', 'This approves each person\'s allocation. It does not pay anyone: you pay outside the system and record each payment with proof.', 'Approve', async () => { const { error } = await sb.rpc('gc_approve_allocations', { p_deal: d.id }); if (error) return toast(errMsg(error), 'bad'); done('Approved for payment.'); }));
+    $$('[data-apay]').forEach(b => b.onclick = () => payForm(b.dataset.apay, id));
+    if (t && !ver) wireStmt(draft, t, id);
+    if (ver && $('#svdoc')) $('#svdoc').onclick = async () => { const { data } = await sb.from('gc_documents').select('path').eq('id', ver.document_id).maybeSingle(); if (data) openDoc(data.path); };
+  });
+}
+const SF = [['gross_commission', 'Gross commission incl. VAT'], ['vat', 'VAT'], ['transaction_fee', 'Transaction fee'], ['royalty', 'Royalty'], ['company_dollar', 'Company dollar'], ['paye', 'PAYE'], ['other_deductions', 'Other deductions'], ['net_received', 'Net received']];
+function stmtView(s) { return `<dl class="kv">${SF.map(([k, l]) => `<dt>${l}</dt><dd>${R0(s[k])}</dd>`).join('')}<dt>Received on</dt><dd>${esc(s.received_on || '')}</dd><dt>Verified</dt><dd>${fmtDT(s.verified_at)} by ${esc(mname(s.verified_by))}${Math.abs(s.variance) > 0 ? ` · difference ${R0(s.variance)}: ${esc(s.variance_note || '')}` : ''}</dd></dl><button class="btn ghost" id="svdoc">${ic('file-text', 'sm')}Open statement</button>`; }
+function stmtForm(s, t) {
+  const e = estNet(t.estimated_gci * (1 + FR().vat_rate)); s = s || {};
+  return `<p class="dim" style="font-size:12.5px;margin:0 0 6px">Copy the figures from the Keller Williams commission statement. Estimate for this transaction: about ${R0(e.net)} net (configured deductions); the statement overrides it.</p><form id="fst"><div class="g2">${SF.map(([k, l]) => `<div><label class="l">${l} (R)</label><input class="f" data-sf="${k}" type="number" step="0.01" min="0" value="${s[k] ?? ''}"></div>`).join('')}
+    <div><label class="l">Statement date</label><input class="f" id="sfd" type="date" value="${esc(s.statement_date || today())}"></div><div><label class="l">Received on</label><input class="f" id="sfr" type="date" value="${esc(s.received_on || '')}"></div></div>
+    <label class="l">Other deductions: what are they?</label><input class="f" id="sfo" value="${esc(s.other_note || '')}"><div id="sfv" style="margin:8px 0"></div><label class="l">If the figures differ by more than R1, explain why</label><input class="f" id="sfn" value="${esc(s.variance_note || '')}">
+    <label class="l">Statement document (PDF)</label><input type="file" id="sff" class="f" accept="application/pdf,image/*" style="padding:6px">${s.document_id ? '<span class="badge b-lime">Document attached</span>' : ''}
+    <div class="row" style="margin-top:10px"><button class="btn" id="sfsave">Save draft</button><button class="btn pri" id="sfver">Verify</button></div></form>`;
+}
+function wireStmt(s, t, dealId) {
+  const vals = () => { const v = {}; $$('[data-sf]').forEach(i => v[i.dataset.sf] = num(i.value) || 0); return v; };
+  const varc = () => { const v = vals(), d = Math.round((v.gross_commission - v.vat - v.transaction_fee - v.royalty - v.company_dollar - v.paye - v.other_deductions - v.net_received) * 100) / 100; $('#sfv').innerHTML = v.gross_commission ? (Math.abs(d) <= 1 ? '<span class="badge b-lime">Reconciles</span>' : `<span class="badge b-red">Difference ${R0(d)}</span> <span class="dim" style="font-size:12px">gross less deductions should equal net received</span>`) : ''; };
+  $$('[data-sf]').forEach(i => i.oninput = varc); varc();
+  const persist = async verify => { const v = vals(); if (!v.gross_commission) { toast('Enter the gross commission.', 'bad'); return; }
+    const row = { ...v, statement_date: $('#sfd').value || today(), received_on: $('#sfr').value || null, other_note: $('#sfo').value.trim() || null, variance_note: $('#sfn').value.trim() || null };
+    let cur = s;
+    if (cur) { const r = await sb.from('gc_commission_statements').update(row).eq('id', cur.id).select().single(); if (r.error) return toast(errMsg(r.error), 'bad'); cur = r.data; }
+    else { const r = await sb.from('gc_commission_statements').insert({ ...row, organisation_id: S.org, transaction_id: t.id, created_by: S.me.id }).select().single(); if (r.error) return toast(/gc_stmt_other/.test(errMsg(r.error)) ? 'Say what the other deductions are.' : errMsg(r.error), 'bad'); cur = r.data; }
+    const f = $('#sff').files[0]; if (f) { const doc = await uploadDoc('transaction', t.id, 'commission_statement', f); if (!doc) return; const r = await sb.from('gc_commission_statements').update({ document_id: doc.id }).eq('id', cur.id).select().single(); if (r.error) return toast(errMsg(r.error), 'bad'); cur = r.data; }
+    if (verify) { const r = await sb.from('gc_commission_statements').update({ status: 'verified' }).eq('id', cur.id).select().single(); if (r.error) { await reloadP6(); return toast(errMsg(r.error), 'bad'); } }
+    await reloadP6(); toast(verify ? 'Statement verified.' : 'Draft saved.'); dealSheet(dealId); };
+  $('#sfsave').onclick = e => { e.preventDefault(); persist(false); }; $('#sfver').onclick = e => { e.preventDefault(); persist(true); };
+  $('#fst').onsubmit = e => e.preventDefault();
+}
+function payForm(aid, dealId) {
+  const a = S.allocs.find(x => x.id === aid);
+  modal(`<div class="sh"><h3>Record payment to ${esc(mname(a.member_id))}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpay"><p class="muted" style="margin-top:0">${R0(a.amount)} (${esc(ROLE[a.role] || a.role)}, ${pct(a.share)}). Pay it from your bank first; this only records it.</p>
+    <div class="g2"><div><label class="l">Paid on</label><input class="f" id="py1" type="date" required value="${today()}" max="${today()}"></div><div><label class="l">Payment reference</label><input class="f" id="py2" required></div></div>
+    <label class="l">Proof of payment</label><input type="file" id="py3" class="f" required accept="application/pdf,image/*" style="padding:6px"><button class="btn pri" style="margin-top:12px">Record payment</button></form>`, () => {
+    $('#fpay').onsubmit = async e => { e.preventDefault(); const doc = await uploadDoc('allocation', aid, 'proof_of_payment', $('#py3').files[0]); if (!doc) return;
+      const { error } = await sb.rpc('gc_mark_allocation_paid', { p_alloc: aid, p_paid_on: $('#py1').value, p_reference: $('#py2').value, p_proof: doc.id }); if (error) return toast(errMsg(error), 'bad');
+      closeModal(); await reloadP6(); toast('Payment recorded.'); dealSheet(dealId); };
+  });
+}
+
+/* ---------- Finance ---------- */
+function financeRows() {
+  const cy = capYear(), months = []; let d = new Date(cy.start + 'T12:00:00Z'); while (d.toISOString().slice(0, 10) <= cy.end) { months.push(d.toISOString().slice(0, 7)); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1, 12)); }
+  const ver = S.stmts.filter(s => s.status === 'verified'), rate = FR().tax_reserve_rate || 0;
+  return months.map(m => { const st = ver.filter(s => (s.received_on || s.statement_date).slice(0, 7) === m), ids = new Set(st.map(s => s.id)), al = S.allocs.filter(a => ids.has(a.statement_id));
+    const ex = S.expenses.filter(e => e.status === 'recorded' && e.spent_on.slice(0, 7) === m), paid = S.allocs.filter(a => a.status === 'paid' && a.paid_on && a.paid_on.slice(0, 7) === m && a.role !== 'team_leader');
+    const gross = st.reduce((s, x) => s + Number(x.gross_commission), 0), net = st.reduce((s, x) => s + Number(x.net_received), 0), cd = st.reduce((s, x) => s + Number(x.company_dollar), 0);
+    const team = al.filter(a => a.role !== 'team_leader').reduce((s, a) => s + Number(a.amount), 0), founder = al.filter(a => a.role === 'team_leader').reduce((s, a) => s + Number(a.amount), 0), unalloc = st.filter(s => !S.allocs.some(a => a.statement_id === s.id)).reduce((s, x) => s + Number(x.net_received), 0);
+    const exp = ex.reduce((s, e) => s + Number(e.amount), 0), reserve = Math.round((founder + unalloc) * rate * 100) / 100;
+    return { m, gross, deductions: gross - net, net, cd, team, founder, unalloc, exp, reserve, profit: net - team - exp, cash: net - paid.reduce((s, a) => s + Number(a.amount), 0) - exp, short: net > 0 && net - team < exp }; });
+}
+let fTab = 'overview';
+function financePage() {
+  if (!isMgr()) return `<h1 class="big">Finance</h1><p class="sub">Commission statements, expenses and the team P&amp;L are for the team leader.</p><div class="hw" style="padding:16px">Your own allocations and payments are in <a href="#commission" data-go3="commission">Commission Centre</a>.</div>`;
+  const rows = financeRows(), tot = k => rows.reduce((s, r) => s + r[k], 0), tgt = (P3.settings.finance_targets || {}).annual_net_commission, cy = capYear();
+  const head = `<h1 class="big">Finance</h1><p class="sub">Cap year ${fmtD(cy.start + 'T12:00:00Z')} to ${fmtD(cy.end + 'T12:00:00Z')}. Every figure comes from verified commission statements, allocations and recorded expenses.</p>
+    <div class="chips">${[['overview', 'Profit and cash'], ['expenses', 'Expenses'], ['settings', 'Targets and estimates']].map(([k, l]) => `<button class="chip ${fTab === k ? 'on' : ''}" data-ft="${k}">${l}</button>`).join('')}</div>`;
+  if (fTab === 'expenses') { const ex = [...S.expenses].sort((a, b) => b.spent_on.localeCompare(a.spent_on));
+    return head + `<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${R0(ex.filter(e => e.status === 'recorded').reduce((s, e) => s + Number(e.amount), 0))} recorded</b><button class="btn pri" id="nexp">${ic('plus', 'sm')}Record expense</button></div>
+      <div class="tbl-wrap hw">${ex.length ? `<table class="tbl" style="min-width:760px"><thead><tr><th>Ref</th><th>Date</th><th>Category</th><th>Supplier</th><th>Description</th><th>Amount</th><th>VAT</th><th></th></tr></thead><tbody>${ex.map(e => `<tr style="${e.status === 'void' ? 'opacity:.5;text-decoration:line-through' : ''}"><td class="mono dim">${esc(e.ref)}</td><td>${esc(e.spent_on)}</td><td>${esc((EXCAT.find(c => c[0] === e.category) || [, ''])[1])}</td><td>${esc(e.supplier || '')}</td><td>${esc(e.description)}${e.status === 'void' ? ' (void: ' + esc(e.void_reason) + ')' : ''}</td><td><b>${R0(e.amount)}</b></td><td>${R0(e.vat)}</td><td>${e.status === 'recorded' ? `<button class="btn ghost" data-exv="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>No expenses yet</b>Record software, marketing, photography, transport and other operating costs.</div>'}</div>
+      <p class="dim" style="font-size:12px">Expenses are never deleted; a mistake is voided with a reason. Business expenses are tracked separately from team commission and are not deducted from anyone's allocation.</p>`; }
+  if (fTab === 'settings') { const r = FR(), c = CAPC();
+    return head + `<div class="g2" style="align-items:start;gap:14px"><form class="hw" style="padding:16px" id="ftgt"><b>Annual target</b><label class="l">Net commission received this cap year (R)</label><input class="f" id="ft1" type="number" min="0" value="${tgt || ''}" ${isOwner() ? '' : 'disabled'}><p class="dim" style="font-size:12px">Feeds the Financial targets ring.</p>${isOwner() ? '<button class="btn pri">Save</button>' : ''}</form>
+      <form class="hw" style="padding:16px" id="ffr"><b>Estimate settings</b><p class="dim" style="font-size:12px;margin:4px 0">Used only for previews and forecasts, applied in this order: ${esc((r.order || []).join(', '))}. Verified commission statements always override them.</p><div class="g2">
+      ${[['vat_rate', 'VAT'], ['team_transaction_fee', 'Team transaction fee'], ['individual_transaction_fee', 'Individual transaction fee'], ['royalty', 'Royalty'], ['company_dollar', 'Company dollar (negotiated)'], ['paye', 'PAYE'], ['tax_reserve_rate', 'Tax reserve on founder earnings']].map(([k, l]) => `<div><label class="l">${l} (%)</label><input class="f" data-fr="${k}" type="number" step="0.01" min="0" max="100" value="${Math.round((r[k] || 0) * 10000) / 100}" ${isOwner() ? '' : 'disabled'}></div>`).join('')}</div>${isOwner() ? '<button class="btn pri" style="margin-top:10px">Save estimates</button>' : ''}</form></div>`; }
+  return head + `<div class="row" style="gap:22px;margin-bottom:14px">${[['Verified gross commission', tot('gross')], ['Net received', tot('net')], ['Team allocations', tot('team')], ['Expenses', tot('exp')], ['Operating profit', tot('profit')], ['Cash after payouts and expenses', tot('cash')]].map(([l, v]) => `<div class="hw" style="padding:12px 16px"><div class="dim" style="font-size:11px">${l}</div><b class="num" style="font-size:22px;color:var(--${v < 0 ? 'red' : 'tx'})">${R0(v)}</b></div>`).join('')}</div>
+    ${tgt ? `<p>Target ${R0(tgt)}: ${R0(tot('net'))} received (${Math.round(tot('net') / tgt * 100)}%).</p>` : ''}
+    ${rows.some(r => r.short) ? `<div class="hw" style="padding:12px 16px;margin-bottom:12px;border-color:var(--red-t)">${ic('triangle-alert')} In ${rows.filter(r => r.short).map(r => fmtMonth(r.m)).join(', ')} distributing the team's allocations left too little to cover expenses. Review expenses or keep a reserve before the next payout.</div>` : ''}
+    <div class="tbl-wrap hw"><table class="tbl" style="min-width:980px"><thead><tr><th>Month</th><th>Gross</th><th>Deductions</th><th>Net received</th><th>Company dollar</th><th>Team allocations</th><th>Founder earnings</th><th>Not yet allocated</th><th>Expenses</th><th>Tax reserve</th><th>Operating profit</th><th>Cash</th></tr></thead><tbody>
+    ${rows.map(r => `<tr style="${r.short ? 'color:var(--red)' : ''}"><td>${fmtMonth(r.m)}</td>${['gross', 'deductions', 'net', 'cd', 'team', 'founder', 'unalloc', 'exp', 'reserve', 'profit', 'cash'].map(k => `<td>${r[k] ? R0(r[k]) : '<span class="dim">-</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="dim" style="font-size:12px">Operating profit = net received less team allocations less expenses (founder earnings are part of it). Cash = net received less allocations actually paid less expenses. The tax reserve is a planning figure at the rate in settings, not tax advice.</p>`;
+}
+const fmtMonth = m => new Date(m + '-15T12:00:00Z').toLocaleDateString('en-ZA', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+function wireFinance() {
+  $$('[data-ft]').forEach(b => b.onclick = () => { fTab = b.dataset.ft; page(); });
+  $('#nexp') && ($('#nexp').onclick = () => modal(`<div class="sh"><h3>Record expense</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fex"><div class="g2"><div><label class="l">Date</label><input class="f" id="ex1" type="date" required value="${today()}"></div><div><label class="l">Category</label><select class="f" id="ex2">${opts(EXCAT, 'software')}</select></div>
+    <div><label class="l">Supplier</label><input class="f" id="ex3"></div><div><label class="l">Amount incl. VAT (R)</label><input class="f" id="ex4" type="number" step="0.01" min="0.01" required></div><div><label class="l">VAT (R)</label><input class="f" id="ex5" type="number" step="0.01" min="0" value="0"></div></div>
+    <label class="l">Description</label><input class="f" id="ex6" required><label class="l">Receipt</label><input type="file" id="ex7" class="f" accept="application/pdf,image/*" style="padding:6px"><button class="btn pri" style="margin-top:12px">Record</button></form>`, () => {
+    $('#fex').onsubmit = async e => { e.preventDefault(); const { data, error } = await sb.from('gc_expenses').insert({ organisation_id: S.org, spent_on: $('#ex1').value, category: $('#ex2').value, supplier: $('#ex3').value.trim() || null, amount: num($('#ex4').value), vat: num($('#ex5').value) || 0, description: $('#ex6').value.trim(), recorded_by: S.me.id }).select().single();
+      if (error) return toast(/gc_exp_vat/.test(errMsg(error)) ? 'VAT cannot be more than the amount.' : errMsg(error), 'bad'); if ($('#ex7').files[0]) await uploadDoc('expense', data.id, 'receipt', $('#ex7').files[0]); closeModal(); toast(data.ref + ' recorded.'); reloadP6(); }; }));
+  $$('[data-exv]').forEach(b => b.onclick = () => askText('Void expense', 'Why void this expense?', async r => { const { error } = await sb.from('gc_expenses').update({ status: 'void', void_reason: r }).eq('id', b.dataset.exv); if (error) return toast(errMsg(error), 'bad'); closeModal(); reloadP6(); }));
+  $('#ftgt') && ($('#ftgt').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('gc_settings').update({ finance_targets: { annual_net_commission: num($('#ft1').value) || null }, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); toast('Target saved.'); reloadP6(); });
+  $('#ffr') && ($('#ffr').onsubmit = async e => { e.preventDefault(); const r = { ...FR() }; $$('[data-fr]').forEach(i => r[i.dataset.fr] = (num(i.value) || 0) / 100); const { error } = await sb.from('gc_settings').update({ finance_rules: r, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); toast('Estimates saved.'); reloadP6(); });
+}
+
+/* ---------- Road to Cap ---------- */
+const PROB = { pending: 0.5, conditions_met: 0.75, lodged: 0.95 };
+function capModel() {
+  const c = CAPC(), cy = capYear(), cap = Number(c.cap_amount) || 140000, rate = Number(c.company_dollar_rate) || 0.2, data = S.capData || {};
+  const snaps = (data.snapshots || []).filter(s => s.as_of >= cy.start && s.as_of <= cy.end), last = snaps[snaps.length - 1];
+  const verified = last ? Number(last.cap_achieved) : 0, asOf = last ? last.as_of : null;
+  const awaiting = S.stmts.filter(s => s.status === 'verified' && (s.received_on || s.statement_date) >= cy.start && (!asOf || (s.received_on || s.statement_date) > asOf)).reduce((s, x) => s + Number(x.company_dollar), 0);
+  const pipe = [...S.txs.values()].filter(t => PROB[t.status] != null).map(t => ({ t, contrib: Math.round(Number(t.estimated_gci) * rate), p: PROB[t.status], when: t.expected_registration || t.lodged_on || null })).sort((a, b) => (a.when || '9999') < (b.when || '9999') ? -1 : 1);
+  const have = verified + awaiting, remaining = Math.max(0, cap - have), dl = new Date(cy.deadline + 'T23:59:59+02:00'), now = Date.now();
+  const days = Math.max(0, (dl - now) / 864e5), months = days / 30.44, weeks = days / 7;
+  const startT = new Date(cy.start + 'T00:00:00+02:00'), elapsed = Math.max(1, (now - startT) / 864e5), perDay = verified / elapsed;
+  const projDate = perDay > 0 && remaining > 0 ? new Date(now + remaining / perDay * 864e5) : remaining <= 0 ? new Date(now) : null;
+  const scen = (filter, weight) => { let cum = have, at = remaining <= 0 ? today() : null; for (const x of pipe) { if (!filter(x)) continue; cum += x.contrib * weight(x); if (!at && cum >= cap) at = x.when || null; } return { total: Math.min(cum, cum), capped: cum >= cap, at }; };
+  const best = scen(() => true, () => 1), base = scen(() => true, x => x.p), cons = scen(x => x.t.status === 'lodged', () => 1);
+  const pd = P3.settings.plan_defaults || {}, perTx = Math.round((pd.avg_price || 1800000) * (pd.commission_rate || 0.05) * rate);
+  return { c, cy, cap, rate, snaps, verified, asOf, awaiting, have, remaining, pipe, days, months, weeks, perDay, projDate, best, base, cons, perTx, txNeeded: perTx ? Math.ceil(remaining / perTx) : null, linked: data.linked, associate: data.associate };
+}
+function capPage() {
+  if (!isMgr()) return `<h1 class="big">Road to Cap</h1><p class="sub">Road to Cap is for the team leader.</p>`;
+  const M = capModel(), p = Math.min(1, M.have / M.cap), monthsCapped = d => d ? Math.max(0, Math.round((new Date(M.cy.end + 'T12:00:00Z') - new Date(d)) / (30.44 * 864e5))) : 0;
+  const proj = M.projDate ? M.projDate.toISOString().slice(0, 10) : null, onTrack = proj && proj <= M.cy.deadline;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Road to Cap</h1><p class="sub" style="margin:0">${R0(M.cap)} company dollar at ${pct(M.rate)}. Cap year ${fmtD(M.cy.start + 'T12:00:00Z')} to ${fmtD(M.cy.end + 'T12:00:00Z')}; target this year ${fmtD(M.cy.deadline + 'T12:00:00Z')}.</p></div>${isOwner() ? '<button class="btn" id="capcfg">Settings</button>' : ''}</div>
+    ${!M.linked ? `<div class="hw" style="padding:12px 16px;margin-bottom:12px;border-color:var(--amber-t)">Not linked to your MAPP cap record yet, so no verified figure is shown. Link it in Settings.</div>` : ''}
+    <div class="g2" style="align-items:start;gap:14px"><div class="hw" style="padding:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div style="width:130px;height:130px;transform:rotate(-90deg)">${ringSvg(p, p >= 1 ? 'lime' : onTrack ? 'lime' : 'amber').replace('<svg ', '<svg style="width:130px;height:130px" ')}</div>
+      <div><div class="num" style="font-size:34px;font-weight:700">${R0(M.have)}</div><div class="dim" style="font-size:13px">${R0(M.verified)} verified by MAPP${M.asOf ? ' (as of ' + fmtD(M.asOf + 'T12:00:00Z') + ')' : ''}${M.awaiting ? ` + ${R0(M.awaiting)} from verified statements not yet in MAPP` : ''}</div>
+      <div style="margin-top:8px"><b>${R0(M.remaining)}</b> to go · <b>${Math.ceil(M.days)}</b> days left</div></div></div>
+      <div class="hw" style="padding:16px"><b>Required pace</b>${M.remaining > 0 ? `<dl class="kv"><dt>Per month</dt><dd>${R0(M.remaining / Math.max(M.months, 0.25))} company dollar = ${R0(M.remaining / Math.max(M.months, 0.25) / M.rate)} eligible GCI</dd><dt>Per week</dt><dd>${R0(M.remaining / Math.max(M.weeks, 1))} company dollar = ${R0(M.remaining / Math.max(M.weeks, 1) / M.rate)} eligible GCI</dd>
+        <dt>Deals</dt><dd>about ${M.txNeeded} at ${R0(M.perTx)} company dollar each (average price and commission from team defaults)</dd><dt>Current pace</dt><dd>${M.perDay ? R0(M.perDay * 30.44) + ' a month; ' + (proj ? (onTrack ? 'caps around ' : 'would cap around ') + fmtD(proj + 'T12:00:00Z') + (onTrack ? '' : ', after the target') : '') : 'no verified contributions yet this cap year'}</dd></dl>` : '<p><span class="badge b-lime">Capped</span></p>'}</div></div>
+    <div class="row" style="gap:12px;margin:14px 0">${[['Best case', M.best, 'every open transaction registers'], ['Base case', M.base, 'weighted by stage: 50% pending, 75% conditions met, 95% lodged'], ['Conservative', M.cons, 'only lodged transactions']].map(([l, s, how]) => `<div class="hw" style="padding:12px 16px;flex:1;min-width:220px"><div class="dim" style="font-size:11px">${l}</div><b class="num" style="font-size:20px">${R0(Math.min(s.total, M.cap * 2))}</b> ${s.capped ? `<span class="badge b-lime">caps${s.at ? ' ' + fmtD(s.at + 'T12:00:00Z') : ''}</span>` : '<span class="badge b-amber">short</span>'}<div class="dim" style="font-size:12px">${how}</div></div>`).join('')}</div>
+    <div class="g2" style="align-items:start;gap:14px"><div class="hw" style="padding:16px"><b>Transactions that will count</b>${M.pipe.length ? M.pipe.map(x => `<div class="te"><span class="mono dim">${esc(x.t.ref)}</span>${badge(x.t.status, TXSTAT)}<span style="flex:1">${esc(lsLabel(S.listings.get(x.t.listing_id)))}</span><span>${R0(x.contrib)} est.</span><input class="f" type="date" data-exr="${x.t.id}" value="${esc(x.t.expected_registration || '')}" style="max-width:160px;min-height:34px" title="Expected registration"></div>`).join('') : '<p class="dim">No open transactions.</p>'}<p class="dim" style="font-size:12px">Estimates: estimated GCI x ${pct(M.rate)}. They count only once MAPP or a verified statement shows them.</p></div>
+      <div class="hw" style="padding:16px"><b>The 8-months-capped strategy</b><p style="font-size:13.5px">Cap within ${M.c.target_months_to_cap || 4} months of each 1 July reset, then work 8 months capped, and cap a little faster every year.</p>
+        <dl class="kv"><dt>This cap year</dt><dd>target ${fmtD(M.cy.deadline + 'T12:00:00Z')}${proj ? '; on current pace ' + monthsCapped(proj) + ' months capped' : ''}</dd><dt>Next cap year</dt><dd>cap by ${fmtD(M.cy.nextTarget + 'T12:00:00Z')}: ${R0(M.cap)} in ${M.c.target_months_to_cap || 4} months = ${R0(M.cap / (M.c.target_months_to_cap || 4))} company dollar a month (${R0(M.cap / (M.c.target_months_to_cap || 4) / M.rate)} GCI)</dd></dl>
+        ${M.remaining > 0 ? '<button class="btn pri" id="caprec">Add the recovery plan to the board</button>' : ''}
+        ${M.snaps.length ? `<h4 style="margin:12px 0 4px">MAPP history</h4>${M.snaps.slice(-8).reverse().map(s => `<div class="row" style="justify-content:space-between;font-size:13px;padding:2px 0"><span class="dim">${fmtD(s.as_of + 'T12:00:00Z')}</span><span>${R0(s.cap_achieved)}</span></div>`).join('')}` : ''}</div></div>`;
+}
+function wireCap() {
+  $$('[data-exr]').forEach(i => i.onchange = async () => { const { data, error } = await sb.from('gc_transactions').update({ expected_registration: i.value || null }).eq('id', i.dataset.exr).select().single(); if (error) return toast(errMsg(error), 'bad'); S.txs.set(data.id, data); page(); });
+  $('#caprec') && ($('#caprec').onclick = async () => { const M = capModel(); const w = await create({ title: 'Road to Cap recovery: ' + R0(M.remaining) + ' by ' + fmtD(M.cy.deadline + 'T12:00:00Z'), department: 'leadership', priority: 'high', revenue_class: 'strategy', deadline: fromLocal(M.cy.deadline + 'T17:00'),
+    next_action: 'Book ' + Math.max(1, Math.ceil((M.txNeeded || 1) * 3)) + ' listing appointments this month', description: `Remaining ${R0(M.remaining)} company dollar in ${Math.ceil(M.days)} days.\nPer month: ${R0(M.remaining / Math.max(M.months, 0.25))} company dollar (${R0(M.remaining / Math.max(M.months, 0.25) / M.rate)} GCI).\nAbout ${M.txNeeded} deals at ${R0(M.perTx)} each.\nBase case: ${M.base.capped ? 'caps' : 'short'}.` }); if (w) toast('Recovery plan ' + w.ref + ' added.'); });
+  $('#capcfg') && ($('#capcfg').onclick = () => { const c = CAPC();
+    modal(`<div class="sh"><h3>Road to Cap settings</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fcap"><div class="g2"><div><label class="l">Cap (R)</label><input class="f" id="cp1" type="number" value="${c.cap_amount}"></div><div><label class="l">Company dollar rate (%)</label><input class="f" id="cp2" type="number" step="0.01" value="${Math.round(c.company_dollar_rate * 10000) / 100}"></div>
+      <div><label class="l">Cap year starts (month)</label><input class="f" id="cp3" type="number" min="1" max="12" value="${c.year_start_month}"></div><div><label class="l">Months to cap (strategy)</label><input class="f" id="cp4" type="number" min="1" max="12" value="${c.target_months_to_cap}"></div><div><label class="l">This year's target date</label><input class="f" id="cp5" type="date" value="${esc(c.deadline || '')}"></div></div>
+      <p class="dim" style="font-size:12px">${S.capData && S.capData.associate ? 'Linked to MAPP: ' + esc(S.capData.associate.name) : 'Not linked to a MAPP associate.'}</p><button class="btn pri">Save</button></form>`, () => {
+      $('#fcap').onsubmit = async e => { e.preventDefault(); const n = { ...c, cap_amount: num($('#cp1').value), company_dollar_rate: (num($('#cp2').value) || 20) / 100, year_start_month: num($('#cp3').value) || 7, target_months_to_cap: num($('#cp4').value) || 4, deadline: $('#cp5').value || null };
+        const { error } = await sb.from('gc_settings').update({ cap_config: n, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Saved.'); reloadP6(); }; }); });
+}
+function capMetric() {
+  if (!isMgr()) return { k: 'cap', t: 'Road to Cap', off: 6, def: 'Road to Cap is visible to the team leader.' };
+  const M = capModel(); return { k: 'cap', t: 'Road to Cap', a: M.have, b: M.cap, v: Math.round(M.have / M.cap * 100) + '%', target: Math.min(1, (Date.now() - new Date(M.cy.start)) / (new Date(M.cy.deadline) - new Date(M.cy.start))) || 0.5, recs: [], def: R0(M.have) + ' of ' + R0(M.cap) + ' company dollar (MAPP-verified plus verified statements not yet in MAPP). Target ' + M.cy.deadline + '. The ring turns green when you are ahead of the straight-line pace to the target date.' };
+}
+function financeMetric() {
+  if (!isMgr()) { const mine = S.allocs.filter(a => a.member_id === S.me.id); return { k: 'finance', t: 'My earnings', a: mine.filter(a => a.status === 'paid').length, b: mine.length, v: R0(mine.reduce((s, a) => s + Number(a.amount), 0)), recs: [], def: 'Your allocations from verified commission. The ring shows the share already paid.' }; }
+  const tgt = (P3.settings.finance_targets || {}).annual_net_commission; if (!tgt) return { k: 'finance', t: 'Financial targets', off: 6, def: 'Set an annual net commission target in Finance.' };
+  const net = financeRows().reduce((s, r) => s + r.net, 0); return { k: 'finance', t: 'Net commission', a: net, b: tgt, v: Math.round(net / tgt * 100) + '%', recs: [], def: 'Net commission received on verified statements this cap year, against your target of ' + R0(tgt) + '.' };
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -2438,7 +2755,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load(); await p5Load();
+    await p4Load(); await p5Load(); await p6Load();
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
