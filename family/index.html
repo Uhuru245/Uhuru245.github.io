@@ -326,7 +326,7 @@ const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4
 
 const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox', 7], ['notifications', 'Notification Centre', 'bell', 7], ['planner', 'Daily Planner', 'calendar-check', 8]]],
-  ['Real Estate', [['capture', 'Smart Capture', 'scan-line', 4], ['database', 'Database', 'contact', 4], ['leads', 'Leads', 'magnet', 4], ['sellers', 'Sellers', 'home', 4], ['buyers', 'Buyers', 'key-round', 4], ['opportunities', 'Opportunities', 'target', 4], ['cma', 'CMA Centre', 'scale', 5], ['listings', 'Listings', 'building-2', 5], ['viewings', 'Property Viewings', 'door-open', 5], ['offers', 'Offers to Purchase', 'file-signature', 5], ['transactions', 'Transactions', 'handshake', 5]]],
+  ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale', 5], ['listings', 'Listings', 'building-2', 5], ['viewings', 'Property Viewings', 'door-open', 5], ['offers', 'Offers to Purchase', 'file-signature', 5], ['transactions', 'Transactions', 'handshake', 5]]],
   ['Business Operations', [['comms', 'Communication Desk', 'messages-square', 7], ['growth', 'Growth Engine', 'trending-up', 7], ['marketing', 'Marketing and Content', 'megaphone', 7], ['documents', 'Documents', 'folder-lock', 5], ['calendar', 'Calendar and Bookings', 'calendar-days', 7], ['support', 'Support Tickets', 'life-buoy', 7], ['training', 'Training', 'graduation-cap', 8], ['recruitment', 'Recruitment', 'user-plus', 8]]],
   ['Intelligence', [['time', 'Time Intelligence', 'timer', 8], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart', 8], ['bi', 'Business Intelligence', 'bar-chart-3', 10], ['cos', 'AI Chief of Staff', 'sparkles', 9], ['automation', 'Automation Centre', 'workflow', 7], ['autohealth', 'Automation Health', 'activity', 7]]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet', 6], ['commission', 'Commission Centre', 'percent', 6], ['cap', 'Road to Cap', 'flag', 6], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range', 8], ['plans', 'Business Plans', 'notebook', 8], ['135', '1-3-5', 'list-ordered', 8], ['411', '4-1-1', 'list-checks', 8], ['kpis', 'KPIs', 'target', 8]]],
@@ -466,13 +466,13 @@ function realtime() {
       if (S.insp === p.new.item_id && S.inspTab === 'comments') inspector();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_members', filter: f }, async () => { const { data } = await sb.from('gc_members').select('*').eq('organisation_id', S.org).order('created_at'); if (data) S.members = data; soft(); })
-    .subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
+    ; chan = p4Realtime(chan); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
 }
 addEventListener('online', () => { S.sync = 'warn'; bar(); start(true); });
 addEventListener('offline', () => { S.sync = 'bad'; bar(); pill(); });
 
 let softT = 0;
-function soft() { clearTimeout(softT); softT = setTimeout(() => { if ($('#pal.show') || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#page,#insp')) { rail(); return; } page(); rail(); if (S.insp && S.items.has(S.insp) && !$('#insp :focus')) inspector(); }, 120); }
+function soft() { clearTimeout(softT); softT = setTimeout(() => { if ($('#pal.show') || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#page,#insp')) { rail(); return; } page(); rail(); if (S.insp && S.items.has(S.insp) && !$('#insp :focus')) inspector(); else if (S.cinsp && $('#insp.show') && !$('#insp :focus') && cTab !== 'details') contactInspector(); }, 120); }
 
 async function upd(id, patch, quiet) {
   const old = S.items.get(id); if (!old) return;
@@ -536,7 +536,7 @@ function shell() {
     <button data-go="cockpit">${ic('gauge')}Cockpit</button><button id="tmore">${ic('menu')}More</button></nav>`;
   $('#navc').onclick = () => { const n = $('#nav'); if (device() !== 'desktop') { n.classList.remove('open'); scrim(false); return; } n.classList.toggle('collapsed'); local.set('gc.navc', n.classList.contains('collapsed')); };
   $$('[data-go]').forEach(a => a.onclick = () => go(a.dataset.go));
-  $('#tcap').onclick = () => capture(); $('#tmore').onclick = openNav;
+  $('#tcap').onclick = () => modal(`<div class="sh"><h3>Capture</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" style="height:54px" id="qc1">${ic('square-kanban')}Work item</button><button class="btn" style="height:54px" id="qc2">${ic('user-plus')}Contact</button><button class="btn pri" style="height:54px" id="qc3">${ic('scan-line')}Smart Capture: screenshot, voice, file</button></div></div>`, () => { $('#qc1').onclick = () => { closeModal(); capture(); }; $('#qc2').onclick = () => { closeModal(); contactForm(); }; $('#qc3').onclick = () => { closeModal(); go('capture'); }; }); $('#tmore').onclick = openNav;
   bar(); rail(); page(); icons();
 }
 function openNav() { $('#nav').classList.add('open'); scrim(true, () => $('#nav').classList.remove('open')); }
@@ -591,7 +591,7 @@ function metrics() {
     { k: 'follow', t: 'Next actions set', a: withNext.length, b: open.length, v: open.length ? Math.round(withNext.length / open.length * 100) + '%' : 'No data', recs: open.filter(i => !String(i.next_action || '').trim()), def: 'Open work items that have a next action written. The list shows the ones missing it.', target: 1 },
     { k: 'overdue', t: 'Overdue work', a: open.length - overdue.length, b: open.length, v: String(overdue.length), recs: overdue, def: 'Open work past its deadline. The ring shows the share of open work that is not overdue.', target: 1, invert: true },
     { k: 'time', t: 'Revenue-generating time', a: revMin, b: totalMin, v: totalMin ? hm(revMin) : 'No time yet', recs: [], def: 'Recorded time in the last 7 days classified as revenue generating, out of all recorded time (' + hm(totalMin) + '). Unrecorded time is not counted either way.' },
-    { k: 'production', t: 'Daily production', off: 5, def: 'Calls, conversations, appointments and listings. Arrives with the CRM and transactions (Phases 4 and 5).' },
+    S.canWork ? productionMetric() : { k: 'production', t: 'Calls today', off: 4, def: 'Available once your onboarding is complete.' },
     { k: 'pipeline', t: 'Pipeline health', off: 5, def: 'Arrives with opportunities and transactions (Phases 4 and 5).' },
     { k: 'cap', t: 'Road to Cap', off: 6, def: 'R140,000 company dollar by 30 June 2027. Only verified contributions count. Arrives in Phase 6.' },
     { k: 'finance', t: 'Financial targets', off: 6, def: 'Verified GCI and commission received against targets. Arrives in Phase 6.' }];
@@ -714,6 +714,9 @@ function page() {
   else if (r === 'agreements') { agreementsPage(); return; }
   else if (r === 'accountability') { accountabilityPage(); return; }
   else if (r === 'onboarding') { renderOnboarding(); return; }
+  else if (['database', 'leads', 'sellers', 'buyers'].includes(r)) { pg.innerHTML = databasePage(r); wire(); wireDatabase(r); icons(); return; }
+  else if (r === 'opportunities') { pg.innerHTML = oppsPage(); wire(); wireOpps(); icons(); return; }
+  else if (r === 'capture') { pg.innerHTML = capturePage(); wire(); wireCapture(); icons(); return; }
   else pg.innerHTML = plannedPage(r);
   wire(); icons();
 }
@@ -1029,7 +1032,7 @@ function dictate(input, btn) {
 /* ---------- inspector ---------- */
 const inspScrim = () => scrim(device() !== 'desktop', closeInsp);
 function openItem(id) { if (!S.items.has(id)) return; if (S.insp !== id) S.inspTab = 'details'; S.insp = id; $('#insp').classList.add('show'); inspScrim(); inspector(); }
-function closeInsp() { S.insp = null; $('#insp').classList.remove('show'); scrim(false); }
+function closeInsp() { S.insp = null; S.cinsp = null; $('#insp').classList.remove('show'); scrim(false); }
 async function inspector() {
   const i = S.items.get(S.insp); const el = $('#insp'); if (!i) return closeInsp();
   const st = eff(i), subs = subsOf(i.id), owner = mem(i.owner_id), timing = S.running && S.running.item_id === i.id;
@@ -1402,7 +1405,7 @@ let accWeek = null;
 async function accountabilityPage() {
   accWeek = accWeek || weekStart(Date.now());
   const pg = $('#page'), from = new Date(accWeek + 'T00:00:00+02:00'), to = new Date(+from + 7 * 864e5);
-  pg.innerHTML = `<h1 class="big">Team Accountability</h1><p class="sub">Weekly scorecards from the work board, commitments and coaching.</p>
+  pg.innerHTML = `<h1 class="big">Team Accountability</h1><p class="sub">Weekly scorecards from the work board, logged activity, commitments and coaching.</p>
     <div class="row" style="margin-bottom:12px"><button class="ib" data-wk="-1" aria-label="Previous week">${ic('chevron-left')}</button><b>Week of ${fmtD(from)}</b><button class="ib" data-wk="1" aria-label="Next week">${ic('chevron-right')}</button><button class="btn ghost" data-wk="0">This week</button></div><div id="accb"><p class="muted">Loading...</p></div>`;
   icons(); $$('[data-wk]').forEach(b => b.onclick = () => { const n = +b.dataset.wk; accWeek = n ? new Date(+new Date(accWeek + 'T12:00:00Z') + n * 7 * 864e5).toISOString().slice(0, 10) : weekStart(Date.now()); accountabilityPage(); });
   const [{ data: tes }, { data: cms }, { data: plans }, { data: coach }] = await Promise.all([
@@ -1417,10 +1420,12 @@ async function accountabilityPage() {
     const t = (tes || []).filter(x => x.member_id === m.id && x.ended_at), mins = t.reduce((s, x) => s + (new Date(x.ended_at) - new Date(x.started_at)) / 6e4, 0), rev = t.filter(x => x.classification === 'revenue_generating').reduce((s, x) => s + (new Date(x.ended_at) - new Date(x.started_at)) / 6e4, 0);
     const c = (cms || []).filter(x => x.member_id === m.id), kept = c.filter(x => x.status === 'done').length, pl = (plans || []).find(p => p.member_id === m.id);
     return { m, comp: comp.length, onTime: withDl.length ? Math.round(onT.length / withDl.length * 100) : null, od, nn, mins, rev, kept, total: c.length, pl }; };
+  const acts = await Promise.all(people.map(m => countsFor(m.id, from.toISOString(), to.toISOString()))), T = S.targets || {}, wk = k => (T[k] || 0) * 5;
   const rows = people.map(row), cell = (v, bad) => `<td style="text-align:right;${bad ? 'color:var(--red)' : ''}">${v}</td>`;
   const mineC = (cms || []).filter(x => x.member_id === S.me.id);
-  el.innerHTML = `<div class="tbl-wrap hw" style="margin-bottom:14px"><table class="tbl" style="min-width:760px"><thead><tr><th>Person</th><th style="text-align:right">Completed</th><th style="text-align:right">On time</th><th style="text-align:right">Overdue now</th><th style="text-align:right">No next action</th><th style="text-align:right">Time recorded</th><th style="text-align:right">Revenue-generating</th><th style="text-align:right">Commitments kept</th><th style="text-align:right">Plan: calls per day</th></tr></thead><tbody>
-    ${rows.map(r => `<tr><td><div class="row" style="flex-wrap:nowrap">${av(r.m, 's')}${esc(r.m.display_name)}</div></td>${cell(r.comp)}${cell(r.onTime == null ? 'n/a' : r.onTime + '%', r.onTime != null && r.onTime < 80)}${cell(r.od, r.od > 0)}${cell(r.nn, r.nn > 0)}${cell(hm(r.mins))}${cell(hm(r.rev))}${cell(r.total ? r.kept + '/' + r.total : 'none set')}${cell(r.pl && r.pl.calls_per_day ? r.pl.calls_per_day : 'no plan')}</tr>`).join('')}</tbody></table></div>
+  el.innerHTML = `<div class="tbl-wrap hw" style="margin-bottom:14px"><table class="tbl" style="min-width:760px"><thead><tr><th>Person</th><th style="text-align:right">Completed</th><th style="text-align:right">On time</th><th style="text-align:right">Overdue now</th><th style="text-align:right">No next action</th><th style="text-align:right">Time recorded</th><th style="text-align:right">Revenue-generating</th><th style="text-align:right">Commitments kept</th><th style="text-align:right">Plan: calls per day</th><th style="text-align:right">Calls</th><th style="text-align:right">Conversations</th><th style="text-align:right">New contacts</th><th style="text-align:right">Leads qualified</th><th style="text-align:right">Appointments set</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><div class="row" style="flex-wrap:nowrap">${av(r.m, 's')}${esc(r.m.display_name)}</div></td>${cell(r.comp)}${cell(r.onTime == null ? 'n/a' : r.onTime + '%', r.onTime != null && r.onTime < 80)}${cell(r.od, r.od > 0)}${cell(r.nn, r.nn > 0)}${cell(hm(r.mins))}${cell(hm(r.rev))}${cell(r.total ? r.kept + '/' + r.total : 'none set')}${cell(r.pl && r.pl.calls_per_day ? r.pl.calls_per_day : 'no plan')}${['calls', 'conversations', 'contacts', 'leads', 'appointments'].map(k => { const a = acts[people.indexOf(r.m)][k]; return cell(a + ' / ' + wk(k), a < wk(k) * 0.6); }).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="dim" style="font-size:12px;margin:-6px 0 14px">Activity columns are counted from logged calls, contacts and opportunity stages only. Week target = daily target x 5 working days${S.me.access === 'owner' ? ` · <a href="javascript:void 0" id="tgedit">Change daily targets</a>` : ''}.</p>
     <div class="g2" style="align-items:start;gap:14px">
       <div class="hw" style="padding:16px"><b>My commitments this week</b>
         ${mineC.map(c => `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>${esc(c.text)}${c.target != null ? ` <span class="dim">(target ${c.target}${c.actual != null ? ', actual ' + c.actual : ''})</span>` : ''}</span>${badge(c.status, { open: { label: 'Open', tone: 'ice' }, done: { label: 'Done', tone: 'lime' }, partial: { label: 'Partial', tone: 'amber' }, missed: { label: 'Missed', tone: 'red' } })}</div>
@@ -1433,8 +1438,9 @@ async function accountabilityPage() {
     <details class="hw" style="padding:14px 16px;margin-top:14px"><summary style="cursor:pointer"><b>Metric definitions</b></summary><dl class="kv" style="font-size:13px">
       <dt>Completed</dt><dd>Work items the person owns that were completed during this week (SAST).</dd><dt>On time</dt><dd>Of those with a deadline, the share completed by the deadline.</dd><dt>Overdue now</dt><dd>Open items they own that are past their deadline right now.</dd>
       <dt>No next action</dt><dd>Open items they own with no next action written.</dd><dt>Time recorded</dt><dd>Finished time entries started this week. Unrecorded time is never treated as inactivity.</dd>
-      <dt>Commitments kept</dt><dd>Commitments for this week marked Done, out of all set.</dd><dt>Calls, conversations, leads, appointments</dt><dd>Counted automatically from the CRM in Phase 4. Not shown until then.</dd></dl></details>`;
+      <dt>Commitments kept</dt><dd>Commitments for this week marked Done, out of all set.</dd><dt>Calls</dt><dd>Call activities the person logged this week (any outcome).</dd><dt>Conversations</dt><dd>Logged calls, messages or meetings that were two-way: conversation, appointment set, call back, not interested, replied or held.</dd><dt>New contacts</dt><dd>Contacts the person created this week.</dd><dt>Leads qualified</dt><dd>Opportunities the person moved to Qualified this week.</dd><dt>Appointments set</dt><dd>Logged activities with the outcome Appointment set.</dd></dl></details>`;
   icons();
+  $('#tgedit') && ($('#tgedit').onclick = () => modal(`<div class="sh"><h3>Daily activity targets</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="ftg"><div class="g2">${[['calls', 'Calls'], ['conversations', 'Two-way conversations'], ['contacts', 'New contacts'], ['leads', 'Qualified leads'], ['appointments', 'Appointments']].map(([k, l]) => `<div><label class="l">${l} per production day</label><input class="f" type="number" min="0" data-tg="${k}" value="${(S.targets || {})[k] ?? ''}"></div>`).join('')}</div><p class="dim" style="font-size:12px">Starting targets, not permanent: adjust them as real conversion rates build up.</p><button class="btn pri">Save</button></form>`, () => { $('#ftg').onsubmit = async e => { e.preventDefault(); const v = {}; $$('[data-tg]').forEach(i => v[i.dataset.tg] = Number(i.value) || 0); const { error } = await sb.from('gc_settings').update({ daily_targets: v }).eq('organisation_id', S.org); if (error) return toast(errMsg(error), 'bad'); S.targets = v; closeModal(); accountabilityPage(); rail(); }; }));
   $('#fcmt') && ($('#fcmt').onsubmit = async e => { e.preventDefault(); const t = $('#cmtx').value.trim(); if (t.length < 3) return; const { error } = await sb.from('gc_commitments').insert({ organisation_id: S.org, member_id: S.me.id, week_start: accWeek, text: t, target: num($('#cmtt').value) }); if (error) return toast(errMsg(error), 'bad'); accountabilityPage(); });
   $$('[data-cdone]').forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_commitments').update({ status: 'done', updated_at: new Date().toISOString() }).eq('id', b.dataset.cdone); if (error) return toast(errMsg(error), 'bad'); accountabilityPage(); });
   $$('[data-cmiss]').forEach(b => b.onclick = () => { const [id, stt] = b.dataset.cmiss.split('|');
@@ -1457,6 +1463,542 @@ async function teamOnboarding() {
   $$('[data-docok]', el).forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_member_docs').update({ verified_by: S.me.id, verified_at: new Date().toISOString() }).eq('id', b.dataset.docok); if (error) return toast(errMsg(error), 'bad'); teamOnboarding(); });
 }
 
+/* ================= Smart Capture: deterministic extraction (never invents data) ================= */
+const SUBURBS = ['Faerie Glen', 'Garsfontein', 'Moreleta Park', 'Lynnwood', 'Lynnwood Ridge', 'Lynnwood Glen', 'Lynnwood Manor', 'Menlo Park', 'Menlyn', 'Waterkloof', 'Waterkloof Ridge', 'Waterkloof Glen', 'Waterkloof Heights', 'Brooklyn', 'Hatfield', 'Equestria', 'Silver Lakes', 'Silverlakes', 'Woodhill', 'Constantia Park', 'Elarduspark', 'Wapadrand', 'Mooikloof', 'Olympus', 'The Wilds', 'Willow Acres', 'Boardwalk', 'Six Fountains', 'Newlands', 'Murrayfield', 'Die Wilgers', 'Val de Grace', 'Meyerspark', 'Silverton', 'Wingate Park', 'Erasmuskloof', 'Rietvalleirand', 'Monument Park', 'Ashlea Gardens', 'Erasmusrand', 'Menlo Park', 'Lydiana', 'Alphen Park', 'Glenwood', 'Mooikloof Ridge', 'Pretorius Park', 'Grootfontein', 'Tijger Vallei', 'Hazeldean', 'Kungwini', 'Shere', 'Zwavelpoort', 'Centurion', 'Irene', 'Midstream', 'Pretoria', 'Pretoria East', 'Sandton', 'Johannesburg'];
+const NOT_NAME = /^(mobile|cell|tel|phone|email|e-mail|whatsapp|work|home|fax|office|address|website|www|http|today|yesterday|online|typing|last seen|message|messages|chats?|calls?|status|search|new|unread|contact|contacts|name|surname|budget|notes?|re:|fw:|from|to|subject|sent|date)\b/i;
+const PHONE_RE = /(?:\+\s?27|0027|\b0)[\s\-().]*[1-9](?:[\s\-().]*\d){8}\b/g;
+const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+function normPhone(p) {
+  let d = String(p || '').replace(/\D/g, ''); const plus = /^\s*\+/.test(String(p || ''));
+  if (!d) return null; if (d.startsWith('0027')) d = d.slice(2);
+  if (d.length === 10 && d[0] === '0') return '+27' + d.slice(1);
+  if (d.length === 11 && d.startsWith('27')) return '+' + d;
+  if (d.length === 9 && /[1-8]/.test(d[0])) return '+27' + d;
+  if (plus && d.length >= 8 && d.length <= 15) return '+' + d;
+  return null;
+}
+const titleCase = s => s.replace(/\b([a-z])([a-z']*)/g, (m, a, b) => (/^(van|der|de|du|le|la|von)$/i.test(m) ? m.toLowerCase() : a.toUpperCase() + b));
+function looksLikeName(s) {
+  s = String(s || '').replace(/[~*_|•·:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s || s.length < 3 || s.length > 48 || /\d|@|https?:/.test(s) || NOT_NAME.test(s)) return null;
+  const w = s.split(' '); if (w.length < 1 || w.length > 4) return null;
+  if (!w.every(x => /^[A-Za-zÀ-ÿ'’\-.]+$/.test(x))) return null;
+  if (w.length === 1 && !/^[A-Z]/.test(w[0])) return null;
+  return s;
+}
+function splitName(n) {
+  const w = titleCase(n.toLowerCase().replace(/(^|\s)([a-zà-ÿ])/g, (m) => m)).split(' ');
+  const fixed = n.split(' ').map((x, i) => /^(van|der|de|du|le|von)$/i.test(x) ? x.toLowerCase() : x[0].toUpperCase() + x.slice(1));
+  if (fixed.length === 1) return { first_name: fixed[0], last_name: null };
+  const idx = fixed.findIndex((x, i) => i > 0 && /^(van|der|de|du|le|von)$/.test(x));
+  if (idx > 0) return { first_name: fixed.slice(0, idx).join(' '), last_name: fixed.slice(idx).join(' ') };
+  return { first_name: fixed.slice(0, -1).join(' '), last_name: fixed[fixed.length - 1] };
+}
+function moneyIn(s) {
+  const out = []; const re = /R\s?(\d{1,3}(?:[ ,.]\d{3})+|\d+(?:[.,]\d+)?)\s?(m\b|mil\b|million\b|k\b|mln\b)?/gi; let m;
+  while ((m = re.exec(s))) { let v = m[1]; const unit = (m[2] || '').toLowerCase(); let n;
+    if (unit) n = parseFloat(v.replace(',', '.')) * (unit === 'k' ? 1e3 : 1e6); else n = Number(v.replace(/[ ,.](?=\d{3}\b)/g, '').replace(',', '.'));
+    if (n >= 10000) out.push({ n: Math.round(n), at: m.index }); }
+  return out;
+}
+function enrich(f, conf, text) {
+  const t = ' ' + text + ' ';
+  const cats = new Set();
+  if (/\b(sell(ing)?|seller|list(ing)? (my|our|the) (house|home|property|flat|unit)|valuation|what.?s my (house|home|property) worth|market (my|our) (house|home))\b/i.test(t)) cats.add('seller');
+  if (/\b(buy(ing)?|buyer|looking for a|looking to buy|want(s)? to buy|pre-?approv|first.?time buyer|bond approval)\b/i.test(t)) cats.add('buyer');
+  if (/\b(landlord|rent(ing)? out|letting (my|our)|to let my)\b/i.test(t)) cats.add('landlord');
+  if (/\b(tenant|looking to rent(?! out)|wants? to rent(?! out)|rental wanted)\b/i.test(t)) cats.add('tenant');
+  if (/\binvest(or|ment|ing)\b/i.test(t)) cats.add('investor');
+  if (/\bdevelop(er|ment)\b/i.test(t)) cats.add('developer');
+  if (/\breferr(al|ed) (partner|by)\b|\bbond originator\b|\battorney\b/i.test(t)) cats.add('referral_partner');
+  if (cats.size) { f.categories = [...cats]; conf.categories = 'medium'; }
+  const sub = SUBURBS.filter(s => new RegExp('\\b' + s.replace(/ /g, '\\s+') + '\\b', 'i').test(t)).sort((a, b) => b.length - a.length)[0];
+  if (sub) { f.suburb = sub; conf.suburb = 'medium'; }
+  const money = moneyIn(text);
+  if (money.length) { const near = text.slice(Math.max(0, money[0].at - 30), money[0].at).toLowerCase();
+    if (/budget|up to|max|afford|approved|pre-?approval/.test(near) || (cats.has('buyer') && !cats.has('seller'))) { f.budget_max = money[0].n; conf.budget_max = 'medium'; }
+    else { f.estimated_value = money[0].n; conf.estimated_value = 'low'; } }
+  const tf = t.match(/\b(asap|immediately|this month|next month|end of (the )?year|before (christmas|year end)|(in|within|next) (\d+|a|one|two|three|four|six|twelve) (weeks?|months?|years?))\b/i);
+  if (tf) { f.timeframe = tf[0].trim(); conf.timeframe = 'low'; }
+  const pt = t.match(/\b(house|townhouse|apartment|flat|cluster|duplex|simplex|vacant stand|stand|plot|smallholding|farm|commercial property|office)\b/i);
+  if (pt) { f.property_type = pt[1].toLowerCase(); conf.property_type = 'low'; }
+  const mot = t.match(/\b(relocat\w+|emigrat\w+|divorc\w+|downsiz\w+|upgrad\w+|deceased estate|retir\w+|financial pressure|new job)\b/i);
+  if (mot) { f.motivation = mot[1].toLowerCase(); conf.motivation = 'low'; }
+  return f;
+}
+// text -> candidate contacts. single=true for one dictated contact (a name alone is allowed).
+function parseText(text, opts = {}) {
+  text = String(text || '').replace(/\r/g, '').replace(/ /g, ' ');
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const blocks = []; let cur = null;
+  const start = i => (cur = { lines: [], first: i, phones: [], emails: [] }, blocks.push(cur), cur);
+  lines.forEach((l, i) => {
+    const ph = l.match(PHONE_RE) || [], em = l.match(EMAIL_RE) || [];
+    const nameHere = looksLikeName(l.replace(PHONE_RE, '').replace(EMAIL_RE, '').replace(/[-–—,:|]+/g, ' '));
+    if (!cur || ((ph.length && cur.phones.length) || (em.length && cur.emails.length && !ph.length) || (nameHere && !ph.length && !em.length && (cur.phones.length || cur.emails.length) && !opts.single))) start(i);
+    cur.lines.push(l); cur.phones.push(...ph); cur.emails.push(...em);
+  });
+  let out = blocks.map(b => {
+    const f = {}, conf = {}, txt = b.lines.join('\n');
+    const phones = [...new Set(b.phones.map(normPhone).filter(Boolean))];
+    if (phones[0]) { f.phone_raw = phones[0]; conf.phone_raw = 'high'; }
+    if (phones[1]) { f.whatsapp_raw = phones[1]; conf.whatsapp_raw = 'medium'; }
+    if (b.emails[0]) { f.email = b.emails[0].toLowerCase(); conf.email = 'high'; }
+    // name: on the phone/email line before the number, else a name-like line in the block
+    let name = null, nconf = 'medium';
+    for (const l of b.lines) { if (PHONE_RE.test(l) || EMAIL_RE.test(l)) { PHONE_RE.lastIndex = 0; EMAIL_RE.lastIndex = 0; const before = l.split(/(?:\+\s?27|0027|\b0)[\s\-().]*[1-9]|[A-Z0-9._%+-]+@/i)[0]; const n = looksLikeName(before.replace(/[-–—,:|]+/g, ' ')); if (n) { name = n; nconf = 'high'; break; } } PHONE_RE.lastIndex = 0; EMAIL_RE.lastIndex = 0; }
+    if (!name) for (const l of b.lines) { const n = looksLikeName(l); if (n) { name = n; break; } }
+    if (!name) for (const l of b.lines) { const n = looksLikeName(l.split(/[,;]|\b(?:her|his|their|number|cell|phone|is|from|wants|says)\b/i)[0]); if (n && n.split(' ').length >= 2) { name = n; nconf = 'medium'; break; } }
+    if (name) { const s = splitName(name); f.first_name = s.first_name; conf.first_name = nconf; if (s.last_name) { f.last_name = s.last_name; conf.last_name = nconf; } }
+    const co = b.lines.find(l => /\b(pty|ltd|inc|cc|attorneys|properties|realty|holdings|group|bank|homes)\b/i.test(l) && !PHONE_RE.test(l)); PHONE_RE.lastIndex = 0;
+    if (co) { f.company = co.replace(EMAIL_RE, '').trim().slice(0, 120); conf.company = 'low'; }
+    enrich(f, conf, txt);
+    const leftover = b.lines.filter(l => !(name && l.includes(name)) || l.length > name.length + 25).join(' ').replace(PHONE_RE, '').replace(EMAIL_RE, '').trim();
+    if (leftover && leftover.length > 3) f.notes = leftover.slice(0, 1000);
+    return { fields: f, conf, raw: txt };
+  });
+  out = out.filter(c => c.fields.phone_raw || c.fields.email || (opts.single && (c.fields.first_name || c.fields.company)));
+  if (opts.single && out.length > 1) { const m = out[0]; out.slice(1).forEach(o => { for (const k in o.fields) if (m.fields[k] == null) { m.fields[k] = o.fields[k]; m.conf[k] = o.conf[k]; } }); out = [m]; }
+  return out;
+}
+function parseVcards(text) {
+  const cards = String(text || '').replace(/\r\n[ \t]/g, '').split(/BEGIN:VCARD/i).slice(1);
+  return cards.map(c => { const f = {}, conf = {}; const get = k => (c.match(new RegExp('^' + k + '(?:;[^:\\n]*)?:(.*)$', 'im')) || [])[1];
+    const n = get('N'), fn = get('FN');
+    if (n) { const [last, first] = n.split(';'); if (first) f.first_name = first.trim(); if (last) f.last_name = last.trim(); }
+    if (!f.first_name && fn) Object.assign(f, splitName(fn.trim()));
+    const tels = [...c.matchAll(/^TEL[^:\n]*:(.*)$/gim)].map(m => normPhone(m[1])).filter(Boolean); if (tels[0]) f.phone_raw = tels[0]; if (tels[1]) f.whatsapp_raw = tels[1];
+    const em = get('EMAIL'); if (em) f.email = em.trim().toLowerCase(); const org = get('ORG'); if (org) f.company = org.replace(/;/g, ' ').trim();
+    const adr = get('ADR'); if (adr) f.address = adr.split(';').filter(Boolean).join(', ');
+    const note = get('NOTE'); if (note) f.notes = note.replace(/\\n/g, '\n');
+    Object.keys(f).forEach(k => conf[k] = 'high'); if (f.notes) enrich(f, conf, f.notes);
+    return { fields: f, conf, raw: 'vCard' }; }).filter(c => c.fields.phone_raw || c.fields.email || c.fields.first_name);
+}
+function parseMecard(s) { const g = k => (s.match(new RegExp(k + ':([^;]*)', 'i')) || [])[1]; const f = {}; const n = g('N'); if (n) { const [l, fi] = n.split(','); if (fi) { f.first_name = fi; f.last_name = l; } else Object.assign(f, splitName(n)); } const t = normPhone(g('TEL')); if (t) f.phone_raw = t; const e = g('EMAIL'); if (e) f.email = e.toLowerCase(); const conf = {}; Object.keys(f).forEach(k => conf[k] = 'high'); return [{ fields: f, conf, raw: 'QR' }]; }
+const HEAD = { first_name: /^(first ?name|name|given ?name|firstname|voornaam)$/i, last_name: /^(last ?name|surname|family ?name|lastname|van)$/i, full: /^(full ?name|contact|contact name|display name)$/i,
+  phone_raw: /^(mobile|cell|cellphone|cell phone|phone|tel|telephone|number|mobile number|contact number|phone 1 - value)$/i, whatsapp_raw: /^whats ?app/i, email: /^(e-?mail|email address|e-mail 1 - value)$/i,
+  company: /^(company|organisation|organization|business)$/i, suburb: /^(suburb|area|location)$/i, address: /^(address|street address|property address)$/i, notes: /^(notes?|comments?)$/i, category: /^(category|type|contact type|classification)$/i };
+function parseRows(rows) {
+  if (!rows.length) return [];
+  const head = rows[0].map(h => String(h || '').trim()); const map = {};
+  head.forEach((h, i) => { for (const [k, re] of Object.entries(HEAD)) if (re.test(h) && map[k] == null) { map[k] = i; break; } });
+  if (map.first_name == null && map.full == null && map.phone_raw == null && map.email == null) return parseText(rows.map(r => r.join(' ')).join('\n'));
+  return rows.slice(1).map(r => { const f = {}, conf = {}, v = k => map[k] != null ? String(r[map[k]] ?? '').trim() : '';
+    if (v('full')) Object.assign(f, splitName(v('full'))); if (v('first_name')) f.first_name = v('first_name'); if (v('last_name')) f.last_name = v('last_name');
+    const p = normPhone(v('phone_raw')); if (p) f.phone_raw = p; else if (v('phone_raw')) f.notes = 'Number as given: ' + v('phone_raw');
+    const w = normPhone(v('whatsapp_raw')); if (w) f.whatsapp_raw = w;
+    if (/@/.test(v('email'))) f.email = v('email').toLowerCase(); ['company', 'suburb', 'address'].forEach(k => { if (v(k)) f[k] = v(k); });
+    if (v('notes')) f.notes = [f.notes, v('notes')].filter(Boolean).join('\n');
+    Object.keys(f).forEach(k => conf[k] = 'high');
+    const cat = v('category').toLowerCase(); const C = ['seller', 'buyer', 'landlord', 'tenant', 'investor', 'developer'].filter(c => cat.includes(c)); if (C.length) { f.categories = C; conf.categories = 'high'; }
+    return { fields: f, conf, raw: 'row' }; }).filter(c => c.fields.phone_raw || c.fields.email || c.fields.first_name || c.fields.last_name);
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false; const sep = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : (text.split('\n')[0].includes('\t') ? '\t' : ',');
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === sep) { row.push(cell); cell = ''; } else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; } else if (ch !== '\r') cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return parseRows(rows.filter(r => r.some(x => String(x).trim())));
+}
+// "call back Friday", "tomorrow", "next week", "on 20 January" -> a date (SAST), else null
+function dateHint(text, now = new Date()) {
+  const t = String(text || '').toLowerCase(), base = new Date(+now + 2 * 3600e3); const day = (n) => new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + n, 7, 0)).toISOString();
+  if (/\btomorrow\b/.test(t)) return day(1);
+  if (/\bnext week\b/.test(t)) return day(7 - ((base.getUTCDay() + 6) % 7));
+  if (/\bnext month\b/.test(t)) return new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 1, 7, 0)).toISOString();
+  const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], m = t.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/);
+  if (m) { let d = (days.indexOf(m[1]) - base.getUTCDay() + 7) % 7; if (d === 0) d = 7; return day(d); }
+  const mon = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const dm = t.match(/\b(\d{1,2})(?:st|nd|rd|th)? (january|february|march|april|may|june|july|august|september|october|november|december)\b/);
+  if (dm) { let y = base.getUTCFullYear(); const mi = mon.indexOf(dm[2]); if (mi < base.getUTCMonth() || (mi === base.getUTCMonth() && +dm[1] < base.getUTCDate())) y++; return new Date(Date.UTC(y, mi, +dm[1], 7, 0)).toISOString(); }
+  if (/\b(in|within) (two|2) weeks\b/.test(t)) return day(14);
+  return null;
+}
+if (typeof module !== 'undefined' && typeof window === 'undefined') module.exports = { parseText, parseVcards, parseCsv, parseRows, parseMecard, normPhone, dateHint, splitName };
+
+/* ================= Phase 4: CRM, Smart Capture, calls, opportunities ================= */
+const CATS = [['seller', 'Seller'], ['buyer', 'Buyer'], ['landlord', 'Landlord'], ['tenant', 'Tenant'], ['investor', 'Investor'], ['developer', 'Developer'], ['referral_partner', 'Referral partner'], ['past_client', 'Past client'], ['prospect', 'Prospect'], ['business_contact', 'Business contact']];
+const CSTAT = [['prospect', 'Prospect', 'grey'], ['lead', 'Lead', 'ice'], ['active', 'Active', 'lime'], ['nurture', 'Nurture', 'violet'], ['client', 'Client', 'lime'], ['past_client', 'Past client', 'grey'], ['do_not_contact', 'Do not contact', 'red'], ['archived', 'Archived', 'grey']];
+const CS = Object.fromEntries(CSTAT.map(s => [s[0], { label: s[1], tone: s[2] }]));
+const STREAMS = [['on_market', 'On-market sellers'], ['targeted_homeowner', 'Targeted homeowners'], ['cold_outreach', 'Cold outreach'], ['referral', 'Referral'], ['database', 'Own database'], ['digital', 'Digital / portal'], ['walk_in', 'Walk-in / show day'], ['other', 'Other']];
+const OSTAGES = [['prospect', 'Prospect', 'grey'], ['conversation', 'Conversation', 'ice'], ['qualified', 'Qualified', 'ice'], ['appointment', 'Appointment', 'violet'], ['preliminary_cma', 'Preliminary CMA', 'violet'], ['presentation', 'Presentation', 'amber'], ['won', 'Won', 'lime'], ['lost', 'Lost', 'red'], ['nurture', 'Nurture', 'grey']];
+const OS = Object.fromEntries(OSTAGES.map(s => [s[0], { label: s[1], tone: s[2] }]));
+const OKINDS = [['seller', 'Seller'], ['buyer', 'Buyer'], ['landlord', 'Landlord'], ['tenant', 'Tenant'], ['investor', 'Investor'], ['referral', 'Referral']];
+const OUTCOMES = [['no_answer', 'No answer'], ['voicemail', 'Voicemail'], ['conversation', 'Conversation'], ['appointment_set', 'Appointment set'], ['callback', 'Call back'], ['not_interested', 'Not interested'], ['wrong_number', 'Wrong number']];
+const CONSENT = [['unknown', 'Not recorded'], ['granted', 'Consent given'], ['not_required', 'Existing relationship'], ['opted_out', 'Opted out']];
+const SRC = { manual: 'Typed', whatsapp: 'WhatsApp', screenshot: 'Screenshot', photo: 'Photo', business_card: 'Business card', handwritten: 'Handwritten note', voice: 'Voice', csv: 'CSV', excel: 'Excel', google_sheets: 'Google Sheets', vcard: 'Contact card', pdf: 'PDF', word: 'Word', qr: 'QR code', phone_contacts: 'Phone contacts', email: 'Email', paste: 'Pasted text', referral: 'Referral', other: 'Other' };
+const cname = c => c ? (([c.first_name, c.last_name].filter(Boolean).join(' ')) || c.company || c.phone_e164 || c.email || c.ref) : '';
+S.contacts = new Map(); S.opps = new Map(); S.targets = { calls: 50, conversations: 15, contacts: 10, leads: 3, appointments: 1 }; S.today = { calls: 0, conversations: 0, contacts: 0, leads: 0, appointments: 0 };
+const loadScript = (src) => new Promise((res, rej) => { if ($(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load a component. Check your connection.')); document.head.appendChild(s); });
+
+async function p4Load() {
+  if (!S.canWork) return;
+  const [cs, os, st] = await Promise.all([sb.from('gc_contacts').select('*').eq('organisation_id', S.org).is('merged_into', null).limit(10000), sb.from('gc_opportunities').select('*').eq('organisation_id', S.org).limit(5000), sb.from('gc_settings').select('daily_targets').eq('organisation_id', S.org).maybeSingle()]);
+  S.contacts = new Map((cs.data || []).map(c => [c.id, c])); S.opps = new Map((os.data || []).map(o => [o.id, o]));
+  if (st.data && st.data.daily_targets) S.targets = st.data.daily_targets;
+  await todayCounts();
+}
+async function countsFor(memberId, fromIso, toIso) {
+  const q = sb.from('gc_interactions').select('kind,outcome,two_way').eq('organisation_id', S.org).gte('occurred_at', fromIso).lt('occurred_at', toIso); if (memberId) q.eq('member_id', memberId);
+  const q2 = sb.from('gc_contacts').select('id', { count: 'exact', head: true }).eq('organisation_id', S.org).gte('created_at', fromIso).lt('created_at', toIso); if (memberId) q2.eq('created_by', memberId);
+  const q3 = sb.from('gc_opportunity_stages').select('id,member_id').eq('organisation_id', S.org).eq('to_stage', 'qualified').gte('at', fromIso).lt('at', toIso); if (memberId) q3.eq('member_id', memberId);
+  const [i, c, l] = await Promise.all([q, q2, q3]); const rows = i.data || [];
+  return { calls: rows.filter(r => r.kind === 'call').length, conversations: rows.filter(r => r.two_way).length, contacts: c.count || 0, leads: (l.data || []).length, appointments: rows.filter(r => r.outcome === 'appointment_set').length };
+}
+async function todayCounts() { const f = new Date(today() + 'T00:00:00+02:00'); S.today = await countsFor(S.me.id, f.toISOString(), new Date(+f + 864e5).toISOString()); rail(); }
+function p4Realtime(ch) {
+  const f = 'organisation_id=eq.' + S.org;
+  return ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_contacts', filter: f }, p => { if (p.eventType === 'DELETE' || (p.new && p.new.merged_into)) S.contacts.delete((p.old || p.new).id); else S.contacts.set(p.new.id, p.new); soft(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_opportunities', filter: f }, p => { if (p.eventType === 'DELETE') S.opps.delete(p.old.id); else S.opps.set(p.new.id, p.new); soft(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_interactions', filter: f }, p => { if (p.new.member_id === S.me.id) todayCounts(); });
+}
+const completeness = c => { const parts = [cname(c) && (c.first_name || c.company), c.phone_e164, c.email, (c.categories || []).some(x => x !== 'prospect'), c.suburb, c.consent_status !== 'unknown', c.next_action]; return Math.round(parts.filter(Boolean).length / parts.length * 100); };
+function health(c) {
+  if (c.status === 'do_not_contact') return ['Do not contact', 'red'];
+  if (c.next_action_at && new Date(c.next_action_at) < new Date()) return ['Follow-up overdue', 'red'];
+  if (c.next_action_at && saDay(c.next_action_at) === today()) return ['Due today', 'amber'];
+  const last = c.last_interaction_at ? (Date.now() - new Date(c.last_interaction_at)) / 864e5 : null;
+  if (last == null) return ['Never contacted', 'grey'];
+  if (last > 90) return ['Cold', 'grey']; if (last > 30) return ['Cooling', 'amber'];
+  return ['Healthy', 'lime'];
+}
+
+/* ---------- database list ---------- */
+const CHIPS4 = [['all', 'All'], ['mine', 'Mine'], ['new', 'New this week'], ['leads', 'Leads'], ['due', 'Follow-up due'], ['never', 'Never contacted'], ['cold', 'Cold 30+ days'], ['incomplete', 'Incomplete'], ['dnc', 'Do not contact']];
+const DB = { chip: 'all', q: '', cat: '', owner: '', sel: new Set(), limit: 200 };
+function dbTest(c, chip) {
+  const wk = Date.now() - 7 * 864e5, h = health(c)[0];
+  if (c.status === 'archived') return chip === 'archived';
+  switch (chip) {
+    case 'mine': return c.owner_id === S.me.id; case 'new': return new Date(c.created_at) > wk; case 'leads': return c.status === 'lead' || c.status === 'active';
+    case 'due': return h === 'Follow-up overdue' || h === 'Due today'; case 'never': return !c.last_interaction_at; case 'cold': return c.last_interaction_at && Date.now() - new Date(c.last_interaction_at) > 30 * 864e5;
+    case 'incomplete': return completeness(c) < 60; case 'dnc': return c.status === 'do_not_contact'; default: return true;
+  }
+}
+function dbList(preset) {
+  const q = DB.q.trim().toLowerCase(); let list = [...S.contacts.values()].filter(c => dbTest(c, DB.chip));
+  if (preset === 'sellers') list = list.filter(c => (c.categories || []).includes('seller')); if (preset === 'buyers') list = list.filter(c => (c.categories || []).includes('buyer'));
+  if (preset === 'leads') list = list.filter(c => c.status === 'lead' || c.status === 'active');
+  if (DB.cat) list = list.filter(c => (c.categories || []).includes(DB.cat)); if (DB.owner) list = list.filter(c => c.owner_id === DB.owner);
+  if (q) { const qd = q.replace(/\D/g, ''); list = list.filter(c => (cname(c) + ' ' + c.ref + ' ' + (c.email || '') + ' ' + (c.suburb || '') + ' ' + (c.company || '') + ' ' + (c.tags || []).join(' ')).toLowerCase().includes(q) || (qd.length >= 4 && String(c.phone_e164 || '').includes(qd.replace(/^0/, '')))); }
+  return list.sort((a, b) => (a.next_action_at ? +new Date(a.next_action_at) : 9e15) - (b.next_action_at ? +new Date(b.next_action_at) : 9e15) || (new Date(b.created_at) - new Date(a.created_at)));
+}
+function databasePage(preset) {
+  const titles = { database: ['Database', 'Every relationship the team has, with an owner and a next action.'], leads: ['Leads', 'Leads and active contacts. Each one has an owner, a next action and a date.'], sellers: ['Sellers', 'Contacts marked as sellers.'], buyers: ['Buyers', 'Contacts marked as buyers.'] }[preset];
+  const all = [...S.contacts.values()].filter(c => c.status !== 'archived'), wk = all.filter(c => Date.now() - new Date(c.created_at) < 7 * 864e5).length, mo = all.filter(c => Date.now() - new Date(c.created_at) < 30 * 864e5).length;
+  const list = dbList(preset), shown = list.slice(0, DB.limit);
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><div><h1 class="big">${titles[0]}</h1><p class="sub" style="margin:0">${titles[1]} ${all.length.toLocaleString('en-ZA')} contacts · +${wk} this week · +${mo} in 30 days.</p></div>
+    <div class="row"><button class="btn" data-go3="capture">${ic('scan-line', 'sm')}Smart Capture</button><button class="btn pri" id="newc">${ic('user-plus', 'sm')}New contact</button></div></div>
+    <div class="toolbar"><input class="f" id="dq" placeholder="Search name, number, email, suburb, tag" value="${esc(DB.q)}" style="max-width:300px;min-height:38px">
+      <select class="f" id="dcat" style="max-width:170px;min-height:38px"><option value="">All categories</option>${opts(CATS, DB.cat)}</select>
+      <select class="f" id="down" style="max-width:170px;min-height:38px"><option value="">Every owner</option>${memOpts(DB.owner)}</select></div>
+    <div class="chips">${CHIPS4.map(([k, l]) => `<button class="chip ${DB.chip === k ? 'on' : ''}" data-dchip="${k}">${l}<span class="n">${dbList(preset).length && DB.chip === k ? list.length : [...S.contacts.values()].filter(c => dbTest(c, k)).length}</span></button>`).join('')}</div>
+    ${!list.length ? `<div class="empty hw" style="border-radius:22px"><b>No contacts here</b>${S.contacts.size ? 'Nothing matches these filters.' : 'Start with Smart Capture: screenshots, contact cards, spreadsheets or your voice.'}<div style="margin-top:12px"><button class="btn pri" data-go3="capture">Smart Capture</button></div></div>` :
+    innerWidth < 768 ? `<div class="list-ph">${shown.map(c => { const h = health(c); return `<div class="li" data-copen="${c.id}">${av(mem(c.owner_id), 's')}<div class="lt"><b>${esc(cname(c))}</b><span class="dim" style="font-size:12.5px">${esc(c.phone_e164 || c.email || '')}${c.next_action_at ? ' · ' + fmtD(c.next_action_at) : ''}</span></div><span class="badge b-${h[1]}">${h[0]}</span></div>`; }).join('')}</div>` :
+    `<div class="tbl-wrap hw"><table class="tbl" style="min-width:1040px"><thead><tr><th style="width:34px"><input type="checkbox" id="dsel" aria-label="Select all"></th><th>Ref</th><th>Name</th><th>Phone</th><th>Category</th><th>Status</th><th>Owner</th><th>Next action</th><th>Last contact</th><th>Health</th><th title="Data completeness">Data</th></tr></thead><tbody>
+      ${shown.map(c => { const h = health(c), cp = completeness(c); return `<tr data-cid="${c.id}" class="${DB.sel.has(c.id) ? 'sel' : ''}"><td><input type="checkbox" data-dsel="${c.id}" ${DB.sel.has(c.id) ? 'checked' : ''} aria-label="Select"></td><td class="mono dim">${esc(c.ref)}</td>
+        <td class="title" data-copen="${c.id}"><b>${esc(cname(c))}</b>${c.company && c.first_name ? `<div class="dim" style="font-size:12px">${esc(c.company)}</div>` : ''}</td>
+        <td class="mono">${c.phone_e164 ? `<a href="tel:${esc(c.phone_e164)}" data-calllink="${c.id}">${esc(c.phone_e164)}</a>` : '<span class="dim">none</span>'}</td>
+        <td>${(c.categories || []).map(x => `<span class="badge b-grey" style="margin:1px">${esc((CATS.find(k => k[0] === x) || [, x])[1])}</span>`).join('')}</td>
+        <td>${badge(c.status, CS)}</td><td>${av(mem(c.owner_id), 's')}</td>
+        <td style="max-width:220px;font-size:12.5px">${c.next_action ? esc(c.next_action.slice(0, 50)) + (c.next_action_at ? `<div class="dim">${fmtDT(c.next_action_at)}</div>` : '') : '<span class="dim">none</span>'}</td>
+        <td class="dim" style="font-size:12.5px">${c.last_interaction_at ? fmtD(c.last_interaction_at) : 'never'}</td><td><span class="badge b-${h[1]}">${h[0]}</span></td>
+        <td><div class="meter" style="width:52px" title="${cp}% complete"><i style="width:${cp}%;background:var(--${cp >= 70 ? 'lime' : cp >= 40 ? 'amber' : 'red'})"></i></div></td></tr>`; }).join('')}</tbody></table></div>`}
+    ${list.length > DB.limit ? `<div style="text-align:center;margin-top:10px"><button class="btn" id="dmore">Show more (${list.length - DB.limit} more)</button></div>` : ''}
+    ${DB.sel.size ? `<div class="bulk glass"><b>${DB.sel.size} selected</b><select class="f" id="dbo" style="min-height:34px;max-width:160px"><option value="">Assign owner</option>${memOpts('')}</select>
+      <select class="f" id="dbs" style="min-height:34px;max-width:150px"><option value="">Set status</option>${opts([['prospect', 'Prospect'], ['nurture', 'Nurture'], ['past_client', 'Past client'], ['archived', 'Archived']], '')}</select>
+      <input class="f" id="dbt" placeholder="Add tag" style="min-height:34px;max-width:130px"><button class="btn" id="dbtag">Tag</button><button class="btn ghost" id="dbclr">Clear</button></div>` : ''}`;
+}
+function wireDatabase(preset) {
+  const pg = $('#page'), rer = () => { page(); };
+  $('#newc') && ($('#newc').onclick = () => contactForm());
+  const dq = $('#dq'); if (dq) dq.oninput = () => { DB.q = dq.value; clearTimeout(dq._t); dq._t = setTimeout(() => { const pos = dq.selectionStart; page(); const n = $('#dq'); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
+  $('#dcat') && ($('#dcat').onchange = e => { DB.cat = e.target.value; rer(); }); $('#down') && ($('#down').onchange = e => { DB.owner = e.target.value; rer(); });
+  $$('[data-dchip]', pg).forEach(b => b.onclick = () => { DB.chip = b.dataset.dchip; DB.limit = 200; rer(); });
+  $$('[data-copen]', pg).forEach(x => x.onclick = () => openContact(x.dataset.copen));
+  $$('[data-calllink]', pg).forEach(a => a.onclick = e => { e.stopPropagation(); setTimeout(() => logSheet(a.dataset.calllink, 'call'), 400); });
+  $$('[data-dsel]', pg).forEach(c => c.onchange = () => { c.checked ? DB.sel.add(c.dataset.dsel) : DB.sel.delete(c.dataset.dsel); rer(); });
+  $('#dsel') && ($('#dsel').onchange = e => { dbList(preset).slice(0, DB.limit).forEach(c => e.target.checked ? DB.sel.add(c.id) : DB.sel.delete(c.id)); rer(); });
+  $('#dmore') && ($('#dmore').onclick = () => { DB.limit += 300; rer(); });
+  const bulkC = async patchFn => { let n = 0; for (const id of DB.sel) { const c = S.contacts.get(id); const { data, error } = await sb.from('gc_contacts').update(patchFn(c)).eq('id', id).select().single(); if (!error) { S.contacts.set(id, data); n++; } } toast(`Updated ${n} of ${DB.sel.size}.`); DB.sel.clear(); rer(); };
+  $('#dbo') && ($('#dbo').onchange = e => e.target.value && bulkC(() => ({ owner_id: e.target.value })));
+  $('#dbs') && ($('#dbs').onchange = e => e.target.value && bulkC(() => ({ status: e.target.value })));
+  $('#dbtag') && ($('#dbtag').onclick = () => { const t = $('#dbt').value.trim().toLowerCase(); if (t) bulkC(c => ({ tags: [...new Set([...(c.tags || []), t])] })); });
+  $('#dbclr') && ($('#dbclr').onclick = () => { DB.sel.clear(); rer(); });
+}
+
+/* ---------- contact form (new / edit) ---------- */
+function contactFields(c = {}) {
+  const cats = new Set(c.categories || []);
+  return `<div class="g2"><div><label class="l">First name</label><input class="f" name="first_name" value="${esc(c.first_name || '')}"></div><div><label class="l">Surname</label><input class="f" name="last_name" value="${esc(c.last_name || '')}"></div>
+    <div><label class="l">Mobile</label><input class="f" name="phone_raw" type="tel" value="${esc(c.phone_raw || c.phone_e164 || '')}"></div><div><label class="l">Email</label><input class="f" name="email" type="email" value="${esc(c.email || '')}"></div>
+    <div><label class="l">Company</label><input class="f" name="company" value="${esc(c.company || '')}"></div><div><label class="l">WhatsApp (if different)</label><input class="f" name="whatsapp_raw" type="tel" value="${esc(c.whatsapp_raw || '')}"></div></div>
+    <label class="l">Categories</label><div class="row">${CATS.map(([k, l]) => `<label class="chip ${cats.has(k) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" class="sr" data-cat="${k}" ${cats.has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
+    <div class="g2"><div><label class="l">Owner</label><select class="f" name="owner_id">${memOpts(c.owner_id || S.me.id)}</select></div><div><label class="l">Status</label><select class="f" name="status">${opts(CSTAT.filter(s => s[0] !== 'archived'), c.status || 'prospect')}</select></div>
+    <div><label class="l">Source</label><select class="f" name="source">${opts(Object.entries(SRC), c.source || 'manual')}</select></div><div><label class="l">Prospecting stream</label><select class="f" name="stream"><option value="">Not set</option>${opts(STREAMS, c.stream)}</select></div>
+    <div><label class="l">Suburb</label><input class="f" name="suburb" value="${esc(c.suburb || '')}"></div><div><label class="l">Property address</label><input class="f" name="address" value="${esc(c.address || '')}"></div>
+    <div><label class="l">Estimated value (R)</label><input class="f" name="estimated_value" inputmode="numeric" value="${c.estimated_value ?? ''}"></div><div><label class="l">Buyer budget up to (R)</label><input class="f" name="budget_max" inputmode="numeric" value="${c.budget_max ?? ''}"></div>
+    <div><label class="l">Motivation</label><input class="f" name="motivation" value="${esc(c.motivation || '')}"></div><div><label class="l">Timeframe</label><input class="f" name="timeframe" value="${esc(c.timeframe || '')}"></div>
+    <div><label class="l">Next action</label><input class="f" name="next_action" value="${esc(c.next_action || '')}" placeholder="The very next step"></div><div><label class="l">When</label><input class="f" name="next_action_at" type="datetime-local" value="${toLocal(c.next_action_at)}"></div>
+    <div><label class="l">Marketing consent (POPIA)</label><select class="f" name="consent_status">${opts(CONSENT, c.consent_status || 'unknown')}</select></div><div><label class="l">How consent was given</label><input class="f" name="consent_basis" value="${esc(c.consent_basis || '')}" placeholder="For example: verbally on a call, 16 Dec"></div></div>
+    <label class="l">Notes</label><textarea class="f" name="notes">${esc(c.notes || '')}</textarea>`;
+}
+function readContact(form) {
+  const v = {}; $$('[name]', form).forEach(i => { let x = i.value.trim(); if (i.type === 'datetime-local') x = fromLocal(i.value); else if (['estimated_value', 'budget_max'].includes(i.name)) x = num(x); v[i.name] = x === '' ? null : x; });
+  v.categories = $$('[data-cat]', form).filter(c => c.checked).map(c => c.dataset.cat); if (!v.categories.length) v.categories = ['prospect'];
+  return v;
+}
+function contactErr(e) { const m = errMsg(e); return /gc_contacts_lead_next/.test(m) ? 'A lead or active contact needs a next action and a date.' : /gc_contacts_email_valid/.test(m) ? 'That email address is not valid.' : /gc_contacts_identity/.test(m) ? 'Add at least a name, company, phone or email.' : /Owner is not/.test(m) ? 'The owner must be on the team.' : m; }
+function contactForm(c) {
+  modal(`<div class="sh"><h3>${c ? 'Edit ' + esc(cname(c)) : 'New contact'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fct">${contactFields(c || {})}<div id="dupw" style="margin-top:10px"></div><button class="btn pri" style="margin-top:12px;width:100%;justify-content:center;height:44px">${c ? 'Save' : 'Create contact'}</button></form>`, () => {
+    $$('[data-cat]').forEach(x => x.onchange = () => x.parentElement.classList.toggle('on', x.checked));
+    let forced = false;
+    $('#fct').onsubmit = async e => { e.preventDefault(); const v = readContact($('#fct'));
+      if (!c && !forced) { const { data: d } = await sb.rpc('gc_contact_duplicates', { p_org: S.org, p_phone: v.phone_raw, p_email: v.email, p_first: v.first_name, p_last: v.last_name, p_exclude: null });
+        if (d && d.length) { forced = true; $('#dupw').innerHTML = `<div class="hw" style="padding:12px;border-color:var(--amber)"><b style="color:var(--amber)">Possible duplicate</b>${d.map(x => `<div class="row" style="justify-content:space-between;margin-top:6px"><span>${esc(x.ref)} ${esc(x.name || x.phone_e164 || x.email)} <span class="dim">(${esc(x.reason)})</span></span><button type="button" class="btn" data-openx="${x.id}">Open it instead</button></div>`).join('')}<p class="dim" style="font-size:12px;margin:6px 0 0">Press Create again to add a separate contact anyway.</p></div>`; $$('[data-openx]').forEach(b => b.onclick = () => { closeModal(); openContact(b.dataset.openx); }); return; } }
+      const q = c ? sb.from('gc_contacts').update(v).eq('id', c.id) : sb.from('gc_contacts').insert({ ...v, organisation_id: S.org, created_by: S.me.id });
+      const { data, error } = await q.select().single(); if (error) return toast(contactErr(error), 'bad');
+      S.contacts.set(data.id, data); closeModal(); soft(); if (!c) { todayCounts(); success('Contact added', [['Reference', data.ref], ['Name', cname(data)], ['Owner', (mem(data.owner_id) || {}).display_name], ['Phone', data.phone_e164 || 'none']], data.next_action || 'Set a next action so nothing slips.', null, null); } else openContact(data.id); };
+  });
+}
+
+/* ---------- contact inspector ---------- */
+let cTab = 'details';
+async function openContact(id) { if (!S.contacts.has(id)) { const { data } = await sb.from('gc_contacts').select('*').eq('id', id).maybeSingle(); if (!data) return; S.contacts.set(id, data); } S.insp = null; S.cinsp = id; $('#insp').classList.add('show'); inspScrim(); contactInspector(); }
+async function contactInspector() {
+  const c = S.contacts.get(S.cinsp), el = $('#insp'); if (!c) return;
+  const h = health(c), wa = c.whatsapp_e164 || c.phone_e164;
+  el.innerHTML = `<div class="sh"><span class="mono dim">${esc(c.ref)}</span>${badge(c.status, CS)}<h3>${esc(cname(c))}</h3><button class="ib" id="cx" aria-label="Close">${ic('x')}</button></div>
+    <div style="padding:10px 16px 0" class="row">${c.phone_e164 ? `<a class="btn" href="tel:${esc(c.phone_e164)}" id="ccall">${ic('phone', 'sm')}Call</a>` : ''}${wa ? `<a class="btn" href="https://wa.me/${esc(wa.replace('+', ''))}" target="_blank" rel="noopener" id="cwa">${ic('message-circle', 'sm')}WhatsApp</a>` : ''}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}" id="cem">${ic('mail', 'sm')}Email</a>` : ''}<button class="btn pri" id="clog">${ic('notebook-pen', 'sm')}Log activity</button></div>
+    ${c.status === 'do_not_contact' ? `<p style="color:var(--red);font-size:13px;padding:0 16px">Do not contact: this person opted out. Do not call or message them for marketing.</p>` : ''}
+    <div class="row dim" style="font-size:12.5px;padding:6px 16px">${av(mem(c.owner_id), 's')} ${esc((mem(c.owner_id) || {}).display_name || '')} · <span class="badge b-${h[1]}">${h[0]}</span> · ${completeness(c)}% complete · from ${esc(SRC[c.source] || c.source)}</div>
+    <div class="tabs">${[['details', 'Details'], ['activity', 'Activity'], ['opps', 'Opportunities'], ['history', 'History']].map(([k, l]) => `<button data-ctab="${k}" class="${cTab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="sb" id="cbody"><p class="muted">Loading...</p></div>`;
+  $('#cx').onclick = () => { S.cinsp = null; closeInsp(); }; $('#clog').onclick = () => logSheet(c.id, 'call');
+  $('#ccall') && ($('#ccall').onclick = () => setTimeout(() => logSheet(c.id, 'call'), 400)); $('#cwa') && ($('#cwa').onclick = () => setTimeout(() => logSheet(c.id, 'whatsapp'), 400)); $('#cem') && ($('#cem').onclick = () => setTimeout(() => logSheet(c.id, 'email'), 400));
+  $$('[data-ctab]', el).forEach(b => b.onclick = () => { cTab = b.dataset.ctab; contactInspector(); }); icons();
+  const body = $('#cbody');
+  if (cTab === 'details') {
+    body.innerHTML = `<form id="fce">${contactFields(c)}<button class="btn pri" style="margin-top:12px">Save changes</button></form>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" id="cmerge">${ic('git-merge', 'sm')}Merge with another contact</button>${c.status !== 'archived' ? '<button class="btn ghost" id="carch">Archive</button>' : ''}</div>`;
+    $$('[data-cat]', body).forEach(x => x.onchange = () => x.parentElement.classList.toggle('on', x.checked));
+    $('#fce').onsubmit = async e => { e.preventDefault(); const v = readContact($('#fce')); const { data, error } = await sb.from('gc_contacts').update(v).eq('id', c.id).select().single(); if (error) return toast(contactErr(error), 'bad'); S.contacts.set(c.id, data); toast('Saved.'); soft(); contactInspector(); };
+    $('#carch') && ($('#carch').onclick = async () => { const { data, error } = await sb.from('gc_contacts').update({ status: 'archived' }).eq('id', c.id).select().single(); if (error) return toast(contactErr(error), 'bad'); S.contacts.set(c.id, data); soft(); contactInspector(); });
+    $('#cmerge').onclick = () => modal(`<div class="sh"><h3>Merge ${esc(cname(c))}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><p class="muted" style="margin-top:0">Pick the duplicate. This record (${esc(c.ref)}) is kept: empty fields are filled from the duplicate, its calls and opportunities move here, and the duplicate is archived.</p>
+      <input class="f" id="mq" placeholder="Search the duplicate"><div id="mres" style="margin-top:8px"></div></div>`, () => {
+      const r = async () => { const q = $('#mq').value.replace(/[^\w@.+ -]/g, '').trim(); let found = [...S.contacts.values()].filter(x => x.id !== c.id && x.status !== 'archived' && (cname(x) + ' ' + (x.phone_e164 || '') + ' ' + (x.email || '') + ' ' + x.ref).toLowerCase().includes(q.toLowerCase()));
+        if (q.length >= 2) { const { data } = await sb.from('gc_contacts').select('*').eq('organisation_id', S.org).is('merged_into', null).neq('status', 'archived').neq('id', c.id).or(['first_name', 'last_name', 'email', 'phone_e164', 'ref', 'company'].map(k => `${k}.ilike.%${q}%`).join(',')).limit(12); (data || []).forEach(x => { S.contacts.set(x.id, x); if (!found.some(y => y.id === x.id)) found.push(x); }); }
+        $('#mres').innerHTML = found.slice(0, 12).map(x => `<div class="pr" data-mid="${x.id}"><span class="mono dim">${esc(x.ref)}</span>${esc(cname(x))}<small>${esc(x.phone_e164 || x.email || '')}</small></div>`).join('');
+        $$('[data-mid]').forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc('gc_merge_contacts', { p_keep: c.id, p_drop: b.dataset.mid }); if (error) return toast(errMsg(error), 'bad'); S.contacts.delete(b.dataset.mid); const { data: k } = await sb.from('gc_contacts').select('*').eq('id', c.id).single(); S.contacts.set(c.id, k); closeModal(); toast('Merged ' + data.merged + ' into ' + data.kept + '.'); soft(); contactInspector(); }); };
+      $('#mq').oninput = r; r(); });
+  } else if (cTab === 'activity') {
+    const { data: it } = await sb.from('gc_interactions').select('*').eq('contact_id', c.id).order('occurred_at', { ascending: false }).limit(100);
+    body.innerHTML = (it || []).map(x => `<div class="te" style="align-items:flex-start">${av(mem(x.member_id), 's')}<div style="flex:1"><b>${esc({ call: 'Call', whatsapp: 'WhatsApp', email: 'Email', sms: 'SMS', meeting: 'Meeting', note: 'Note' }[x.kind])}</b> · ${esc((OUTCOMES.find(o => o[0] === x.outcome) || [, x.outcome])[1])} <span class="dim">${fmtDT(x.occurred_at)}${x.source === 'debrief' ? ' · debriefed' : ''}</span>${x.notes ? `<div style="white-space:pre-wrap;margin-top:3px">${esc(x.notes)}</div>` : ''}</div></div>`).join('') || '<p class="dim">No activity yet. Every call, message and meeting logged here counts on the scorecard.</p>';
+  } else if (cTab === 'opps') {
+    const os = [...S.opps.values()].filter(o => o.contact_id === c.id);
+    body.innerHTML = `<button class="btn pri" id="nopp">${ic('plus', 'sm')}New opportunity</button>` + (os.map(o => `<div class="hw" style="padding:12px;margin-top:10px"><div class="row" style="justify-content:space-between"><span><span class="mono dim">${esc(o.ref)}</span> <b>${esc((OKINDS.find(k => k[0] === o.kind) || [, o.kind])[1])}</b> ${badge(o.stage, OS)}</span>${o.estimated_value ? `<span>${R0(o.estimated_value)}</span>` : ''}</div><div class="dim" style="font-size:12.5px;margin-top:4px">${esc(o.next_action || '')}${o.next_action_at ? ' · ' + fmtDT(o.next_action_at) : ''}</div><button class="btn ghost" data-oedit="${o.id}" style="margin-top:4px;padding:0">Edit</button></div>`).join('') || '<p class="dim">No opportunities yet.</p>');
+    $('#nopp').onclick = () => oppForm(null, c.id); $$('[data-oedit]', body).forEach(b => b.onclick = () => oppForm(S.opps.get(b.dataset.oedit)));
+  } else {
+    const { data: au } = await sb.from('gc_audit').select('*').eq('record_id', c.id).order('id', { ascending: false }).limit(100);
+    body.innerHTML = (au || []).map(a => auditLine(a)).join('') || '<p class="dim">No history.</p>';
+  }
+  icons();
+}
+
+/* ---------- log activity + debrief (one record per call: no double counting) ---------- */
+function logSheet(contactId, kind) {
+  const c = S.contacts.get(contactId); if (!c) return;
+  const outs = kind === 'call' ? OUTCOMES : kind === 'meeting' ? [['held', 'Meeting held'], ['appointment_set', 'Appointment set']] : [['sent', 'Sent'], ['received', 'Replied / two-way'], ['appointment_set', 'Appointment set']];
+  modal(`<div class="sh"><h3>${esc(cname(c))}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb">
+    <div class="seg" id="lkind" style="margin-bottom:12px">${[['call', 'Call'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['meeting', 'Meeting']].map(([k, l]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <p class="muted" style="margin:0 0 8px">One tap records it:</p><div class="row" id="louts">${outs.map(([k, l]) => `<button class="btn ${/conversation|appointment|received|held/.test(k) ? 'lime' : ''}" data-out="${k}" style="height:48px">${l}</button>`).join('')}</div><div id="ldeb"></div></div>`, () => {
+    $$('#lkind button').forEach(b => b.onclick = () => logSheet(contactId, b.dataset.k));
+    $$('[data-out]').forEach(b => b.onclick = async () => { $$('[data-out]').forEach(x => x.disabled = true);
+      const { data: row, error } = await sb.from('gc_interactions').insert({ organisation_id: S.org, contact_id: c.id, member_id: S.me.id, kind, outcome: b.dataset.out, direction: 'outbound' }).select().single();
+      if (error) { $$('[data-out]').forEach(x => x.disabled = false); return toast(errMsg(error), 'bad'); }
+      todayCounts(); const two = row.two_way || row.outcome === 'appointment_set';
+      if (!two) { closeModal(); toast(`Logged: ${b.textContent}. Today: ${S.today.calls + (kind === 'call' ? 0 : 0)} calls.`); if (row.outcome === 'wrong_number') sb.from('gc_contacts').update({ notes: [c.notes, 'Wrong number on ' + fmtD(row.occurred_at)].filter(Boolean).join('\n') }).eq('id', c.id); return; }
+      debrief(c, row);
+    });
+  });
+}
+function debrief(c, row) {
+  const appt = row.outcome === 'appointment_set', openOpp = [...S.opps.values()].find(o => o.contact_id === c.id && !['won', 'lost'].includes(o.stage));
+  $('#louts').innerHTML = `<span class="badge b-lime">Logged: ${esc((OUTCOMES.concat([['received', 'Two-way'], ['held', 'Held'], ['sent', 'Sent']]).find(o => o[0] === row.outcome) || [, ''])[1])}</span>`;
+  $('#ldeb').innerHTML = `<h4 style="margin:14px 0 4px">Debrief <span class="dim" style="font-weight:400;font-size:12.5px">(optional; updates this same call)</span></h4>
+    <div class="row" style="flex-wrap:nowrap"><textarea class="f" id="dbn" placeholder="What happened? Objections, needs, timing. You can dictate." style="min-height:80px"></textarea>${'webkitSpeechRecognition' in window || 'SpeechRecognition' in window ? `<button type="button" class="ib" id="dbmic" aria-label="Dictate">${ic('mic')}</button>` : ''}</div>
+    <div class="g2"><div><label class="l">Next action</label><input class="f" id="dbna" value="${esc(appt ? 'Prepare for the appointment' : 'Follow up')}"></div><div><label class="l">When</label><input class="f" id="dbnd" type="datetime-local"></div></div>
+    ${appt ? `<label class="l">Appointment date and time</label><input class="f" id="dbap" type="datetime-local" required><label class="l">Who attends</label><select class="f" id="dbwho">${memOpts((S.members.find(m => m.team_role === 'team_leader' && m.status === 'active') || S.me).id)}</select>` : ''}
+    <label class="l">Opportunity</label><div class="g2"><select class="f" id="dbok"><option value="">${openOpp ? 'Keep ' + esc(openOpp.ref) : 'None for now'}</option>${OKINDS.map(([k, l]) => `<option value="${k}">${openOpp ? 'New ' : ''}${l} opportunity</option>`).join('')}</select>
+      <select class="f" id="dbos">${opts(OSTAGES.filter(s => !['won', 'lost', 'nurture'].includes(s[0])), appt ? 'appointment' : (openOpp && openOpp.stage !== 'prospect' ? openOpp.stage : 'conversation'))}</select></div>
+    <label class="row" style="gap:8px;margin-top:10px;font-size:13.5px"><input type="checkbox" id="dblead" ${appt || c.status === 'lead' ? 'checked' : ''}> Mark ${esc(cname(c))} as a lead</label>
+    <button class="btn pri" id="dbsave" style="margin-top:14px;width:100%;justify-content:center;height:44px">Save debrief</button><button class="btn ghost" data-x style="width:100%;justify-content:center;margin-top:6px">Skip</button>`;
+  $$('#ldeb [data-x]').forEach(b => b.onclick = closeModal);
+  const setDate = () => { const h = dateHint($('#dbn').value); if (h && !$('#dbnd').dataset.touched) $('#dbnd').value = toLocal(h); };
+  $('#dbn').oninput = setDate; $('#dbnd').onchange = () => $('#dbnd').dataset.touched = '1';
+  $('#dbnd').value = toLocal(dateHint('tomorrow'));
+  $('#dbmic') && ($('#dbmic').onclick = () => { dictate($('#dbn'), $('#dbmic')); setTimeout(setDate, 4000); });
+  icons();
+  $('#dbsave').onclick = async () => {
+    const notes = $('#dbn').value.trim() || null, na = $('#dbna').value.trim(), nd = fromLocal($('#dbnd').value), ap = appt ? fromLocal($('#dbap').value) : null;
+    if (appt && !ap) return toast('Enter the appointment date and time.', 'bad'); if (!na || !nd) return toast('Give a next action and a date.', 'bad');
+    $('#dbsave').disabled = true;
+    const r1 = await sb.from('gc_interactions').update({ notes, source: 'debrief' }).eq('id', row.id); if (r1.error) { $('#dbsave').disabled = false; return toast(errMsg(r1.error), 'bad'); }
+    const patch = { next_action: na, next_action_at: ap || nd }; if ($('#dblead').checked && !['active', 'client'].includes(c.status)) patch.status = 'lead';
+    const kind = $('#dbok').value, stage = $('#dbos').value;
+    if (kind) { const cats = new Set(c.categories || []); cats.delete('prospect'); cats.add(kind === 'referral' ? 'referral_partner' : kind); patch.categories = [...cats]; }
+    const r2 = await sb.from('gc_contacts').update(patch).eq('id', c.id).select().single(); if (r2.error) { $('#dbsave').disabled = false; return toast(contactErr(r2.error), 'bad'); } S.contacts.set(c.id, r2.data);
+    let opp = openOpp;
+    if (kind) { const r3 = await sb.from('gc_opportunities').insert({ organisation_id: S.org, contact_id: c.id, kind, stage, owner_id: S.me.id, originator_id: S.me.id, created_by: S.me.id, stream: c.stream, suburb: c.suburb, estimated_value: kind === 'buyer' ? c.budget_max : c.estimated_value, next_action: na, next_action_at: ap || nd }).select().single(); if (r3.error) return toast(errMsg(r3.error), 'bad'); opp = r3.data; S.opps.set(opp.id, opp); await sb.from('gc_interactions').update({ opportunity_id: opp.id }).eq('id', row.id); }
+    else if (openOpp && openOpp.stage !== stage) { const r4 = await sb.from('gc_opportunities').update({ stage, next_action: na, next_action_at: ap || nd }).eq('id', openOpp.id).select().single(); if (!r4.error) { opp = r4.data; S.opps.set(opp.id, opp); } }
+    let wi = null;
+    if (appt) wi = await create({ title: 'Appointment: ' + cname(c) + (c.suburb ? ', ' + c.suburb : ''), owner_id: $('#dbwho').value, department: 'conversion', priority: 'high', revenue_class: 'revenue_generating', deadline: ap, planned_start: ap, next_action: 'Prepare: review notes' + (opp ? ' and ' + opp.ref : ''), description: 'Booked by ' + S.me.display_name + ' from a ' + row.kind + ' on ' + fmtDT(row.occurred_at) + '.\nContact: ' + c.ref + ' ' + cname(c) + ' ' + (c.phone_e164 || '') + (notes ? '\n\nNotes: ' + notes : '') });
+    closeModal(); todayCounts(); soft();
+    success(appt ? 'Appointment booked' : 'Debrief saved', [['Contact', c.ref + ' ' + cname(c)], ['Next', na + ', ' + fmtDT(ap || nd)], ...(opp ? [['Opportunity', opp.ref + ' ' + OS[opp.stage].label]] : []), ...(wi ? [['Work item', wi.ref + ' for ' + (mem(wi.owner_id) || {}).display_name]] : [])], null, null, wi ? wi.id : null);
+  };
+}
+
+/* ---------- opportunities ---------- */
+function oppForm(o, contactId) {
+  const c = S.contacts.get(o ? o.contact_id : contactId);
+  modal(`<div class="sh"><h3>${o ? 'Edit ' + esc(o.ref) : 'New opportunity'} · ${esc(cname(c))}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fop"><div class="g2">
+    <div><label class="l">Type</label><select class="f" id="ok1">${opts(OKINDS, o ? o.kind : ((c.categories || []).find(x => OKINDS.some(k => k[0] === x)) || 'seller'))}</select></div><div><label class="l">Stage</label><select class="f" id="ok2">${opts(OSTAGES, o ? o.stage : 'prospect')}</select></div>
+    <div><label class="l">Owner</label><select class="f" id="ok3">${memOpts(o ? o.owner_id : S.me.id)}</select></div><div><label class="l">Stream</label><select class="f" id="ok4"><option value="">Not set</option>${opts(STREAMS, o ? o.stream : c.stream)}</select></div>
+    <div><label class="l">Estimated value (R)</label><input class="f" id="ok5" inputmode="numeric" value="${o ? o.estimated_value ?? '' : (c.estimated_value || c.budget_max || '')}"></div><div><label class="l">Probability (%)</label><input class="f" id="ok6" type="number" min="0" max="100" value="${o ? o.probability ?? '' : ''}"></div>
+    <div><label class="l">Next action</label><input class="f" id="ok7" value="${esc(o ? o.next_action || '' : '')}"></div><div><label class="l">When</label><input class="f" id="ok8" type="datetime-local" value="${o ? toLocal(o.next_action_at) : toLocal(dateHint('tomorrow'))}"></div></div>
+    <label class="l">Property address</label><input class="f" id="ok9" value="${esc(o ? o.property_address || '' : c.address || '')}"><div id="oklost" style="${o && o.stage === 'lost' ? '' : 'display:none'}"><label class="l">Why was it lost?</label><input class="f" id="ok10" value="${esc(o ? o.lost_reason || '' : '')}"></div>
+    <button class="btn pri" style="margin-top:14px">${o ? 'Save' : 'Create'}</button></form>`, () => {
+    $('#ok2').onchange = () => $('#oklost').style.display = $('#ok2').value === 'lost' ? '' : 'none';
+    $('#fop').onsubmit = async e => { e.preventDefault(); const v = { kind: $('#ok1').value, stage: $('#ok2').value, owner_id: $('#ok3').value, stream: $('#ok4').value || null, estimated_value: num($('#ok5').value), probability: num($('#ok6').value), next_action: $('#ok7').value.trim() || null, next_action_at: fromLocal($('#ok8').value), property_address: $('#ok9').value.trim() || null, lost_reason: $('#ok10').value.trim() || null };
+      const q = o ? sb.from('gc_opportunities').update(v).eq('id', o.id) : sb.from('gc_opportunities').insert({ ...v, organisation_id: S.org, contact_id: c.id, created_by: S.me.id, originator_id: S.me.id });
+      const { data, error } = await q.select().single(); if (error) return toast(/gc_opps_lost_reason/.test(error.message) ? 'A lost opportunity needs a reason.' : /gc_opps_next_action/.test(error.message) ? 'An open opportunity needs a next action and a date.' : errMsg(error), 'bad');
+      S.opps.set(data.id, data); closeModal(); soft(); if (S.cinsp) contactInspector(); toast(o ? 'Saved.' : 'Opportunity ' + data.ref + ' created.'); };
+  });
+}
+const OPP = { kind: '', stream: '' };
+function oppsPage() {
+  const list = [...S.opps.values()].filter(o => (!OPP.kind || o.kind === OPP.kind) && (!OPP.stream || o.stream === OPP.stream));
+  const open = list.filter(o => !['won', 'lost', 'nurture'].includes(o.stage)), val = open.reduce((s, o) => s + (o.estimated_value || 0), 0);
+  return `<h1 class="big">Opportunities</h1><p class="sub">${open.length} open · ${R0(val)} estimated property value. Drag a card to change its stage.</p>
+    <div class="toolbar"><select class="f" id="opk" style="max-width:170px;min-height:38px"><option value="">All types</option>${opts(OKINDS, OPP.kind)}</select><select class="f" id="ops" style="max-width:200px;min-height:38px"><option value="">All streams</option>${opts(STREAMS, OPP.stream)}</select></div>
+    <div class="kb">${OSTAGES.map(([k, l, tone]) => { const its = list.filter(o => o.stage === k); return `<div class="col glass" data-ostage="${k}"><h4><span class="badge b-${tone}">${l}</span><span class="n">${its.length}</span></h4>
+      ${its.map(o => { const c = S.contacts.get(o.contact_id), od = o.next_action_at && new Date(o.next_action_at) < new Date() && !['won', 'lost'].includes(o.stage); return `<div class="card" draggable="true" data-ocard="${o.id}"><div class="row" style="justify-content:space-between"><span class="mono dim">${esc(o.ref)}</span><span class="badge b-grey">${esc((OKINDS.find(x => x[0] === o.kind) || [, o.kind])[1])}</span></div><div class="ct">${esc(cname(c))}</div>
+        <div class="cm">${av(mem(o.owner_id), 's')}${o.estimated_value ? `<span>${R0(o.estimated_value)}</span>` : ''}${o.next_action_at ? `<span style="${od ? 'color:var(--red)' : ''}">${ic('clock', 'sm')} ${fmtD(o.next_action_at)}</span>` : ''}</div></div>`; }).join('')}</div>`; }).join('')}</div>
+    <p class="dim" style="font-size:12.5px">Conversion by stream and stage builds up from these stage changes; the Performance Trajectory (Phase 8) uses them to replace the assumed ratios.</p>`;
+}
+function wireOpps() {
+  $('#opk') && ($('#opk').onchange = e => { OPP.kind = e.target.value; page(); }); $('#ops') && ($('#ops').onchange = e => { OPP.stream = e.target.value; page(); });
+  let drag = null; $$('[data-ocard]').forEach(c => { c.onclick = () => oppForm(S.opps.get(c.dataset.ocard)); c.ondragstart = e => { drag = c.dataset.ocard; try { e.dataTransfer.setData('text/plain', drag); } catch (x) {} }; });
+  $$('[data-ostage]').forEach(col => { col.ondragover = e => { e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
+    col.ondrop = async e => { e.preventDefault(); col.classList.remove('over'); const id = drag || e.dataTransfer.getData('text/plain'); drag = null; const o = S.opps.get(id); const st = col.dataset.ostage; if (!o || o.stage === st) return;
+      if (st === 'lost') return oppForm({ ...o, stage: 'lost' });
+      const { data, error } = await sb.from('gc_opportunities').update({ stage: st }).eq('id', id).select().single(); if (error) return toast(errMsg(error), 'bad'); S.opps.set(id, data); page(); }; });
+}
+
+/* ---------- Smart Capture ---------- */
+const CAP = { cands: [], source: 'paste', file: '' };
+function capturePage() {
+  const tiles = [['paste', 'Paste text', 'clipboard-paste', 'WhatsApp messages, emails, lists'], ['image', 'Screenshot or photo', 'image', 'Screenshots, business cards, handwritten notes'], ['voice', 'Speak it', 'mic', 'Say the name, number and what they want'],
+    ['file', 'File', 'file-up', 'CSV, Excel, contact cards (.vcf), PDF, Word'], ['qr', 'QR code', 'qr-code', 'Scan a contact QR code'], ['phone', 'Phone contacts', 'contact', 'Pick from this phone (Android)'], ['type', 'Type it', 'keyboard', 'One contact, by hand']];
+  return `<h1 class="big">Smart Capture</h1><p class="sub">Get contacts in without retyping. Everything is read on this device, checked for duplicates and shown to you before anything is saved. Nothing is guessed: details that are not there stay empty.</p>
+    <div class="grid" style="grid-auto-rows:auto">${tiles.map(([k, l, i, d]) => `<button class="w hw s1x1" data-cap="${k}" style="text-align:left;cursor:pointer;min-height:120px">${ic(i)}<b style="margin-top:10px;font-size:15px">${l}</b><span class="dim" style="font-size:12.5px">${d}</span></button>`).join('')}</div>
+    <div id="capin" style="margin-top:14px"></div><div id="caprev" style="margin-top:14px"></div>
+    <p class="dim" style="font-size:12px;margin-top:14px">Uploaded voice notes and AI reading of hard images switch on once an OpenAI key is added (Phase 9). Until then, screenshots and photos are read with on-device text recognition, which works best on clear, straight images.</p>`;
+}
+function wireCapture() {
+  $$('[data-cap]').forEach(b => b.onclick = () => capInput(b.dataset.cap));
+  const sh = new URLSearchParams(location.search); if (sh.get('share')) { capInput('paste', [sh.get('title'), sh.get('text'), sh.get('url')].filter(Boolean).join('\n')); history.replaceState(null, '', location.pathname + '#capture'); }
+}
+function capInput(kind, pre) {
+  const el = $('#capin'); $('#caprev').innerHTML = '';
+  if (kind === 'type') return contactForm();
+  if (kind === 'paste') { el.innerHTML = `<div class="hw" style="padding:16px"><label class="l" style="margin-top:0">Paste anything with names and numbers</label><textarea class="f" id="cpt" style="min-height:160px" placeholder="For example a forwarded WhatsApp message or a list of numbers">${esc(pre || '')}</textarea><button class="btn pri" id="cpgo" style="margin-top:10px">Find contacts</button></div>`;
+    $('#cpgo').onclick = () => review(parseText($('#cpt').value), /BEGIN:VCARD/i.test($('#cpt').value) ? 'vcard' : 'paste', ''); if (pre) $('#cpgo').click(); }
+  else if (kind === 'voice') { const okv = 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+    el.innerHTML = `<div class="hw" style="padding:16px">${okv ? `<p class="muted" style="margin-top:0">Tap the microphone and say: name, number, and what they want. For example: "Thandi Mokoena, oh eight two, five five five, one two three four, looking to buy in Moreleta Park, budget one point eight million."</p><div class="row" style="flex-wrap:nowrap"><textarea class="f" id="cvt" style="min-height:110px"></textarea><button class="ib" id="cvm" aria-label="Dictate" style="width:56px;height:56px">${ic('mic')}</button></div><button class="btn pri" id="cvgo" style="margin-top:10px">Use this</button>` : '<p class="muted">Voice capture needs Chrome, Edge or Safari. Uploaded voice notes arrive with the OpenAI connection.</p>'}</div>`;
+    if (okv) { $('#cvm').onclick = () => dictate($('#cvt'), $('#cvm')); $('#cvgo').onclick = () => review(parseText(spokenDigits($('#cvt').value), { single: true }), 'voice', ''); } }
+  else if (kind === 'image') { el.innerHTML = `<div class="hw" style="padding:16px"><label class="l" style="margin-top:0">Screenshot, photo, business card or handwritten note</label><input type="file" id="cif" accept="image/*" multiple class="f" style="padding:8px"><div class="row" style="margin-top:8px"><select class="f" id="cik" style="max-width:220px"><option value="screenshot">Screenshot</option><option value="photo">Photo</option><option value="business_card">Business card</option><option value="handwritten">Handwritten note</option><option value="whatsapp">WhatsApp screenshot</option></select><button class="btn pri" id="cigo">Read</button></div><p class="dim" id="cist" style="font-size:12.5px"></p></div>`;
+    $('#cigo').onclick = async () => { const fs = [...$('#cif').files]; if (!fs.length) return toast('Choose an image.', 'bad'); const st = $('#cist');
+      try { st.textContent = 'Loading text recognition (first time takes a moment)...'; await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+        let text = ''; for (const [n, f] of fs.entries()) { st.textContent = `Reading image ${n + 1} of ${fs.length}...`; const r = await Tesseract.recognize(f, 'eng'); text += '\n' + r.data.text; }
+        st.textContent = ''; review(parseText(text, { single: $('#cik').value === 'business_card' || $('#cik').value === 'handwritten' }), $('#cik').value, fs.map(f => f.name).join(', '), text); } catch (e) { st.textContent = errMsg(e); } }; }
+  else if (kind === 'file') { el.innerHTML = `<div class="hw" style="padding:16px"><label class="l" style="margin-top:0">CSV, Excel, contact card (.vcf), PDF or Word</label><input type="file" id="cff" accept=".csv,.tsv,.txt,.vcf,.xlsx,.xls,.pdf,.docx" class="f" style="padding:8px"><button class="btn pri" id="cfgo" style="margin-top:10px">Read file</button><p class="dim" id="cfst" style="font-size:12.5px">For Google Sheets: File, Download, CSV, then choose it here.</p></div>`;
+    $('#cfgo').onclick = async () => { const f = $('#cff').files[0]; if (!f) return toast('Choose a file.', 'bad'); const st = $('#cfst'), ext = f.name.split('.').pop().toLowerCase();
+      try { st.textContent = 'Reading...';
+        if (ext === 'vcf') review(parseVcards(await f.text()), 'vcard', f.name);
+        else if (['csv', 'tsv', 'txt'].includes(ext)) review(parseCsv(await f.text()), 'csv', f.name);
+        else if (['xlsx', 'xls'].includes(ext)) { await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); const wb = XLSX.read(await f.arrayBuffer()); const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false }); review(parseRows(rows), 'excel', f.name); }
+        else if (ext === 'pdf') { await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; let t = ''; for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) { const pgx = await pdf.getPage(i); const tc = await pgx.getTextContent(); let last = null; tc.items.forEach(it => { t += (last != null && Math.abs(it.transform[5] - last) > 2 ? '\n' : ' ') + it.str; last = it.transform[5]; }); t += '\n'; } review(parseText(t), 'pdf', f.name, t); }
+        else if (ext === 'docx') { await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'); const r = await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() }); review(parseText(r.value), 'word', f.name, r.value); }
+        else return toast('That file type is not supported yet.', 'bad'); st.textContent = ''; } catch (e) { st.textContent = errMsg(e); } }; }
+  else if (kind === 'qr') { if (!('BarcodeDetector' in window)) { el.innerHTML = '<div class="hw" style="padding:16px"><p class="muted" style="margin:0">QR scanning needs Chrome on Android or a Mac. On iPhone, scan with the Camera app; if it is a contact card, use Share and send it to AgentOS, or paste the text.</p></div>'; return; }
+    el.innerHTML = `<div class="hw" style="padding:16px"><input type="file" id="cqf" accept="image/*" capture="environment" class="f" style="padding:8px"><button class="btn pri" id="cqgo" style="margin-top:10px">Read QR code</button></div>`;
+    $('#cqgo').onclick = async () => { const f = $('#cqf').files[0]; if (!f) return; const codes = await new BarcodeDetector({ formats: ['qr_code'] }).detect(await createImageBitmap(f)); if (!codes.length) return toast('No QR code found in that photo.', 'bad'); const v = codes[0].rawValue; review(/BEGIN:VCARD/i.test(v) ? parseVcards(v) : /^MECARD:/i.test(v) ? parseMecard(v) : parseText(v), 'qr', ''); }; }
+  else if (kind === 'phone') { if (!('contacts' in navigator && 'select' in navigator.contacts)) { el.innerHTML = '<div class="hw" style="padding:16px"><p class="muted" style="margin:0">Picking phone contacts works in Chrome on Android. On iPhone, open the contact, Share Contact, and send it to AgentOS or save the .vcf and use File.</p></div>'; return; }
+    navigator.contacts.select(['name', 'tel', 'email'], { multiple: true }).then(list => review(list.map(x => { const f = {}; if (x.name && x.name[0]) Object.assign(f, splitName(x.name[0])); const p = normPhone((x.tel || [])[0]); if (p) f.phone_raw = p; if ((x.email || [])[0]) f.email = x.email[0].toLowerCase(); const conf = {}; Object.keys(f).forEach(k => conf[k] = 'high'); return { fields: f, conf, raw: 'phone' }; }).filter(c => c.fields.phone_raw || c.fields.email), 'phone_contacts', '')).catch(() => {}); }
+  icons();
+}
+function spokenDigits(text) {
+  const W = { zero: '0', oh: '0', o: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9' };
+  const toks = String(text).replace(/\b(double|triple) (\w+)/gi, (m, k, d) => W[d.toLowerCase()] ? (W[d.toLowerCase()] + ' ').repeat(/triple/i.test(k) ? 3 : 2).trim() : m).split(/(\s+|,)/).filter(x => x !== '');
+  const isD = x => /^\d+$/.test(x) || W[String(x).toLowerCase()] != null;
+  // convert digit words only inside runs that add up to 7 or more digits (a phone number)
+  let out = [], run = [];
+  const flush = () => { const digits = run.filter(x => isD(x)).map(x => W[x.toLowerCase()] ?? x).join(''); if (digits.length >= 7) out.push(' ' + digits + ' '); else out.push(...run); run = []; };
+  toks.forEach(x => { if (isD(x) || (run.length && /^(\s+|,)$/.test(x))) run.push(x); else { flush(); out.push(x); } }); flush();
+  const N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  return out.join('').replace(/\s+/g, ' ').replace(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)(?: point (\d|one|two|three|four|five|six|seven|eight|nine|zero))? million\b/gi, (m, a, b) => 'R' + (N[String(a).toLowerCase()] ?? a) + (b ? '.' + (N[String(b).toLowerCase()] ?? (b.toLowerCase() === 'zero' ? 0 : b)) : '') + 'm');
+}
+const DOT = { high: 'lime', medium: 'amber', low: 'red' };
+async function review(cands, source, fileName, rawText) {
+  CAP.cands = cands.map(c => ({ ...c, include: true, dup: null, action: 'create' })); CAP.source = source; CAP.file = fileName;
+  const el = $('#caprev');
+  if (!cands.length) { el.innerHTML = `<div class="hw" style="padding:16px"><b>No contacts found</b><p class="muted" style="margin:6px 0 0">There was no phone number or email to read${rawText ? '. The text that was read is below; check whether the image was clear' : ''}.</p>${rawText ? `<pre style="white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto" class="dim">${esc(rawText.slice(0, 3000))}</pre>` : ''}</div>`; return; }
+  el.innerHTML = '<p class="muted">Checking for duplicates...</p>';
+  await Promise.all(CAP.cands.map(async c => { const f = c.fields; const { data } = await sb.rpc('gc_contact_duplicates', { p_org: S.org, p_phone: f.phone_raw || null, p_email: f.email || null, p_first: f.first_name || null, p_last: f.last_name || null, p_exclude: null }); if (data && data.length) { c.dup = data[0]; c.action = 'skip'; } }));
+  const seen = new Set(); CAP.cands.forEach(c => { const k = c.fields.phone_raw || c.fields.email; if (k && seen.has(k)) { c.include = false; c.inFile = true; } if (k) seen.add(k); });
+  const fld = (i, k, l, w) => `<div style="${w ? 'grid-column:1/-1' : ''}"><label class="l" style="margin-top:6px">${l} ${CAP.cands[i].conf[k] ? `<span title="${CAP.cands[i].conf[k]} confidence" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--${DOT[CAP.cands[i].conf[k]]})"></span>` : ''}</label><input class="f" data-rv="${i}|${k}" value="${esc(CAP.cands[i].fields[k] ?? '')}"></div>`;
+  el.innerHTML = `<div class="hw" style="padding:16px"><div class="row" style="justify-content:space-between"><b>${CAP.cands.length} contact${CAP.cands.length > 1 ? 's' : ''} found</b><span class="dim" style="font-size:12px"><span style="color:var(--lime)">&#9679;</span> read clearly <span style="color:var(--amber)">&#9679;</span> check <span style="color:var(--red)">&#9679;</span> unsure</span></div>
+    <div class="g2" style="margin:10px 0;padding:12px;border-radius:14px;background:var(--el)"><div><label class="l" style="margin-top:0">Owner for all</label><select class="f" id="rvo">${memOpts(S.me.id)}</select></div><div><label class="l" style="margin-top:0">Prospecting stream</label><select class="f" id="rvs"><option value="">Not set</option>${opts(STREAMS, source === 'phone_contacts' ? 'database' : '')}</select></div>
+      <div><label class="l">Marketing consent</label><select class="f" id="rvc">${opts(CONSENT, 'unknown')}</select></div><div><label class="l">First next action (optional)</label><input class="f" id="rvn" placeholder="For example: Introductory call"></div></div>
+    ${CAP.cands.map((c, i) => `<div style="border-top:1px solid var(--bd);padding:10px 0"><label class="row" style="gap:8px"><input type="checkbox" data-inc="${i}" ${c.include ? 'checked' : ''}><b>${esc([c.fields.first_name, c.fields.last_name].filter(Boolean).join(' ') || c.fields.company || c.fields.phone_raw || c.fields.email)}</b>${c.inFile ? '<span class="badge b-grey">Repeated in this file</span>' : ''}</label>
+      ${c.dup ? `<div class="row" style="margin:6px 0;font-size:13px"><span class="badge b-amber">Possible duplicate</span>${esc(c.dup.ref)} ${esc(c.dup.name || '')} (${esc(c.dup.reason)})<select class="f" data-act="${i}" style="max-width:250px;min-height:34px"><option value="skip">Skip it</option><option value="update">Add new details to ${esc(c.dup.ref)}</option><option value="create">Create a separate contact</option></select></div>` : ''}
+      <div class="g2">${fld(i, 'first_name', 'First name')}${fld(i, 'last_name', 'Surname')}${fld(i, 'phone_raw', 'Mobile')}${fld(i, 'email', 'Email')}${fld(i, 'suburb', 'Suburb')}${c.fields.budget_max ? fld(i, 'budget_max', 'Budget up to (R)') : fld(i, 'estimated_value', 'Estimated value (R)')}</div>
+      <div class="row" style="margin-top:6px">${CATS.slice(0, 7).map(([k, l]) => `<label class="chip ${(c.fields.categories || []).includes(k) ? 'on' : ''}" style="cursor:pointer;height:28px"><input type="checkbox" class="sr" data-rcat="${i}|${k}" ${(c.fields.categories || []).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
+      ${c.fields.notes ? `<div class="dim" style="font-size:12px;margin-top:6px">Note: ${esc(c.fields.notes.slice(0, 200))}</div>` : ''}</div>`).join('')}
+    <button class="btn pri" id="rvsave" style="margin-top:12px;width:100%;justify-content:center;height:44px">Save selected contacts</button></div>`;
+  $$('[data-rcat]').forEach(x => x.onchange = () => x.parentElement.classList.toggle('on', x.checked));
+  $('#rvsave').onclick = saveReview;
+}
+async function saveReview() {
+  const owner = $('#rvo').value, stream = $('#rvs').value || null, consent = $('#rvc').value, na = $('#rvn').value.trim();
+  $$('[data-rv]').forEach(i => { const [n, k] = i.dataset.rv.split('|'); const v = i.value.trim(); CAP.cands[n].fields[k] = v === '' ? null : (['budget_max', 'estimated_value'].includes(k) ? num(v) : v); });
+  $$('[data-inc]').forEach(i => CAP.cands[+i.dataset.inc].include = i.checked);
+  $$('[data-act]').forEach(s => CAP.cands[+s.dataset.act].action = s.value);
+  CAP.cands.forEach((c, i) => { const cats = $$(`[data-rcat^="${i}|"]`).filter(x => x.checked).map(x => x.dataset.rcat.split('|')[1]); c.fields.categories = cats.length ? cats : ['prospect']; });
+  $('#rvsave').disabled = true; let created = 0, merged = 0, skipped = 0; const errs = [];
+  for (const c of CAP.cands) {
+    if (!c.include || (c.dup && c.action === 'skip')) { skipped++; continue; }
+    const f = { ...c.fields }; delete f.whatsapp_e164;
+    if (c.dup && c.action === 'update') { const ex = S.contacts.get(c.dup.id) || (await sb.from('gc_contacts').select('*').eq('id', c.dup.id).single()).data; const patch = {};
+      for (const [k, v] of Object.entries(f)) { if (v == null || k === 'categories') continue; if (ex[k] == null || ex[k] === '') patch[k] = v; }
+      const cats = new Set([...(ex.categories || []), ...f.categories]); if (cats.size > 1) cats.delete('prospect'); patch.categories = [...cats];
+      if (f.notes) patch.notes = [ex.notes, 'Captured ' + fmtD(new Date()) + ': ' + f.notes].filter(Boolean).join('\n');
+      const { data, error } = await sb.from('gc_contacts').update(patch).eq('id', ex.id).select().single(); if (error) errs.push(error.message); else { S.contacts.set(data.id, data); merged++; } continue; }
+    const row = { ...f, organisation_id: S.org, created_by: S.me.id, owner_id: owner, source: CAP.source, source_detail: CAP.file || null, stream, consent_status: consent, next_action: na || null, next_action_at: na ? fromLocal(toLocal(dateHint('tomorrow'))) : null };
+    const { data, error } = await sb.from('gc_contacts').insert(row).select().single(); if (error) errs.push(contactErr(error)); else { S.contacts.set(data.id, data); created++; }
+  }
+  await sb.from('gc_imports').insert({ organisation_id: S.org, member_id: S.me.id, source: CAP.source, file_name: CAP.file || null, candidates: CAP.cands.length, created, merged, skipped });
+  todayCounts(); soft(); $('#caprev').innerHTML = ''; $('#capin').innerHTML = '';
+  success('Contacts saved', [['Created', String(created)], ['Updated duplicates', String(merged)], ['Skipped', String(skipped)], ...(errs.length ? [['Not saved', errs.length + ': ' + errs[0]]] : [])], created ? 'Open the Database to plan the first calls.' : null, null, null);
+}
+
+/* ---------- daily production ring + scorecard counts ---------- */
+function productionMetric() {
+  const t = S.targets || {}, a = S.today || {};
+  return { k: 'production', t: 'Calls today', a: a.calls || 0, b: t.calls || 50, v: `${a.calls || 0}/${t.calls || 50}`, target: 1, recs: [], def: `Calls you logged today against your daily target. Conversations ${a.conversations || 0}/${t.conversations}, new contacts ${a.contacts || 0}/${t.contacts}, leads qualified ${a.leads || 0}/${t.leads}, appointments ${a.appointments || 0}/${t.appointments}. Counted from logged records only.` };
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -1471,9 +2013,10 @@ async function start2(quiet) {
     if (!quiet) $('#root').innerHTML = '<div id="auth"><div class="box glass" style="text-align:center"><p class="muted">Loading your board...</p></div></div>';
     const ok = await load();
     if (!ok) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">No access yet</h2><p class="muted">You are signed in as ${esc(S.session.user.email)}, but this email is not on the MRET Team. Ask your team leader to invite this exact email address.</p><button class="btn" id="so2">Sign out</button></div></div>`; $('#so2').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
-    const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my';
+    const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
+    await p4Load();
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
