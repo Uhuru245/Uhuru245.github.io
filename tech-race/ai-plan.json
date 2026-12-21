@@ -1,218 +1,271 @@
 {
-  "updated": "2026-12-14T06:45:00Z",
-  "source": "AI weekly plan for the KW Edge Tech Race. Written every Monday from the KWHomes Analytics Weekly Digest and the KW Homes Race figures.",
-  "plans": [
+ "updated": "2026-12-21T08:34:35Z",
+ "source": "AI weekly plan for the KW Edge Tech Race. Written every Monday from the KWHomes Analytics Weekly Digest and the KW Homes Race figures.",
+ "plans": [
+  {
+   "week_from": "2026-12-21",
+   "week_to": "2026-12-27",
+   "made_at": "2026-12-21T08:34:35Z",
+   "headline": "No new digest arrived, so the latest picture is still the week of 7 December: phone visits are down to 383 and social sent only 4 visits, so holiday week is about personal WhatsApp and vCard sharing.",
+   "advice": [
     {
-      "week_from": "2026-12-14",
-      "week_to": "2026-12-20",
-      "made_at": "2026-12-14T06:45:00Z",
-      "headline": "Visits rose to 1,678, but phone visits fell from 532 to 383 and Facebook sent none, so this week is about getting your links back into buyers' hands on WhatsApp and social.",
-      "advice": [
-        {
-          "title": "Get back on Facebook",
-          "text": "Facebook went from 55 visits to none last week. Post one listing with your KW Homes link on Tuesday and again on Thursday. A direct link counts for you; a screenshot does not."
-        },
-        {
-          "title": "Phone visits dropped a quarter",
-          "text": "Mobile visits fell from 532 to 383. Send your KW Homes site link with two matching listings to five active buyers on WhatsApp this week. Buyers open these on their phones."
-        },
-        {
-          "title": "Weekends finally woke up",
-          "text": "Friday to Sunday brought 480 visits, up from 105 the week before. Keep it going: share a fresh listing on Friday afternoon and your vCard on Saturday morning, when buyers plan viewings."
-        },
-        {
-          "title": "Google is starting to notice",
-          "text": "Google sent 11 visits, its best week since mid-November. Give every listing a full description with suburb, key features and price band, so local searches can find it."
-        }
-      ],
-      "challenges": [
-        {
-          "id": "ai-site-25",
-          "name": "Site Surge",
-          "metric": "site",
-          "target": 25,
-          "xp": 30,
-          "rule": "Reach 25 or more site views this week",
-          "tip": "Put your KW Homes site link in your WhatsApp status and email signature, and send it to five active buyers with two matching listings."
-        },
-        {
-          "id": "ai-leads-2",
-          "name": "Two Leads",
-          "metric": "leads",
-          "target": 2,
-          "xp": 40,
-          "rule": "Get 2 or more leads through KW Homes this week",
-          "tip": "End every listing share with a clear ask: tap the enquiry or WhatsApp button on the page to book a viewing."
-        },
-        {
-          "id": "ai-pages-120",
-          "name": "Deep Browse",
-          "metric": "pages",
-          "target": 120,
-          "xp": 20,
-          "rule": "Reach 120 or more page views this week",
-          "tip": "Send buyers your full site, not one listing, so they browse several of your properties in one visit."
-        }
-      ]
+     "title": "Share while buyers are home",
+     "text": "Holiday week buyers browse on their phones between visits. Send your KW Homes site link with two matching listings to five buyers on WhatsApp on Tuesday and again on Thursday. Phone visits fell from 532 to 383."
     },
     {
-      "week_from": "2026-12-07",
-      "week_to": "2026-12-13",
-      "made_at": "2026-12-07T06:45:00Z",
-      "headline": "Phone visits hit a record 532 last week and Facebook sent its best ever 55 visits, so links shared on mobile and social are working; the gaps are weekends and Instagram.",
-      "advice": [
-        {
-          "title": "Mobile set a new record",
-          "text": "Phone visits reached 532 last week, the highest yet and up from 460. Keep sending KW Homes links in WhatsApp rather than screenshots, so every buyer who taps lands on a page that counts for you."
-        },
-        {
-          "title": "Facebook is finally moving",
-          "text": "Facebook sent 55 visits, its best week so far and up from 36, but Instagram sent none. Post one listing on Instagram this week with the KW Homes link in your story, and repeat what worked on Facebook."
-        },
-        {
-          "title": "Weekends are still quiet",
-          "text": "Friday to Sunday brought only 105 of the 1,377 visits. Share a fresh listing link on Friday afternoon and again on Saturday morning, when buyers plan viewings, and ask them to tap WhatsApp on the page to book."
-        },
-        {
-          "title": "Today's move",
-          "text": "Put your vCard link on your WhatsApp status, then send your KW Homes site link with two matching listings to three active buyers and ask each to tap the WhatsApp button if anything fits."
-        }
-      ],
-      "challenges": [
-        {
-          "id": "ai-vcard-25",
-          "name": "Card Collector",
-          "metric": "vcard",
-          "target": 25,
-          "xp": 30,
-          "rule": "Reach 25 or more vCard views this week",
-          "tip": "Share your vCard link on your WhatsApp status, in your email signature and with every new contact you meet this week."
-        },
-        {
-          "id": "ai-whatsapp-3",
-          "name": "WhatsApp Trio",
-          "metric": "whatsapp",
-          "target": 3,
-          "xp": 35,
-          "rule": "Get 3 or more WhatsApp clicks on your KW Homes pages this week",
-          "tip": "End every listing message with: tap the green WhatsApp button on the page to book a viewing."
-        },
-        {
-          "id": "ai-visitors-70",
-          "name": "Fresh Faces",
-          "metric": "visitors",
-          "target": 70,
-          "xp": 15,
-          "rule": "Reach 70 or more unique visitors across your KW Homes pages this week",
-          "tip": "Post one listing link in a Facebook group or community page and one on Instagram, so new people find you, not only past clients."
-        }
-      ]
+     "title": "Bring Facebook back",
+     "text": "Facebook and Instagram sent only 4 visits in the latest digest, down from 55. Post one listing with your direct KW Homes link before Christmas and one after. A link counts for you; a screenshot does not."
     },
     {
-      "week_from": "2026-11-30",
-      "week_to": "2026-12-06",
-      "made_at": "2026-11-30T06:50:00Z",
-      "headline": "Mobile visits held at about 460 for a second week, but Facebook, Instagram and Google still send almost nothing, so shared links are where growth will come from.",
-      "advice": [
-        {
-          "title": "Keep phone traffic coming",
-          "text": "Mobile visits stayed around 460 last week, close to the 490 the week before. Buyers browse on their phones, so send the KW Homes link in WhatsApp instead of screenshots, and every visit counts for you."
-        },
-        {
-          "title": "Social is still flat",
-          "text": "Facebook and Instagram sent only 36 visits last week, about 2% of all traffic, and have never topped 45 in a week. Post one listing this week with its KW Homes link in the caption, not just photos."
-        },
-        {
-          "title": "Wake up the weekend",
-          "text": "Saturday and Sunday brought only 62 visits between them. Share a listing link on Friday afternoon and again on Saturday morning, when buyers plan their viewings."
-        },
-        {
-          "title": "Today's move",
-          "text": "Pick one listing, share its KW Homes link in two WhatsApp groups and on your status, then send your own KW Homes site link to three past clients and ask them to forward it."
-        }
-      ],
-      "challenges": [
-        {
-          "id": "ai-site-20",
-          "name": "Site Magnet",
-          "metric": "site",
-          "target": 20,
-          "xp": 30,
-          "rule": "Get 20 or more views on your own KW Homes agent site this week",
-          "tip": "Put your agent site link in your WhatsApp profile, your email signature and every listing message you send."
-        },
-        {
-          "id": "ai-pages-150",
-          "name": "Page Turner",
-          "metric": "pages",
-          "target": 150,
-          "xp": 20,
-          "rule": "Reach 150 page views across your KW Homes pages this week",
-          "tip": "Send buyers your site link with two or three matching listings, so they keep browsing instead of looking at one page."
-        },
-        {
-          "id": "ai-beat-50",
-          "name": "Bounce Back",
-          "metric": "beat",
-          "target": 50,
-          "xp": 25,
-          "rule": "Get more views than your previous week, with at least 50 views in total",
-          "tip": "Share one fresh listing link every day from Monday to Friday, and repost your best one on Saturday morning."
-        }
-      ]
+     "title": "Send greetings with your vCard",
+     "text": "Season's greetings are a natural reason to reach your past clients. Send a short personal message with your vCard link. It keeps you top of mind for January sellers and is the easiest number to grow this week."
     },
     {
-      "week_from": "2026-11-23",
-      "week_to": "2026-11-29",
-      "made_at": "2026-11-23T08:30:00Z",
-      "headline": "Mobile visits more than doubled last week. Social shares and leads are the gaps to close this week.",
-      "advice": [
-        {
-          "title": "Phones are where buyers are",
-          "text": "KW Edge mobile visits jumped from 184 to 490 last week. Buyers look on their phones, so send the KW Homes link in WhatsApp, not a screenshot, and every view counts for you."
-        },
-        {
-          "title": "Social has gone flat",
-          "text": "Facebook and Instagram have sent about 35 to 42 visits a week for five weeks. Post one listing this week with its KW Homes link in the post, and put it on your WhatsApp status too."
-        },
-        {
-          "title": "Turn views into enquiries",
-          "text": "The office had thousands of listing views last week but only three leads. End every listing message with: tap the WhatsApp button on the listing to book a viewing."
-        },
-        {
-          "title": "Today's move",
-          "text": "Pick your best active listing, share its KW Homes link in two WhatsApp groups and on your status, and ask one past client to forward it."
-        }
-      ],
-      "challenges": [
-        {
-          "id": "ai-whatsapp-2",
-          "name": "WhatsApp Tap",
-          "metric": "whatsapp",
-          "target": 2,
-          "xp": 20,
-          "rule": "Get 2 or more WhatsApp clicks on your KW Homes listings this week",
-          "tip": "In every listing message, ask people to tap the WhatsApp button on the KW Homes page instead of messaging you directly."
-        },
-        {
-          "id": "ai-vcard-30",
-          "name": "vCard Stretch",
-          "metric": "vcard",
-          "target": 30,
-          "xp": 30,
-          "rule": "Reach 30 vCard views this week",
-          "tip": "Add your vCard link to your WhatsApp status, your email signature and every new contact you save today."
-        },
-        {
-          "id": "ai-leads-2",
-          "name": "Double Lead",
-          "metric": "leads",
-          "target": 2,
-          "xp": 40,
-          "rule": "Get 2 or more KW Homes leads this week",
-          "tip": "Share listings with the KW Homes link so the enquiry form is one tap away, and reply to every enquiry within 15 minutes."
-        }
-      ]
+     "title": "Give Google something to read",
+     "text": "Google sent 11 visits, its best week since mid-November. Use the quiet days to complete every listing description with suburb, key features and price band, so local searches can find your properties."
     }
-  ]
+   ],
+   "challenges": [
+    {
+     "id": "ai-whatsapp-2",
+     "name": "Festive WhatsApp",
+     "metric": "whatsapp",
+     "target": 2,
+     "xp": 25,
+     "rule": "Get 2 or more WhatsApp taps through KW Homes this week",
+     "tip": "Send listings as your KW Homes link, not photos, so buyers can tap the WhatsApp button to reply to you."
+    },
+    {
+     "id": "ai-beat-40",
+     "name": "Holiday Comeback",
+     "metric": "beat",
+     "target": 40,
+     "xp": 30,
+     "rule": "Get more views than your previous week, with at least 40 views (site, listing and vCard together)",
+     "tip": "Holiday weeks are quiet, so beating last week takes two planned shares: one listing on Tuesday and your site link on Saturday."
+    },
+    {
+     "id": "ai-vcard-20",
+     "name": "Greeting Cards",
+     "metric": "vcard",
+     "target": 20,
+     "xp": 20,
+     "rule": "Reach 20 or more vCard views this week",
+     "tip": "Add your vCard link to every season's greeting you send to past clients and your sphere."
+    }
+   ]
+  },
+  {
+   "week_from": "2026-12-14",
+   "week_to": "2026-12-20",
+   "made_at": "2026-12-14T06:45:00Z",
+   "headline": "Visits rose to 1,678, but phone visits fell from 532 to 383 and Facebook sent none, so this week is about getting your links back into buyers' hands on WhatsApp and social.",
+   "advice": [
+    {
+     "title": "Get back on Facebook",
+     "text": "Facebook went from 55 visits to none last week. Post one listing with your KW Homes link on Tuesday and again on Thursday. A direct link counts for you; a screenshot does not."
+    },
+    {
+     "title": "Phone visits dropped a quarter",
+     "text": "Mobile visits fell from 532 to 383. Send your KW Homes site link with two matching listings to five active buyers on WhatsApp this week. Buyers open these on their phones."
+    },
+    {
+     "title": "Weekends finally woke up",
+     "text": "Friday to Sunday brought 480 visits, up from 105 the week before. Keep it going: share a fresh listing on Friday afternoon and your vCard on Saturday morning, when buyers plan viewings."
+    },
+    {
+     "title": "Google is starting to notice",
+     "text": "Google sent 11 visits, its best week since mid-November. Give every listing a full description with suburb, key features and price band, so local searches can find it."
+    }
+   ],
+   "challenges": [
+    {
+     "id": "ai-site-25",
+     "name": "Site Surge",
+     "metric": "site",
+     "target": 25,
+     "xp": 30,
+     "rule": "Reach 25 or more site views this week",
+     "tip": "Put your KW Homes site link in your WhatsApp status and email signature, and send it to five active buyers with two matching listings."
+    },
+    {
+     "id": "ai-leads-2",
+     "name": "Two Leads",
+     "metric": "leads",
+     "target": 2,
+     "xp": 40,
+     "rule": "Get 2 or more leads through KW Homes this week",
+     "tip": "End every listing share with a clear ask: tap the enquiry or WhatsApp button on the page to book a viewing."
+    },
+    {
+     "id": "ai-pages-120",
+     "name": "Deep Browse",
+     "metric": "pages",
+     "target": 120,
+     "xp": 20,
+     "rule": "Reach 120 or more page views this week",
+     "tip": "Send buyers your full site, not one listing, so they browse several of your properties in one visit."
+    }
+   ]
+  },
+  {
+   "week_from": "2026-12-07",
+   "week_to": "2026-12-13",
+   "made_at": "2026-12-07T06:45:00Z",
+   "headline": "Phone visits hit a record 532 last week and Facebook sent its best ever 55 visits, so links shared on mobile and social are working; the gaps are weekends and Instagram.",
+   "advice": [
+    {
+     "title": "Mobile set a new record",
+     "text": "Phone visits reached 532 last week, the highest yet and up from 460. Keep sending KW Homes links in WhatsApp rather than screenshots, so every buyer who taps lands on a page that counts for you."
+    },
+    {
+     "title": "Facebook is finally moving",
+     "text": "Facebook sent 55 visits, its best week so far and up from 36, but Instagram sent none. Post one listing on Instagram this week with the KW Homes link in your story, and repeat what worked on Facebook."
+    },
+    {
+     "title": "Weekends are still quiet",
+     "text": "Friday to Sunday brought only 105 of the 1,377 visits. Share a fresh listing link on Friday afternoon and again on Saturday morning, when buyers plan viewings, and ask them to tap WhatsApp on the page to book."
+    },
+    {
+     "title": "Today's move",
+     "text": "Put your vCard link on your WhatsApp status, then send your KW Homes site link with two matching listings to three active buyers and ask each to tap the WhatsApp button if anything fits."
+    }
+   ],
+   "challenges": [
+    {
+     "id": "ai-vcard-25",
+     "name": "Card Collector",
+     "metric": "vcard",
+     "target": 25,
+     "xp": 30,
+     "rule": "Reach 25 or more vCard views this week",
+     "tip": "Share your vCard link on your WhatsApp status, in your email signature and with every new contact you meet this week."
+    },
+    {
+     "id": "ai-whatsapp-3",
+     "name": "WhatsApp Trio",
+     "metric": "whatsapp",
+     "target": 3,
+     "xp": 35,
+     "rule": "Get 3 or more WhatsApp clicks on your KW Homes pages this week",
+     "tip": "End every listing message with: tap the green WhatsApp button on the page to book a viewing."
+    },
+    {
+     "id": "ai-visitors-70",
+     "name": "Fresh Faces",
+     "metric": "visitors",
+     "target": 70,
+     "xp": 15,
+     "rule": "Reach 70 or more unique visitors across your KW Homes pages this week",
+     "tip": "Post one listing link in a Facebook group or community page and one on Instagram, so new people find you, not only past clients."
+    }
+   ]
+  },
+  {
+   "week_from": "2026-11-30",
+   "week_to": "2026-12-06",
+   "made_at": "2026-11-30T06:50:00Z",
+   "headline": "Mobile visits held at about 460 for a second week, but Facebook, Instagram and Google still send almost nothing, so shared links are where growth will come from.",
+   "advice": [
+    {
+     "title": "Keep phone traffic coming",
+     "text": "Mobile visits stayed around 460 last week, close to the 490 the week before. Buyers browse on their phones, so send the KW Homes link in WhatsApp instead of screenshots, and every visit counts for you."
+    },
+    {
+     "title": "Social is still flat",
+     "text": "Facebook and Instagram sent only 36 visits last week, about 2% of all traffic, and have never topped 45 in a week. Post one listing this week with its KW Homes link in the caption, not just photos."
+    },
+    {
+     "title": "Wake up the weekend",
+     "text": "Saturday and Sunday brought only 62 visits between them. Share a listing link on Friday afternoon and again on Saturday morning, when buyers plan their viewings."
+    },
+    {
+     "title": "Today's move",
+     "text": "Pick one listing, share its KW Homes link in two WhatsApp groups and on your status, then send your own KW Homes site link to three past clients and ask them to forward it."
+    }
+   ],
+   "challenges": [
+    {
+     "id": "ai-site-20",
+     "name": "Site Magnet",
+     "metric": "site",
+     "target": 20,
+     "xp": 30,
+     "rule": "Get 20 or more views on your own KW Homes agent site this week",
+     "tip": "Put your agent site link in your WhatsApp profile, your email signature and every listing message you send."
+    },
+    {
+     "id": "ai-pages-150",
+     "name": "Page Turner",
+     "metric": "pages",
+     "target": 150,
+     "xp": 20,
+     "rule": "Reach 150 page views across your KW Homes pages this week",
+     "tip": "Send buyers your site link with two or three matching listings, so they keep browsing instead of looking at one page."
+    },
+    {
+     "id": "ai-beat-50",
+     "name": "Bounce Back",
+     "metric": "beat",
+     "target": 50,
+     "xp": 25,
+     "rule": "Get more views than your previous week, with at least 50 views in total",
+     "tip": "Share one fresh listing link every day from Monday to Friday, and repost your best one on Saturday morning."
+    }
+   ]
+  },
+  {
+   "week_from": "2026-11-23",
+   "week_to": "2026-11-29",
+   "made_at": "2026-11-23T08:30:00Z",
+   "headline": "Mobile visits more than doubled last week. Social shares and leads are the gaps to close this week.",
+   "advice": [
+    {
+     "title": "Phones are where buyers are",
+     "text": "KW Edge mobile visits jumped from 184 to 490 last week. Buyers look on their phones, so send the KW Homes link in WhatsApp, not a screenshot, and every view counts for you."
+    },
+    {
+     "title": "Social has gone flat",
+     "text": "Facebook and Instagram have sent about 35 to 42 visits a week for five weeks. Post one listing this week with its KW Homes link in the post, and put it on your WhatsApp status too."
+    },
+    {
+     "title": "Turn views into enquiries",
+     "text": "The office had thousands of listing views last week but only three leads. End every listing message with: tap the WhatsApp button on the listing to book a viewing."
+    },
+    {
+     "title": "Today's move",
+     "text": "Pick your best active listing, share its KW Homes link in two WhatsApp groups and on your status, and ask one past client to forward it."
+    }
+   ],
+   "challenges": [
+    {
+     "id": "ai-whatsapp-2",
+     "name": "WhatsApp Tap",
+     "metric": "whatsapp",
+     "target": 2,
+     "xp": 20,
+     "rule": "Get 2 or more WhatsApp clicks on your KW Homes listings this week",
+     "tip": "In every listing message, ask people to tap the WhatsApp button on the KW Homes page instead of messaging you directly."
+    },
+    {
+     "id": "ai-vcard-30",
+     "name": "vCard Stretch",
+     "metric": "vcard",
+     "target": 30,
+     "xp": 30,
+     "rule": "Reach 30 vCard views this week",
+     "tip": "Add your vCard link to your WhatsApp status, your email signature and every new contact you save today."
+    },
+    {
+     "id": "ai-leads-2",
+     "name": "Double Lead",
+     "metric": "leads",
+     "target": 2,
+     "xp": 40,
+     "rule": "Get 2 or more KW Homes leads this week",
+     "tip": "Share listings with the KW Homes link so the enquiry form is one tap away, and reply to every enquiry within 15 minutes."
+    }
+   ]
+  }
+ ]
 }
