@@ -326,7 +326,7 @@ const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4
 
 const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check']]],
-  ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
+  ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['portal', 'Portal Leads', 'radio-tower'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
   ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up'], ['marketing', 'Marketing and Content', 'megaphone'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy'], ['training', 'Training', 'graduation-cap'], ['recruitment', 'Recruitment', 'user-plus']]],
   ['Intelligence', [['time', 'Time Intelligence', 'timer'], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart'], ['bi', 'Business Intelligence', 'bar-chart-3'], ['cos', 'AI Chief of Staff', 'sparkles'], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range'], ['plans', 'Business Plans', 'notebook'], ['135', '1-3-5', 'list-ordered'], ['411', '4-1-1', 'list-checks'], ['kpis', 'KPIs', 'target']]],
@@ -743,6 +743,7 @@ function page() {
   else if (r === 'training') { pg.innerHTML = trainingPage(); wire(); wireTraining(); icons(); return; }
   else if (r === 'recruitment') { pg.innerHTML = recruitmentPage(); wire(); wireRecruitment(); icons(); return; }
   else if (r === 'bi') { biPage(); return; }
+  else if (r === 'portal') { pg.innerHTML = portalLeadsPage(); wire(); wirePortalLeads(); icons(); return; }
   else if (r === 'cos') { pg.innerHTML = cosPage(); wire(); wireCos(); icons(); return; }
   else if (r === 'marketing') { pg.innerHTML = marketingPage(); wire(); wireMarketing(); icons(); return; }
   else if (r === 'support') { pg.innerHTML = supportPage(); wire(); wireSupport(); icons(); return; }
@@ -4037,6 +4038,45 @@ function aiDrawer() {
     $('#dform') && ($('#dform').onsubmit = async e => { e.preventDefault(); const q = $('#dq').value.trim(); if (!q) return; S.p9.chat.push({ role: 'user', content: q }); $('#dq').value = ''; $('#dq').placeholder = 'Thinking...';
       const r = await aiCall({ action: 'chat', messages: S.p9.chat.slice(-12) }); if (!r.ok) { S.p9.chat.pop(); toast(r.message || 'No answer.', 'bad'); } else S.p9.chat.push({ role: 'assistant', content: r.answer }); aiDrawer(); });
   });
+}
+
+/* ================= Portal leads: Portal Edge and Glass Command as one ================= */
+// Property24, Private Property and ImmoAfrica enquiries arrive through the Mailer, become contacts and opportunities here,
+// and are worked from one page. Portal Edge keeps listing performance, seller reports and portal ROI.
+const PORTALS = [['property24', 'Property24'], ['privateproperty', 'Private Property'], ['immoafrica', 'ImmoAfrica']];
+const PE_URL = 'https://www.mret.co.za/portal-edge/';
+let PL = { portal: '', st: 'open', days: 30 };
+const portalOf = c => { const t = (c && c.tags) || []; const p = PORTALS.find(([k]) => t.includes(k)); return p ? p[1] : null; };
+function portalLeadsPage() {
+  const since = Date.now() - PL.days * 864e5;
+  const rows = [...S.opps.values()].map(o => ({ o, c: S.contacts.get(o.contact_id) })).filter(x => x.c && portalOf(x.c))
+    .filter(x => !PL.portal || (x.c.tags || []).includes(PL.portal)).sort((a, b) => new Date(b.o.created_at) - new Date(a.o.created_at));
+  const inWin = rows.filter(x => new Date(x.o.created_at) >= since);
+  const open = r => !['won', 'lost', 'nurture'].includes(r.o.stage);
+  const shown = rows.filter(r => PL.st === 'all' ? true : PL.st === 'open' ? open(r) : PL.st === 'due' ? open(r) && r.o.next_action_at && new Date(r.o.next_action_at) <= Date.now() : PL.st === 'new' ? r.o.stage === 'prospect' : r.o.stage === PL.st);
+  const by = PORTALS.map(([k, l]) => [l, inWin.filter(x => (x.c.tags || []).includes(k)).length]);
+  const contacted = inWin.filter(x => x.c.last_interaction_at && new Date(x.c.last_interaction_at) >= new Date(x.o.created_at)).length;
+  const stg = Object.fromEntries(OSTAGES.map(([k, l, t]) => [k, { label: l, tone: t }]));
+  const tel = c => c.phone_e164 ? `<a class="btn ghost" href="tel:${esc(c.phone_e164)}" title="Call">${ic('phone', 'sm')}</a><a class="btn ghost" href="https://wa.me/${esc(c.phone_e164.replace('+', ''))}" target="_blank" rel="noopener" title="WhatsApp">${ic('message-circle', 'sm')}</a>` : '';
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Portal Leads</h1><p class="sub" style="margin:0">Every Property24, Private Property and ImmoAfrica enquiry, read from the lead email into the Database and the pipeline. One list, one owner, one next action.</p></div>
+    <a class="btn" href="${PE_URL}" target="_blank" rel="noopener">${ic('external-link', 'sm')}Portal Edge: listings, seller reports, ROI</a></div>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px">
+      ${stat('Leads, last ' + PL.days + ' days', inWin.length, 'tx')}${by.map(([l, n]) => stat(l, n, 'tx')).join('')}${stat('Contacted since enquiry', inWin.length ? Math.round(contacted / inWin.length * 100) + '%' : 'No data', !inWin.length ? 'tx2' : contacted / inWin.length >= 0.9 ? 'lime' : contacted / inWin.length >= 0.6 ? 'amber' : 'red')}</div>
+    <div class="toolbar"><div class="seg">${[['', 'All portals'], ...PORTALS].map(([k, l]) => `<button data-plp="${k}" class="${PL.portal === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <select class="f" id="pldays" style="max-width:150px;min-height:38px">${opts([['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['365', '12 months']], String(PL.days))}</select></div>
+    <div class="chips">${[['open', 'Open'], ['due', 'Call now'], ['new', 'Not yet contacted'], ['qualified', 'Qualified'], ['appointment', 'Appointment'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']].map(([k, l]) => `<button class="chip ${PL.st === k ? 'on' : ''}" data-pls="${k}">${l}<span class="n">${rows.filter(r => k === 'all' ? true : k === 'open' ? open(r) : k === 'due' ? open(r) && r.o.next_action_at && new Date(r.o.next_action_at) <= Date.now() : k === 'new' ? r.o.stage === 'prospect' : r.o.stage === k).length}</span></button>`).join('')}</div>
+    ${shown.length ? `<div class="tbl-wrap hw"><table class="tbl" style="min-width:900px"><thead><tr><th>Received</th><th>Name</th><th>Portal</th><th>Listing</th><th>Type</th><th>Stage</th><th>Owner</th><th>Next action</th><th></th></tr></thead><tbody>
+      ${shown.slice(0, 300).map(({ o, c }) => { const due = o.next_action_at && new Date(o.next_action_at) <= Date.now() && open({ o });
+        return `<tr><td class="dim" style="white-space:nowrap">${fmtDT(o.created_at)}</td><td><a href="javascript:void 0" data-plc="${c.id}"><b>${esc(cname(c))}</b></a><div class="dim" style="font-size:12px">${esc(c.phone_e164 || '')}${c.phone_e164 && c.email ? ' · ' : ''}${esc(c.email || '')}</div></td>
+        <td>${esc(portalOf(c))}</td><td class="mono" style="font-size:12.5px">${esc((o.title || '').replace(/^.*?lead:?\s*/i, '') || '')}${o.estimated_value ? `<div class="dim">${R0(o.estimated_value)}</div>` : ''}</td><td>${esc({ buyer: 'Buyer', tenant: 'Tenant', seller: 'Seller', landlord: 'Landlord' }[o.kind] || o.kind)}</td>
+        <td>${badge(o.stage, stg)}</td><td>${av(mem(o.owner_id), 's')}</td><td style="${due ? 'color:var(--red)' : ''};font-size:13px">${esc(o.next_action || '')}${o.next_action_at ? `<div class="dim" style="font-size:12px">${fmtDT(o.next_action_at)}</div>` : ''}</td><td style="white-space:nowrap">${tel(c)}</td></tr>`; }).join('')}</tbody></table></div>`
+      : `<div class="empty hw"><b>No portal leads here</b>New Property24, Private Property and ImmoAfrica enquiries appear within 5 minutes of the lead email arriving.</div>`}`;
+}
+function wirePortalLeads() {
+  $$('[data-plp]').forEach(b => b.onclick = () => { PL.portal = b.dataset.plp; page(); });
+  $$('[data-pls]').forEach(b => b.onclick = () => { PL.st = b.dataset.pls; page(); });
+  $('#pldays') && ($('#pldays').onchange = e => { PL.days = +e.target.value; page(); });
+  $$('[data-plc]').forEach(a => a.onclick = () => openContact(a.dataset.plc));
 }
 
 /* ================= start ================= */
