@@ -327,7 +327,7 @@ const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4
 const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check']]],
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['portal', 'Portal Leads', 'radio-tower'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
-  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['growth', 'Growth Engine', 'trending-up'], ['marketing', 'Marketing and Content', 'megaphone'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy'], ['training', 'Training', 'graduation-cap'], ['recruitment', 'Recruitment', 'user-plus']]],
+  ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['whatsapp', 'WhatsApp', 'message-circle'], ['growth', 'Growth Engine', 'trending-up'], ['marketing', 'Marketing and Content', 'megaphone'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy'], ['training', 'Training', 'graduation-cap'], ['recruitment', 'Recruitment', 'user-plus']]],
   ['Intelligence', [['time', 'Time Intelligence', 'timer'], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart'], ['bi', 'Business Intelligence', 'bar-chart-3'], ['cos', 'AI Chief of Staff', 'sparkles'], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range'], ['plans', 'Business Plans', 'notebook'], ['135', '1-3-5', 'list-ordered'], ['411', '4-1-1', 'list-checks'], ['kpis', 'KPIs', 'target']]],
   ['Administration', [['team', 'Team Management', 'users-round'], ['agreements', 'Agreements', 'file-check'], ['audit', 'Audit Centre', 'shield-check'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'settings']]]];
@@ -468,7 +468,7 @@ function realtime() {
       if (S.insp === p.new.item_id && S.inspTab === 'comments') inspector();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_members', filter: f }, async () => { const { data } = await sb.from('gc_members').select('*').eq('organisation_id', S.org).order('created_at'); if (data) S.members = data; soft(); })
-    ; chan = p9Realtime(p8bRealtime(p7bRealtime(p7Realtime(p6Realtime(p5Realtime(p4Realtime(chan))))))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
+    ; chan = waRealtime(p9Realtime(p8bRealtime(p7bRealtime(p7Realtime(p6Realtime(p5Realtime(p4Realtime(chan)))))))); chan.subscribe(st => { S.sync = st === 'SUBSCRIBED' ? 'ok' : st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' ? 'bad' : 'warn'; bar(); });
 }
 addEventListener('online', () => { S.sync = 'warn'; bar(); start(true); });
 addEventListener('offline', () => { S.sync = 'bad'; bar(); pill(); });
@@ -744,6 +744,7 @@ function page() {
   else if (r === 'recruitment') { pg.innerHTML = recruitmentPage(); wire(); wireRecruitment(); icons(); return; }
   else if (r === 'bi') { biPage(); return; }
   else if (r === 'portal') { pg.innerHTML = portalLeadsPage(); wire(); wirePortalLeads(); icons(); return; }
+  else if (r === 'whatsapp') { pg.innerHTML = whatsappPage(); wire(); wireWhatsapp(); icons(); return; }
   else if (r === 'cos') { pg.innerHTML = cosPage(); wire(); wireCos(); icons(); return; }
   else if (r === 'marketing') { pg.innerHTML = marketingPage(); wire(); wireMarketing(); icons(); return; }
   else if (r === 'support') { pg.innerHTML = supportPage(); wire(); wireSupport(); icons(); return; }
@@ -2881,7 +2882,7 @@ function msgSheet(id) {
     $('#mown').onchange = e => set({ owner_id: e.target.value });
     $('#mcon') && ($('#mcon').onclick = () => { closeModal(); openContact(c.id); });
     $('#mitem') && ($('#mitem').onclick = () => { closeModal(); openItem(m.work_item_id); });
-    $('#mrep').onclick = () => compose({ channel: 'email', contact_id: m.contact_id, to: m.from_addr, subject: /^re:/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || ''), reply_to_message: m.id });
+    $('#mrep').onclick = () => compose(m.channel === 'whatsapp' ? { channel: 'whatsapp', contact_id: m.contact_id, to: m.from_addr, reply_to_message: m.id } : { channel: 'email', contact_id: m.contact_id, to: m.from_addr, subject: /^re:/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || ''), reply_to_message: m.id });
     $('#mnewc') && ($('#mnewc').onclick = async () => { const nm = String(m.from_name || '').trim().split(/\s+/);
       const { data, error } = await sb.from('gc_contacts').insert({ organisation_id: S.org, first_name: nm[0] || null, last_name: nm.slice(1).join(' ') || null, email: m.from_addr, categories: [({ seller_enquiry: 'seller', buyer_enquiry: 'buyer', tenant_enquiry: 'tenant', landlord_enquiry: 'landlord' })[m.classification] || 'prospect'], status: 'lead', source: 'email', owner_id: m.owner_id || S.me.id, next_action: 'Reply to their email', next_action_at: new Date(Date.now() + 3600e3).toISOString(), created_by: S.me.id }).select().single();
       if (error) return toast(errMsg(error), 'bad'); S.contacts.set(data.id, data); await set({ contact_id: data.id }); toast('Added ' + data.ref + '.'); });
@@ -2906,7 +2907,7 @@ function compose(pre = {}) {
     const sync = () => { $$('#cmch button').forEach(b => b.classList.toggle('on', b.dataset.ch === ch)); $('#cmsubw').style.display = ch === 'email' ? '' : 'none'; $('#cmtol').textContent = ch === 'email' ? 'To (email)' : 'To (WhatsApp number)';
       const c = contact(); if (c && !pre.to) $('#cm3').value = ch === 'email' ? (c.email || '') : (c.whatsapp_e164 || c.phone_e164 || '');
       $('#cmwarn').innerHTML = c && (c.status === 'do_not_contact' || c.consent_status === 'opted_out') ? '<span class="badge b-red">This contact opted out: it cannot be sent.</span>' : '';
-      $('#cmhow').textContent = ch === 'email' ? 'Sent from the team leader\'s Gmail by the AgentOS Mailer within 5 minutes, in your name, with replies to you.' : 'WhatsApp opens with the message filled in. Press send in WhatsApp, then confirm here so it is logged.'; };
+      $('#cmhow').textContent = ch === 'email' ? 'Sent from the team leader\'s Gmail by the AgentOS Mailer within 5 minutes, in your name, with replies to you.' : (waOn() && waWindowOpen('+' + digits($('#cm3').value)) ? 'Sent straight from your WhatsApp Business number (they messaged you in the last 24 hours).' : 'WhatsApp opens with the message filled in. Press send in WhatsApp, then confirm here so it is logged.'); };
     $$('#cmch button').forEach(b => b.onclick = () => { ch = b.dataset.ch; pre.to = ''; sync(); }); $('#cm1').onchange = () => { pre.to = ''; sync(); }; sync();
     $('#cm2').onchange = async () => { const t = S.tpls.find(x => x.key === $('#cm2').value); if (!t) return; const c = $('#cm1').value || null;
       const [b, s] = await Promise.all([sb.rpc('gc_render', { p_text: t.body, p_contact: c, p_member: S.me.id, p_extra: {} }), sb.rpc('gc_render', { p_text: t.subject || '', p_contact: c, p_member: S.me.id, p_extra: {} })]);
@@ -2921,6 +2922,7 @@ function compose(pre = {}) {
   });
 }
 async function sendOut(d) {
+  if (d.channel === 'whatsapp' && (await waSendOut(d)) !== null) return;
   if (d.channel === 'email') { const { error } = await sb.rpc('gc_send_outbox', { p_id: d.id }); if (error) return toast(errMsg(error), 'bad'); closeModal(); toast('Queued: the Mailer sends it within 5 minutes.'); return reloadP7(); }
   window.open('https://wa.me/' + digits(d.to_addr) + '?text=' + encodeURIComponent(d.body), '_blank', 'noopener');
   modal(`<div class="sh"><h3>Did you send it in WhatsApp?</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><p class="muted" style="margin-top:0">WhatsApp opened with the message filled in for ${esc(d.to_addr)}. Confirm once you have pressed send, so it is logged on the contact.</p>
@@ -4079,6 +4081,97 @@ function wirePortalLeads() {
   $$('[data-plc]').forEach(a => a.onclick = () => openContact(a.dataset.plc));
 }
 
+/* ================= WhatsApp (official link through 360dialog, phone app keeps working) ================= */
+// Chats on the business number arrive in the Unified Inbox, enquiries become leads, replies from the phone are logged,
+// and one approved away reply goes out when the team is away or marked busy. Free-text replies from AgentOS only inside
+// WhatsApp's 24-hour window; outside it the app opens WhatsApp with the message filled in (tap to send).
+const WA_URL = () => SB_URL + '/functions/v1/gc-whatsapp';
+const WDAYS = [['1', 'Monday'], ['2', 'Tuesday'], ['3', 'Wednesday'], ['4', 'Thursday'], ['5', 'Friday'], ['6', 'Saturday'], ['7', 'Sunday']];
+S.wa = null; S.waStatus = null;
+async function waCall(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  try { const r = await fetch(WA_URL(), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (session && session.access_token) }, body: JSON.stringify(body) }); return await r.json(); }
+  catch (e) { return { ok: false, message: 'The WhatsApp service did not answer. Check your connection and try again.' }; }
+}
+async function waLoad() {
+  if (!S.canWork) return;
+  const { data } = await sb.from('gc_wa_settings').select('*').eq('organisation_id', S.org).maybeSingle(); S.wa = data || null;
+}
+function waRealtime(ch) { return ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_wa_settings', filter: 'organisation_id=eq.' + S.org }, p => { if (p.new) S.wa = p.new; if (S.route === 'whatsapp' && !$('#modal.show')) page(); }); }
+const waOn = () => !!(S.wa && S.wa.connected_at);
+function waAwayNow() {
+  const s = S.wa; if (!s) return false;
+  if (s.busy_until && new Date(s.busy_until) > Date.now()) return true;
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const dow = String(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.find(x => x.type === 'weekday').value) + 1), t = p.find(x => x.type === 'hour').value + ':' + p.find(x => x.type === 'minute').value;
+  const h = (s.hours || {})[dow]; return !h || !(t >= h[0] && t < h[1]);
+}
+// the last time this number wrote to us (WhatsApp's 24-hour window)
+const waLastIn = ph => { const d = S.msgs.filter(m => m.channel === 'whatsapp' && m.from_addr === ph).map(m => +new Date(m.received_at)); return d.length ? Math.max(...d) : 0; };
+const waWindowOpen = ph => waLastIn(ph) > Date.now() - 24 * 36e5;
+
+function whatsappPage() {
+  const s = S.wa || {}, st = S.waStatus, on = waOn(), mgr = isMgr();
+  const wa = S.msgs.filter(m => m.channel === 'whatsapp'), today = wa.filter(m => new Date(m.received_at) > Date.now() - 864e5);
+  const leads = wa.filter(m => /enquiry/.test(m.classification) && new Date(m.received_at) > Date.now() - 7 * 864e5).length;
+  const open = wa.filter(m => ['new', 'acknowledged'].includes(m.status));
+  const aways = S.outbox.filter(o => o.channel === 'whatsapp' && o.template_key === 'wa_away');
+  const away = waAwayNow();
+  const step = (n, done, title, body) => `<div class="row" style="align-items:flex-start;gap:12px;flex-wrap:nowrap;padding:10px 0;border-bottom:1px solid var(--bd)"><span class="badge b-${done ? 'lime' : 'grey'}" style="min-width:26px;justify-content:center">${done ? ic('check', 'sm') : n}</span><div><b>${title}</b><div class="dim" style="font-size:13px;margin-top:2px">${body}</div></div></div>`;
+  const setup = `<div class="w hw" style="padding:18px;height:auto;min-height:0;margin-bottom:14px"><h3 style="margin:0 0 4px">Connect your WhatsApp Business number</h3>
+    <p class="dim" style="margin:0 0 6px;font-size:13px">Official Meta link (coexistence). You keep using the WhatsApp Business app on your phone as normal; AgentOS sees the same chats. About 15 minutes, once.</p>
+    ${step(1, on || (st && st.key_set), 'Create a 360dialog account and scan the QR code', `Go to <a href="https://hub.360dialog.com" target="_blank" rel="noopener">hub.360dialog.com</a>, choose <b>Add channel</b>, pick a plan, enter your number and choose <b>Yes, Business App</b>. Meta asks you to log in with Facebook and pick or create your Meta Business portfolio. Then open WhatsApp Business on your phone, tap the message asking you to scan a QR code, and scan it. Tick "share chat history" if you want it.`)}
+    ${step(2, st && st.key_set, 'Create the API key and store it in Supabase', `In the 360dialog Hub open your number, then <b>API key</b>, and generate one. Do not paste it in a chat. In Supabase, open <a href="https://supabase.com/dashboard/project/fhkafjamubmxchmzlkbj/functions/secrets" target="_blank" rel="noopener">Edge Function secrets</a>, choose <b>Add new secret</b>, name it <span class="mono">WA360_API_KEY</span> and paste the key there.${st ? (st.key_set ? ' <b style="color:var(--lime)">Key found.</b>' : ' <b style="color:var(--amber)">No key yet.</b>') : ''}`)}
+    ${step(3, on, 'Press Connect', `AgentOS registers itself with 360dialog and starts receiving chats.${mgr ? '' : ' An owner or manager does this step.'}`)}
+    ${mgr ? `<div class="row" style="margin-top:12px;gap:8px"><input class="f" id="waph" style="max-width:220px" value="${esc(s.phone || '+27789599407')}" aria-label="Business number"><button class="btn pri" id="waconn"${st && !st.key_set ? ' disabled' : ''}>${ic('link', 'sm')}${on ? 'Reconnect' : 'Connect'}</button><button class="btn ghost" id="wachk">Check again</button></div>` : ''}
+    <p class="dim" style="font-size:12px;margin:10px 0 0">Keep in mind: open the WhatsApp Business app at least once every 13 days and do not uninstall it, or the link drops. Broadcast lists, disappearing and view-once messages are not available on a linked number. Linked computers are unlinked once when you connect; you can link them again. Messages sent from WhatsApp for Windows are not logged here.</p></div>`;
+  const hours = s.hours || {};
+  const settings = `<div class="w hw" style="padding:18px;height:auto;min-height:0"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Away replies</h3>${badge(s.auto_reply ? 'on' : 'off', { on: { label: 'On', tone: 'lime' }, off: { label: 'Off', tone: 'grey' } })}</div>
+    <p class="dim" style="font-size:13px;margin:4px 0 10px">When a message arrives outside these hours, or while you are marked busy, the person gets this one reply. At most one every ${esc(String(s.cooldown_hours || 12))} hours per person, never if you replied from your phone in the last 10 minutes, never to anyone who sent STOP. Everything else waits for you.</p>
+    <div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap"><span class="badge b-${away ? 'amber' : 'lime'}">${away ? 'Away now' : 'Available now'}</span>${s.busy_until && new Date(s.busy_until) > Date.now() ? `<span class="dim" style="font-size:13px">Busy until ${fmtDT(s.busy_until)}</span>` : ''}
+      ${mgr ? `<button class="btn" data-busy="60">Busy 1 hour</button><button class="btn" data-busy="120">Busy 2 hours</button><button class="btn" data-busy="eod">Busy for the day</button>${s.busy_until && new Date(s.busy_until) > Date.now() ? '<button class="btn ghost" data-busy="0">I am back</button>' : ''}` : ''}</div>
+    <label class="l">Away message</label><textarea class="f" id="wamsg" style="min-height:110px"${mgr ? '' : ' disabled'}>${esc(s.away_message || '')}</textarea>
+    <div class="dim" style="font-size:12px;margin:-4px 0 10px">{first_name} is replaced with their first name, or "there" if unknown.</div>
+    <label class="l">Working hours (South African time)</label>
+    <div style="display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">${WDAYS.map(([k, l]) => { const h = hours[k]; return `<div class="row" style="gap:6px;flex-wrap:nowrap"><label style="min-width:96px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-wd="${k}"${h ? ' checked' : ''}${mgr ? '' : ' disabled'}>${l}</label><input class="f" type="time" data-ws="${k}" value="${h ? h[0] : '08:00'}" style="min-height:34px"${mgr ? '' : ' disabled'}><input class="f" type="time" data-we="${k}" value="${h ? h[1] : '17:00'}" style="min-height:34px"${mgr ? '' : ' disabled'}></div>`; }).join('')}</div>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="waauto"${s.auto_reply ? ' checked' : ''}${mgr ? '' : ' disabled'}> Send away replies</label>
+      <label style="display:flex;gap:6px;align-items:center">One per person every <input class="f" id="wacool" type="number" min="1" max="168" value="${esc(String(s.cooldown_hours || 12))}" style="width:80px;min-height:34px"${mgr ? '' : ' disabled'}> hours</label>
+      ${mgr ? '<button class="btn pri" id="wasave">Save</button>' : ''}</div></div>`;
+  const list = `<div class="w hw" style="padding:18px;height:auto;min-height:0"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Chats waiting for a reply</h3><a class="btn ghost" href="#inbox">Open Unified Inbox</a></div>
+    ${open.length ? `<div style="margin-top:8px">${open.slice(0, 25).map(m => { const c = m.contact_id && S.contacts.get(m.contact_id), w = waWindowOpen(m.from_addr);
+      return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)"><div style="min-width:0"><a href="javascript:void 0" data-wam="${m.id}"><b>${esc(c ? cname(c) : (m.from_name || m.from_addr))}</b></a> ${badge(m.classification, MCLS)}${m.urgency === 'urgent' ? ' <span class="badge b-red">Urgent</span>' : ''}
+        <div class="dim" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.body || '')}</div></div><div class="dim" style="font-size:12px;text-align:right;white-space:nowrap">${fmtDT(m.received_at)}<div>${w ? 'Can reply here' : 'Reply from phone'}</div></div></div>`; }).join('')}</div>`
+      : `<div class="empty" style="margin-top:8px"><b>Nothing waiting</b>${on ? 'New WhatsApp chats appear here within seconds.' : 'Connect WhatsApp to see chats here.'}</div>`}</div>`;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">WhatsApp</h1><p class="sub" style="margin:0">${on ? 'Connected: ' + esc(s.phone || '') + (s.last_webhook_at ? '. Last activity ' + fmtDT(s.last_webhook_at) : '. Waiting for the first message') : 'Not connected yet.'}</p></div></div>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px">${stat('Chats today', today.length, 'tx')}${stat('New leads, 7 days', leads, leads ? 'lime' : 'tx2')}${stat('Waiting for a reply', open.length, open.length ? 'amber' : 'lime')}${stat('Away replies sent', aways.filter(o => o.status === 'sent').length, 'tx')}</div>
+    ${on ? '' : setup}<div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">${list}${settings}</div>${on ? `<details style="margin-top:14px"><summary class="dim">Connection</summary>${setup}</details>` : ''}`;
+}
+function wireWhatsapp() {
+  if (!S.waStatus) waCall({ action: 'status' }).then(r => { if (r && r.ok) { S.waStatus = r; if (S.route === 'whatsapp' && !$('#modal.show')) page(); } });
+  $$('[data-wam]').forEach(a => a.onclick = () => msgSheet(a.dataset.wam));
+  $('#wachk') && ($('#wachk').onclick = async () => { S.waStatus = null; const r = await waCall({ action: 'status' }); if (r && r.ok) S.waStatus = r; await waLoad(); page(); });
+  $('#waconn') && ($('#waconn').onclick = async e => { e.target.disabled = true; const r = await waCall({ action: 'connect', phone: $('#waph').value });
+    toast((r && r.message) || (r && r.ok ? 'Connected.' : 'Could not connect.'), r && r.ok ? null : 'bad'); await waLoad(); S.waStatus = null; page(); });
+  $$('[data-busy]').forEach(b => b.onclick = async () => { const v = b.dataset.busy; let until = '';
+    if (v === 'eod') { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); until = new Date(p + 'T23:59:00+02:00').toISOString(); }
+    else if (+v > 0) until = new Date(Date.now() + v * 6e4).toISOString();
+    const { error } = await sb.rpc('gc_wa_save', { p_org: S.org, p: { busy_until: until } }); if (error) return toast(errMsg(error), 'bad');
+    toast(until ? 'Marked busy. People who message you get the away reply.' : 'Welcome back. Away replies follow your working hours again.'); await waLoad(); page(); });
+  $('#wasave') && ($('#wasave').onclick = async () => {
+    const hours = {}; WDAYS.forEach(([k]) => { hours[k] = $(`[data-wd="${k}"]`).checked ? [$(`[data-ws="${k}"]`).value, $(`[data-we="${k}"]`).value] : null; });
+    const { error } = await sb.rpc('gc_wa_save', { p_org: S.org, p: { away_message: $('#wamsg').value, hours, auto_reply: $('#waauto').checked, cooldown_hours: +$('#wacool').value || 12 } });
+    if (error) return toast(errMsg(error), 'bad'); toast('Saved.'); await waLoad(); page(); });
+}
+// send a WhatsApp draft: through the API inside the 24-hour window, otherwise tap to send
+async function waSendOut(d) {
+  if (waOn() && waWindowOpen(d.to_addr.startsWith('+') ? d.to_addr : '+' + digits(d.to_addr))) {
+    const r = await waCall({ action: 'send', outbox_id: d.id });
+    if (r && r.ok) { closeModal(); toast('Sent on WhatsApp.'); return reloadP7(); }
+    if (!r || r.error !== 'window') { toast((r && r.message) || 'WhatsApp did not send it.', 'bad'); return reloadP7(); }
+  }
+  return null;
+}
+
 /* ================= start ================= */
 let starting = false;
 async function start(quiet) {
@@ -4096,7 +4189,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load(); await p7bLoad(); await p8bLoad(); p9Load().then(() => { if (S.route === 'cos' && !$('#modal.show')) page(); }); p10Load(true).then(() => { if (S.route === 'cockpit') page(); });
+    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load(); await p7bLoad(); await p8bLoad(); await waLoad(); p9Load().then(() => { if (S.route === 'cos' && !$('#modal.show')) page(); }); p10Load(true).then(() => { if (S.route === 'cockpit') page(); });
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
