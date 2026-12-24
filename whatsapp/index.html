@@ -106,7 +106,7 @@ function draw() {
       <div class="acts">${phone ? `<a class="btn main" href="https://wa.me/${phone}" target="_blank" rel="noopener">Reply in WhatsApp</a>` : '<span class="btn">Search their name in WhatsApp</span>'}
       <button data-close>No reply needed</button>
       <select aria-label="Category for ${esc(name)}">${i.tag ? '' : '<option value="" selected>Untagged</option>'}${TAGS.map((t) => `<option ${t === i.tag ? 'selected' : ''}>${t}</option>`).join('')}</select></div></article>`;
-  }).join('') || (data.connected === false ? '<div class="empty"><b>WhatsApp is not connected yet</b>Your messages will appear here once your number is linked.</div>' : '<div class="empty"><b>Nobody is waiting on you</b>New messages will appear here.</div>');
+  }).join('') || (data.connected === false ? '<div class="empty"><b>One step left</b><p>Copy your private address and paste it in Cosend, under Webhook URL. Do not share it with anyone.</p><button class="main" data-copy>Copy private address</button></div>' : '<div class="empty"><b>Nobody is waiting on you</b>New messages will appear here.</div>');
 }
 
 async function run(body) {
@@ -132,6 +132,7 @@ window.say = (text, undo) => { $('note').textContent = text; $('undo').hidden = 
 
 $('filters').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; draw(); } };
 $('list').onclick = async (e) => {
+  if (e.target.closest('[data-copy]')) return navigator.clipboard.writeText(data.address).then(() => say('Copied. Now paste it in Cosend.'), () => say('Your browser blocked copying. Please try again.'));
   if (!e.target.closest('[data-close]')) return;
   const i = data.items.find((x) => x.key === e.target.closest('article').dataset.k);
   const d = await run({ action: 'close', key: i.key, seenAt: i.lastInboundAt });
