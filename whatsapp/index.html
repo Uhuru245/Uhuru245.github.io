@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Waiting on me</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141517);--card:light-dark(#f4f4f2,#1f2124);--ink:light-dark(#1d1f22,#eceae6);--soft:light-dark(#5a5e65,#a9abaf);--line:light-dark(#d9d9d4,#383b40);--red:light-dark(#b3121d,#ff6b74);--fill:#b3121d;--char:#1f2125}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,.n{font-family:'Barlow Condensed',sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,select,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;text-decoration:none}
+.main{background:var(--fill);border-color:var(--fill);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.in{max-width:920px;margin:0 auto;padding-inline:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--char);color:#fff;padding-block:22px}
+header h1{font-size:38px}
+header p{margin:4px 0 0;color:#c9cace}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.n{font-size:44px;font-variant-numeric:tabular-nums}
+.nums span{font-size:14px;color:#c9cace;display:block}
+.hot .n{color:#ff8a91}
+@media(max-width:480px){.n{font-size:36px}.nums span{font-size:13px}}
+</style>
+<header><div class="in">
+  <h1>Waiting on me</h1>
+  <p id="state" role="status">Loading your list...</p>
+  <div class="nums" id="nums"></div>
+</div></header>
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+article{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.top b{font-size:18px;overflow-wrap:anywhere}
+.wait{flex:none;color:var(--soft);font-size:14px}
+.wait.late{color:var(--red);font-weight:700}
+.lead{background:var(--fill);color:#fff;border-radius:5px;padding:2px 8px;font-size:13px;font-weight:600;margin-left:8px;white-space:nowrap}
+.msgs{margin:8px 0 14px;overflow-wrap:anywhere;white-space:pre-line}
+.msgs p{margin:0 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.empty{text-align:center;padding:56px 16px;color:var(--soft)}
+.empty b{display:block;color:var(--ink);font:700 28px 'Barlow Condensed',sans-serif}
+#toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--char);color:#fff;border:1px solid #55585e;border-radius:10px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;min-height:52px}
+#toast button{background:#fff;color:#1d1f22}
+main{padding-bottom:100px}
+</style>
+<main class="in">
+  <div class="filters" id="filters" role="group" aria-label="Show"></div>
+  <div id="list"></div>
+</main>
+<div id="toast" role="status" hidden><span id="note"></span><button id="undo">Undo</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// The key is the website's public key; no messages or secrets belong in this file.
+window.backend = (() => {
+  const API = 'https://fhkafjamubmxchmzlkbj.supabase.co/functions/v1/waiting-on-me';
+  const sb = supabase.createClient('https://fhkafjamubmxchmzlkbj.supabase.co', 'sb_publishable_TC9uOwsCDXiwnKte9YVDCw_0XYFt1IL',
+    { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mret-agent-intelligence' } });
+  return async (body) => {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) throw Object.assign(new Error('signin'), { signin: true });
+    const r = await fetch(API, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+      headers: { authorization: 'Bearer ' + data.session.access_token, ...(body && { 'content-type': 'application/json' }) } });
+    if (r.status === 401) throw Object.assign(new Error('signin'), { signin: true });
+    if (r.status === 403) throw Object.assign(new Error('private'), { signin: true, other: true });
+    if (!r.ok) throw new Error('failed');
+    return r.json();
+  };
+})();
+</script>
+<script>
+{
+const TAGS = ['Real Estate', 'MCTT', 'Coaching', 'Life Group', 'Leadership', 'Personal'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const clock = (t) => new Date(t).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false });
+const ago = (ms) => { const m = Math.max(0, Math.floor(ms / 6e4)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} day${m < 2880 ? '' : 's'}`; };
+let data = null, filter = 'All', timer, lastClosed, seq = 0, acting = 0;
+
+const tagOf = (i) => i.tag || 'Untagged';
+function draw() {
+  const c = data.counts;
+  $('nums').innerHTML = [[c.waiting, 'waiting'], [c.leads, 'leads', c.leads], [c.answered, 'answered today'], [c.over24h, 'over 24 hours', c.over24h]]
+    .map(([n, l, hot]) => `<div class="${hot ? 'hot' : ''}"><div class="n">${Number(n)}</div><span>${l}</span></div>`).join('');
+  const groups = ['All', ...['Untagged', ...TAGS].filter((t) => data.items.some((i) => tagOf(i) === t))];
+  if (!groups.includes(filter)) filter = 'All';
+  $('filters').innerHTML = groups.map((t) => `<button data-f="${t}" aria-pressed="${t === filter}">${t} ${t === 'All' ? data.items.length : data.items.filter((i) => tagOf(i) === t).length}</button>`).join('');
+  const shown = data.items.filter((i) => filter === 'All' || tagOf(i) === filter);
+  $('list').innerHTML = shown.map((i) => {
+    const w = data.now - i.waitingSince, name = i.name || (i.phone ? '+' + i.phone : 'Number hidden');
+    const phone = String(i.phone || '').replace(/\D/g, '');
+    return `<article data-k="${esc(i.key)}"><div class="top"><div><b>${esc(name)}</b>${i.priority ? '<span class="lead">Lead</span>' : ''}</div>
+      <span class="wait ${w >= 864e5 || (i.priority && w >= 18e5) ? 'late' : ''}">${ago(w)}</span></div>
+      <div class="msgs">${i.messages.slice(-3).map((m) => `<p>${esc(m.text)}</p>`).join('')}</div>
+      <div class="acts">${phone ? `<a class="btn main" href="https://wa.me/${phone}" target="_blank" rel="noopener">Reply in WhatsApp</a>` : '<span class="btn">Search their name in WhatsApp</span>'}
+      <button data-close>No reply needed</button>
+      <select aria-label="Category for ${esc(name)}">${i.tag ? '' : '<option value="" selected>Untagged</option>'}${TAGS.map((t) => `<option ${t === i.tag ? 'selected' : ''}>${t}</option>`).join('')}</select></div></article>`;
+  }).join('') || (data.connected === false ? '<div class="empty"><b>WhatsApp is not connected yet</b>Your messages will appear here once your number is linked.</div>' : '<div class="empty"><b>Nobody is waiting on you</b>New messages will appear here.</div>');
+}
+
+async function run(body) {
+  if (!body && acting) return null; // never let a refresh overtake a tap
+  const mine = ++seq;
+  if (body) acting++;
+  try {
+    const d = await window.backend(body);
+    if (mine !== seq) return d; // a newer answer is on its way
+    data = d;
+    $('state').textContent = `Updated ${clock(d.now)}`;
+    draw();
+    return d;
+  } catch (e) {
+    if (mine !== seq) return null;
+    if (e.signin) { data = null; $('nums').innerHTML = $('filters').innerHTML = ''; $('state').textContent = e.other ? 'This list is private. You are signed in with a different account.' : 'You are signed out.'; $('list').innerHTML = '<div class="empty"><b>Please sign in</b><p>Sign in with your website login, then come back here.</p><a class="btn main" href="/agent-intelligence/">Sign in</a></div>'; }
+    else $('state').textContent = data ? `Could not refresh. This list is from ${clock(data.now)}.` : 'The list could not be loaded. Trying again shortly.';
+    return null;
+  } finally { if (body) acting--; }
+}
+window.refresh = () => run();
+window.say = (text, undo) => { $('note').textContent = text; $('undo').hidden = !undo; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 8000); };
+
+$('filters').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; draw(); } };
+$('list').onclick = async (e) => {
+  if (!e.target.closest('[data-close]')) return;
+  const i = data.items.find((x) => x.key === e.target.closest('article').dataset.k);
+  const d = await run({ action: 'close', key: i.key, seenAt: i.lastInboundAt });
+  if (!d) return say('Not saved. Please try again.');
+  if (d.items.some((x) => x.key === i.key)) return say(`${i.name || 'They'} just sent another message, so this stays open.`);
+  lastClosed = i.key;
+  say(`${i.name || 'Chat'} closed.`, true);
+};
+$('list').onchange = async (e) => {
+  if (e.target.value && !await run({ action: 'tag', key: e.target.closest('article').dataset.k, tag: e.target.value })) say('Not saved. Please try again.');
+};
+$('undo').onclick = async () => { if (await run({ action: 'reopen', key: lastClosed })) $('toast').hidden = true; };
+const idle = () => document.visibilityState === 'visible' && document.activeElement?.tagName !== 'SELECT';
+setInterval(() => idle() && run(), 30000);
+document.addEventListener('visibilitychange', () => idle() && run());
+run();
+}
+</script>
+</body>
+</html>
