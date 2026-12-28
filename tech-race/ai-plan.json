@@ -1,7 +1,60 @@
 {
- "updated": "2026-12-21T08:34:35Z",
+ "updated": "2026-12-28T06:33:05Z",
  "source": "AI weekly plan for the KW Edge Tech Race. Written every Monday from the KWHomes Analytics Weekly Digest and the KW Homes Race figures.",
  "plans": [
+  {
+   "week_from": "2026-12-28",
+   "week_to": "2027-01-03",
+   "made_at": "2026-12-28T06:33:05Z",
+   "headline": "No digest has arrived for three weeks, so the latest picture is still early December: phone visits slipped to 383 and social sent almost nothing, so New Year week is about fresh visitors and deeper browsing from your own shares.",
+   "advice": [
+    {
+     "title": "Open January with listings",
+     "text": "Buyers plan their year in the first week of January. Send your KW Homes site link with three matching listings to ten buyers on WhatsApp on Tuesday. Phone visits fell from 532 to 383 in the latest digest."
+    },
+    {
+     "title": "Restart your social link",
+     "text": "Facebook and Instagram sent only 4 visits in the latest digest, down from 55 the week before. Post one New Year listing with your direct KW Homes link. A link counts for you; a screenshot does not."
+    },
+    {
+     "title": "Ask sellers about their 2027",
+     "text": "Past clients are home and thinking about the year ahead. Send a short New Year message asking whether a move is on their 2027 list, with your site link. It reaches January sellers before other agents do."
+    },
+    {
+     "title": "Make every listing worth reading",
+     "text": "Deeper browsing starts with complete listings. Check that each one has ten or more photos, suburb, key features and a price band, so buyers who land on your site keep clicking instead of leaving."
+    }
+   ],
+   "challenges": [
+    {
+     "id": "ai-visitors-40",
+     "name": "New Year Visitors",
+     "metric": "visitors",
+     "target": 40,
+     "xp": 20,
+     "rule": "Reach 40 or more unique visitors on KW Homes this week",
+     "tip": "Unique visitors grow when you share with new people. Send your site link to ten contacts you have not messaged this year."
+    },
+    {
+     "id": "ai-pages-100",
+     "name": "Deep Browse",
+     "metric": "pages",
+     "target": 100,
+     "xp": 25,
+     "rule": "Reach 100 or more page views on KW Homes this week",
+     "tip": "Share your site, not a single listing, so buyers move from one property to the next."
+    },
+    {
+     "id": "ai-site-15",
+     "name": "Site Spotlight",
+     "metric": "site",
+     "target": 15,
+     "xp": 30,
+     "rule": "Reach 15 or more agent site views this week",
+     "tip": "Put your KW Homes site link in your WhatsApp status and your email signature before Wednesday."
+    }
+   ]
+  },
   {
    "week_from": "2026-12-21",
    "week_to": "2026-12-27",
