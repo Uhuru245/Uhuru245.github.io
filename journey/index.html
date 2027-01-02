@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f6f1e8">
+<title>My Property Journey</title>
+<style>
+@font-face { font-family: 'Fraunces'; src: url('/library/assets/fonts/fraunces.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('/library/assets/fonts/inter.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+:root { --bg: #f6f1e8; --card: #fffdf9; --ink: #1d1c1a; --ink2: #5f5a52; --line: #e6ddcf; --acc: #1f4d3f; --acc2: #2f6b58; --gold: #a9863f; --red: #a3201b; --amber: #9a6a12; --ok: #2f6b3f; --r: 18px; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, system-ui, -apple-system, Segoe UI, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 22px 18px 80px; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; font-size: 13px; color: var(--ink2); letter-spacing: .04em; text-transform: uppercase; }
+.brand b { color: var(--ink); letter-spacing: .08em; }
+h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 500; letter-spacing: -.01em; margin: 0; }
+h1 { font-size: clamp(30px, 7vw, 44px); line-height: 1.08; }
+h2 { font-size: 24px; margin-bottom: 10px; }
+h3 { font-size: 19px; margin-bottom: 6px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--ink2); }
+.small { font-size: 13.5px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; margin: 14px 0; box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 8px 24px -18px rgba(60,40,10,.25); }
+.hero { padding: 26px 22px; background: linear-gradient(160deg, #fffdf9, #f3ecdf); }
+.agent { display: flex; gap: 14px; align-items: center; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--acc); color: #fff; display: grid; place-items: center; font-family: Fraunces, serif; font-size: 20px; flex: none; }
+.btn { appearance: none; border: 1px solid var(--acc); background: var(--acc); color: #fff; font: 600 15px Inter, sans-serif; border-radius: 999px; padding: 12px 20px; cursor: pointer; min-height: 46px; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--acc); }
+.btn.quiet { background: transparent; border-color: var(--line); color: var(--ink); font-weight: 500; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+input, textarea, select { font: 16px Inter, sans-serif; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+input:focus, textarea:focus, select:focus, .btn:focus-visible, .seg button:focus-visible { outline: 3px solid rgba(31,77,63,.25); outline-offset: 1px; border-color: var(--acc); }
+label { display: block; font-size: 13.5px; color: var(--ink2); margin: 12px 0 6px; }
+.code { font-size: 28px; letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 4px; }
+.step { font-size: 11.5px; color: var(--ink2); text-align: center; }
+.step i { display: block; height: 5px; border-radius: 5px; background: var(--line); margin-bottom: 6px; }
+.step.done i { background: var(--acc); } .step.now i { background: var(--gold); } .step.now { color: var(--ink); font-weight: 600; }
+.q { padding: 14px 0; border-top: 1px solid var(--line); }
+.q:first-child { border-top: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.seg button { border: 0; background: #fff; padding: 10px 16px; font: 500 14.5px Inter; cursor: pointer; color: var(--ink); min-height: 44px; }
+.seg button.on { background: var(--acc); color: #fff; }
+.pill { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #efe7d9; color: var(--ink2); }
+.pill.ok { background: #e3efe6; color: var(--ok); } .pill.warn { background: #f6ead2; color: var(--amber); } .pill.bad { background: #f5dfdc; color: var(--red); }
+.terms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.terms div span { display: block; font-size: 12.5px; color: var(--ink2); }
+.doc { max-height: 46vh; overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14.5px; }
+.banner { border-left: 4px solid var(--amber); background: #fbf3e2; padding: 12px 14px; border-radius: 10px; font-size: 14px; margin: 12px 0; }
+.tl { border-left: 2px solid var(--line); margin-left: 6px; padding-left: 16px; }
+.tl div { position: relative; padding: 8px 0; }
+.tl div::before { content: ''; position: absolute; left: -22px; top: 15px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.msg { padding: 10px 14px; border-radius: 16px; margin: 8px 0; max-width: 85%; font-size: 15px; white-space: pre-wrap; }
+.msg.me { background: var(--acc); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+.msg.them { background: #efe7d9; border-bottom-left-radius: 4px; }
+.msg small { display: block; font-size: 11.5px; opacity: .75; margin-top: 4px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin: 6px 0 2px; -webkit-overflow-scrolling: touch; }
+.tabs button { flex: none; border: 1px solid var(--line); background: #fffdf9; border-radius: 999px; padding: 9px 15px; font: 500 14px Inter; cursor: pointer; color: var(--ink); min-height: 42px; }
+.tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14.5px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
+.toast.show { opacity: 1; }
+.skel { height: 120px; border-radius: var(--r); background: linear-gradient(90deg, #efe7d9, #f7f1e6, #efe7d9); background-size: 200% 100%; animation: sk 1.4s infinite; }
+@keyframes sk { to { background-position: -200% 0; } }
+.stars button { font-size: 26px; background: none; border: 0; cursor: pointer; color: #cdbf9f; padding: 4px; }
+.stars button.on { color: var(--gold); }
+.foot { text-align: center; font-size: 12.5px; color: var(--ink2); margin-top: 30px; }
+@media (max-width: 520px) { .terms { grid-template-columns: 1fr; } .card { padding: 16px; } .steps .step span { display: none; } .agent { flex-wrap: wrap; } .agent > div[style] { min-width: 0; } .agent .row { width: 100%; } .agent .row .btn { flex: 1; justify-content: center; } .brand { font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap" id="app" aria-live="polite"><div class="skel"></div></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB_URL = window.J_SB_URL || 'https://fhkafjamubmxchmzlkbj.supabase.co';
+const SB_KEY = window.J_SB_KEY || 'sb_publishable_TC9uOwsCDXiwnKte9YVDCw_0XYFt1IL';
+const FN = SB_URL + '/functions/v1/gc-portal';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const R = n => n == null ? '' : 'R ' + Math.round(n).toLocaleString('en-ZA').replace(/[,\u00a0]/g, ' ');
+const D = iso => iso ? new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)) : '';
+const DT = iso => iso ? new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : '';
+const store = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3600); }
+async function api(action, body = {}) {
+  const sess = store.get('j.s');
+  const r = await fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_KEY, authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ action, session: sess, ...body }) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 && action !== 'verify') { store.set('j.s', null); }
+  return Object.assign({ status: r.status }, j);
+}
+// the link's token lives in the address fragment (never sent to any server log); move it to this tab only
+(function () { const m = location.hash.match(/t=([0-9a-f]{64})/); if (m) { store.set('j.t', m[1]); store.set('j.s', null); history.replaceState(null, '', location.pathname); } })();
+let ST = null, TAB = null, ANS = {};
+const app = $('#app');
+
+async function boot() {
+  if (store.get('j.s')) { const s = await api('state'); if (s.ok) { ST = s; return render(); } }
+  const tok = store.get('j.t');
+  if (!tok) return app.innerHTML = shell(`<div class="card"><h2>Please open your secure link</h2><p class="muted">This page opens from the personal link your agent sent you. If it has expired, ask your agent for a new one.</p></div>`);
+  app.innerHTML = shell(`<div class="card hero"><h1>Welcome.</h1><p class="muted" style="margin-top:10px">This is your private space for your property. For your security we will send a one-time code to the email address your agent has for you.</p><button class="btn" id="send">Send my code</button><p class="small muted" id="msg" style="margin-top:12px"></p></div>`);
+  $('#send').onclick = sendCode;
+}
+async function sendCode() {
+  const b = $('#send'); b.disabled = true; const r = await api('open', { token: store.get('j.t') }); b.disabled = false;
+  if (!r.ok) { $('#msg').textContent = r.message || 'Something went wrong. Please try again.'; return; }
+  app.innerHTML = shell(`<div class="card hero"><h2>Check your email</h2><p class="muted">We sent a 6-digit code to ${esc(r.to)}. It works for 10 minutes.${r.sandbox ? ' <b>Test mode:</b> your agent can see the code.' : ''}</p>
+    <form id="fc"><label for="code">Your code</label><input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required><div class="row" style="margin-top:14px"><button class="btn">Open my journey</button><button type="button" class="btn quiet" id="again">Send a new code</button></div><p class="small muted" id="msg" style="margin-top:12px"></p></form></div>`);
+  $('#code').focus();
+  $('#again').onclick = sendCode;
+  $('#fc').onsubmit = async e => { e.preventDefault(); const r2 = await api('verify', { token: store.get('j.t'), code: $('#code').value.trim() });
+    if (!r2.ok) { $('#msg').textContent = r2.message; return; } store.set('j.s', r2.session); const s = await api('state'); if (!s.ok) { $('#msg').textContent = s.message; return; } ST = s; render(); };
+}
+function shell(inner) { return `<div class="brand"><span><b>${esc((ST && ST.agency) || 'Keller Williams Edge')}</b></span><span>${ST && ST.kind === 'partner' ? 'Partner workspace' : 'My Property Journey'}</span></div>${inner}<p class="foot">Private to you and secured with a one-time code. We use your information only to market your property and to meet our legal duties (FICA and the Property Practitioners Act), keep records for the period the law requires, and never share it without a lawful reason. Ask your agent to see or correct what we hold.</p>`; }
+async function reload() { const s = await api('state'); if (s.ok) { ST = s; render(); } else { toast(s.message || 'Please open your link again.'); if (s.status === 401 || s.status === 410) { store.set('j.s', null); boot(); } } }
+
+/* ---------------- seller ---------------- */
+function render() { if (ST.kind === 'partner') return renderPartner(); const s = ST;
+  const cur = s.steps.find(x => !x.done) || s.steps[s.steps.length - 1];
+  if (!TAB) TAB = cur.key === 'journey' || cur.key === 'welcome' ? 'journey' : cur.key;
+  const p = s.property || {}, a = s.agent || {};
+  const tabs = [['disclosure', 'Disclosure'], ['mandate', 'Mandate'], ['fica', 'Documents to verify'], ['journey', 'My journey'], ['messages', 'Talk to ' + (a.name ? a.name.split(' ')[0] : 'your agent')], ['docs', 'My documents']];
+  app.innerHTML = shell(`${s.mandate.sample || s.sandbox ? '<div class="banner"><b>Test mode.</b> This is a sandbox with sample documents. Nothing here is a real, legally binding signature.</div>' : ''}
+    <section class="card hero"><p class="small muted" style="margin:0 0 6px">${esc([p.suburb, p.city].filter(Boolean).join(', '))}</p><h1>Welcome, ${esc(s.me.first)}.</h1><p style="margin-top:10px;font-size:17px">${esc(p.address || '')}</p>
+      <div class="steps" aria-label="Your progress">${s.steps.map(x => `<div class="step ${x.done ? 'done' : x.key === cur.key ? 'now' : ''}"><i></i><span>${esc(x.label)}</span></div>`).join('')}</div>
+      ${a.name ? `<div class="agent"><div class="avatar" aria-hidden="true">${esc(a.name[0])}</div><div style="flex:1"><b>${esc(a.name)}</b><div class="small muted">Your agent, ${esc(s.agency)}</div></div><div class="row">${a.phone ? `<a class="btn quiet" href="tel:${esc(a.phone)}" aria-label="Call ${esc(a.name)}">Call</a><a class="btn quiet" href="https://wa.me/${esc(waNum(a.phone))}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(a.name)}">WhatsApp</a>` : ''}</div></div>` : ''}</section>
+    <nav class="tabs" aria-label="Sections">${tabs.map(([k, l]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</nav><div id="body"></div>`);
+  $$('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  ({ disclosure: disclosureTab, mandate: mandateTab, fica: ficaTab, journey: journeyTab, messages: messagesTab, docs: docsTab })[TAB]();
+}
+const waNum = ph => { let n = String(ph).replace(/\D/g, ''); if (n.startsWith('0')) n = '27' + n.slice(1); return n; };
+const body = h => { $('#body').innerHTML = h; };
+
+function disclosureTab() { const d = ST.disclosure, t = d.template;
+  if (!t) return body('<div class="card"><p>Your agent is preparing the disclosure form.</p></div>');
+  if (d.my && d.my.status === 'signed') return body(`<div class="card"><span class="pill ok">Signed</span><h2 style="margin-top:10px">Thank you, your mandatory disclosure is signed.</h2><p class="muted">${d.signed_by.length < ST.parties.filter(p => p.signs).length ? 'We are waiting for the other owner(s) to sign theirs.' : 'Every owner has signed it.'} A copy is in My documents. Your agent will give it to any buyer who intends to make an offer.</p><button class="btn" data-go="mandate">Continue to your mandate</button></div>`, goBtns());
+  ANS = Object.assign({}, d.answers || {});
+  const L = { yes: 'Yes', no: 'No', na: 'Not applicable' };
+  body(`<div class="card"><h2>Mandatory property disclosure</h2><p class="muted">The law asks every seller to disclose, to the best of their knowledge, any defects in the property before it is marketed. Please answer each question honestly. Where you answer Yes, explain. It protects you and the buyer.</p>
+    ${t.sample ? '<div class="banner">Sample form for testing. The official form wording will appear here.</div>' : ''}
+    ${(t.sections || []).length ? `<details><summary style="cursor:pointer;font-weight:600">Read the form's notes</summary><div class="doc" style="margin-top:10px">${t.sections.map(s => `<h3>${esc(s.heading)}</h3><p>${esc(s.text)}</p>`).join('')}</div></details>` : ''}</div>
+    <div class="card">${t.items.map(it => { const a = ANS[it.id] || {}; return `<div class="q" data-q="${esc(it.id)}"><div>${esc(it.text)}</div><div class="seg" role="radiogroup" aria-label="${esc(it.text)}">${['yes', 'no', 'na'].map(k => `<button type="button" role="radio" aria-checked="${a.a === k}" class="${a.a === k ? 'on' : ''}" data-a="${k}">${L[k]}</button>`).join('')}</div>
+      <div class="x" style="${a.a === 'yes' ? '' : 'display:none'}"><label>Please explain</label><textarea rows="3" maxlength="2000">${esc(a.x || '')}</textarea></div></div>`; }).join('')}
+      <div id="gaps"></div><div class="row" style="margin-top:16px"><button class="btn quiet" id="dsave">Save and finish later</button><button class="btn" id="dsub">I have answered everything</button></div></div>
+    ${d.status === 'submitted' ? signBlock('disclosure') : ''}`);
+  $$('.q').forEach(q => { const id = q.dataset.q;
+    $$('[data-a]', q).forEach(b => b.onclick = () => { ANS[id] = Object.assign({}, ANS[id], { a: b.dataset.a }); $$('[data-a]', q).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); $('.x', q).style.display = b.dataset.a === 'yes' ? '' : 'none'; if (b.dataset.a === 'yes') $('textarea', q).focus(); });
+    $('textarea', q).oninput = e => { ANS[id] = Object.assign({}, ANS[id], { x: e.target.value }); }; });
+  $('#dsave').onclick = async () => { const r = await api('disclosure_save', { answers: ANS, submit: false }); toast(r.ok ? 'Saved. You can come back any time.' : r.message); if (r.ok) reload(); };
+  $('#dsub').onclick = async () => { const r = await api('disclosure_save', { answers: ANS, submit: true });
+    if (r.gaps && r.gaps.length) { $('#gaps').innerHTML = `<div class="banner" role="alert"><b>Almost there.</b><ul style="margin:6px 0 0 18px;padding:0">${r.gaps.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>`; return; }
+    if (!r.ok) return toast(r.message); toast('Thank you. Please review and sign.'); await reload(); };
+  wireSign('disclosure');
+}
+function mandateTab() { const m = ST.mandate, md = ST.mandate_doc;
+  const myDisc = ST.disclosure.my && ST.disclosure.my.status === 'signed';
+  const T = { open: 'Open mandate', shared: 'Shared mandate', exclusive: 'Exclusive mandate' };
+  const terms = `<div class="terms"><div><span>Type</span>${esc(T[m.type])}</div><div><span>Agreed marketing price</span>${m.price ? R(m.price) : 'To be agreed'}</div><div><span>Commission</span>${m.commission_pct ? esc(m.commission_pct + '% ' + (m.commission_vat === 'incl' ? 'including VAT' : 'excluding VAT')) : 'To be agreed'}</div>
+    <div><span>Period</span>${esc(m.start_on ? D(m.start_on) : 'To be agreed')} to ${esc(m.expires_on ? D(m.expires_on) : (m.type === 'open' ? 'no fixed end' : 'to be agreed'))}</div><div><span>For Sale board</span>${m.board_consent ? 'Yes, with your consent' : m.board_consent === false ? 'No board' : 'To be agreed'}</div><div><span>Property portals</span>${m.portal_consent ? 'Yes' : m.portal_consent === false ? 'No' : 'To be agreed'}</div>
+    ${m.obligations ? `<div style="grid-column:1/-1"><span>What we commit to</span>${esc(m.obligations)}</div>` : ''}${(m.agencies || []).length ? `<div style="grid-column:1/-1"><span>Agencies working together</span>${esc(m.agencies.map(x => x.agency).join(', '))}</div>` : ''}</div>
+    <p class="small muted" style="margin-top:12px">${m.type === 'exclusive' ? 'An exclusive mandate ends on the date above. It never renews by itself: any extension needs your written agreement.' : 'Nothing here renews automatically.'}</p>`;
+  if (md.my && md.my.status === 'signed') return body(`<div class="card"><span class="pill ok">Signed</span><h2 style="margin-top:10px">Your mandate is signed.</h2><p class="muted">${md.signed_by.length < ST.parties.filter(p => p.signs).length ? 'We are waiting for the other owner(s).' : 'Thank you. We are now preparing your marketing.'}</p>${terms}</div>`);
+  body(`<div class="card"><h2>Your mandate</h2><p class="muted">Please check the terms we agreed. If anything is not as you expect, message your agent before signing.</p>${terms}</div>
+    ${md.template ? `<div class="card"><h3>${esc(md.template.name)}</h3>${md.template.sample ? '<div class="banner">Sample wording for testing.</div>' : ''}<div class="doc">${(md.template.sections || []).map(s => `<h3>${esc(s.heading)}</h3><p>${esc(s.text)}</p>`).join('')}</div></div>` : ''}
+    ${myDisc ? signBlock('mandate') : '<div class="card"><p class="muted">First complete and sign the mandatory disclosure. The law requires it before the mandate.</p><button class="btn" data-go="disclosure">Go to the disclosure</button></div>'}`);
+  goBtns(); wireSign('mandate');
+}
+function signBlock(doc) {
+  return `<div class="card" id="sign-${doc}"><h3>Sign the ${doc === 'mandate' ? 'mandate' : 'disclosure'}</h3><p class="muted small">You will see the exact document first. Your signature is recorded with the time, how you were verified and a fingerprint (hash) of the document, so nobody can change it afterwards.</p><button class="btn" data-sign="${doc}">Review and sign</button><div data-signbox="${doc}"></div></div>`;
+}
+function wireSign(doc) {
+  $$(`[data-sign="${doc}"]`).forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('sign_start', { doc }); b.disabled = false;
+    if (!r.ok) return toast(r.message); if (r.already_signed) return reload();
+    if (r.sign_url) { location.href = r.sign_url; return; }
+    const box = $(`[data-signbox="${doc}"]`); const snap = r.document || {};
+    box.innerHTML = `<div class="doc" style="margin-top:12px">${renderSnap(snap)}</div><div class="banner" style="margin-top:12px">${esc(r.provider_label)}</div>
+      <label for="tn">Type your full name as shown: <b>${esc(ST.me.name)}</b></label><input id="tn" autocomplete="name"><label class="row" style="gap:10px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="tc" style="width:auto"> I have read the document above and I agree to sign it.</label>
+      <button class="btn" id="tsg" style="margin-top:14px">Sign</button><p class="small muted">Document fingerprint: <span style="font-family:monospace">${esc(String(r.doc_hash).slice(0, 16))}...</span></p>`;
+    $('#tsg').onclick = async () => { $('#tsg').disabled = true; const s = await api('sandbox_sign', { request: r.request, typed_name: $('#tn').value, consent: $('#tc').checked }); $('#tsg').disabled = false;
+      if (!s.ok) return toast(s.message || 'The signature could not be verified. Please try again.'); toast('Signed. Thank you.'); TAB = doc === 'disclosure' ? 'mandate' : 'fica'; reload(); };
+  });
+}
+function renderSnap(s) {
+  const p = s.property || {}; let h = `<p><b>${esc(s.doc === 'mandate' ? 'Mandate' : 'Mandatory disclosure')} ${esc(s.mandate)}</b><br>${esc([p.address, p.suburb, p.city].filter(Boolean).join(', '))}${p.legal_description ? '<br>' + esc(p.legal_description) : ''}</p>`;
+  h += (((s.template_body || {}).sections) || []).map(x => `<h3>${esc(x.heading)}</h3><p>${esc(x.text)}</p>`).join('');
+  if (s.doc === 'disclosure') { const L = { yes: 'Yes', no: 'No', na: 'Not applicable' }; h += (((s.template_body || {}).items) || []).map(it => { const a = (s.answers || {})[it.id] || {}; return `<p>${esc(it.text)}: <b>${esc(L[a.a] || 'Not answered')}</b>${a.x ? '<br><i>' + esc(a.x) + '</i>' : ''}</p>`; }).join(''); }
+  else { const t = s.terms || {}; h += `<p>Marketing price: <b>${R(t.marketing_price)}</b><br>Commission: <b>${esc(t.commission_pct)}% ${t.commission_vat === 'incl' ? 'including' : 'excluding'} VAT</b><br>Period: ${esc(t.start_on)} to ${esc(t.expires_on || 'no end date')}. No automatic extension.${t.marketing_obligations ? '<br>Obligations: ' + esc(t.marketing_obligations) : ''}</p>`; }
+  return h + `<p class="small muted">Signing parties: ${esc((s.parties || []).filter(x => x.signs).map(x => x.name).join(', '))}</p>`;
+}
+function ficaTab() { const f = ST.fica;
+  body(`<div class="card"><h2>Documents to verify your identity</h2><p class="muted">South African law (FICA) requires us to verify who we work for. We only ask for what is needed, keep it private, and never send it by email or WhatsApp.</p>
+    ${f.length ? f.map(x => `<div class="q"><div class="row" style="justify-content:space-between"><b>${esc(x.label)}</b><span class="pill ${x.status === 'verified' || x.status === 'waived' ? 'ok' : x.status === 'rejected' ? 'bad' : x.status === 'received' ? 'warn' : ''}">${esc({ requested: 'Needed', received: 'Received, being checked', verified: 'Verified', rejected: 'Please upload again', waived: 'Not needed' }[x.status])}</span></div>
+      <p class="small muted" style="margin:4px 0">${esc(x.purpose || '')}</p>${x.note ? `<p class="small" style="color:var(--red)">${esc(x.note)}</p>` : ''}${['requested', 'rejected'].includes(x.status) ? `<label class="btn quiet" style="margin-top:6px">Upload<input type="file" accept="application/pdf,image/*" capture="environment" data-up="${x.id}" style="display:none"></label>` : ''}</div>`).join('') : '<p class="muted">Your agent will let you know which documents are needed.</p>'}</div>`);
+  $$('[data-up]').forEach(i => i.onchange = () => upload(i.files[0], i.dataset.up));
+}
+async function upload(file, fica) {
+  if (!file) return; if (file.size > 15 * 1024 * 1024) return toast('The file must be smaller than 15 MB.');
+  toast('Uploading securely...');
+  const r = await api('upload_url', { fica_item: fica || null, content_type: file.type || 'application/pdf', size: file.size }); if (!r.ok) return toast(r.message);
+  const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+  const up = await sb.storage.from('gc-docs').uploadToSignedUrl(r.path, r.token, file, { contentType: file.type });
+  if (up.error) return toast('The upload did not go through. Please try again.');
+  const d = await api('upload_done', { ticket: r.ticket, file_name: file.name }); toast(d.ok ? 'Received. Your agent will check it.' : d.message); reload();
+}
+function journeyTab() { const s = ST, sp = s.service_plan;
+  const up = (s.updates || []), v = (s.viewings || []);
+  body(`${s.listing_links.length ? `<div class="card"><span class="pill ok">Live</span><h2 style="margin-top:10px">Your property is on the market</h2>${s.listing_links.map(l => `<p><a href="${esc(l.url)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(l.url.replace(/^https:\/\/(www\.)?/, '').split('/')[0])}</a> <span class="small muted">confirmed ${esc(D(l.at))}</span></p>`).join('')}</div>` : ''}
+    <div class="card"><h2>What happens next</h2>${nextSteps()}</div>
+    ${sp ? `<div class="card"><h3>Our service commitment</h3><p>${esc(sp.updates)}</p><p class="small muted">Updates about every ${esc(sp.cadence_days)} days${sp.approved ? '' : ' (being finalised)'}. This matches your signed mandate.</p></div>` : ''}
+    ${s.upcoming.length ? `<div class="card"><h3>Coming up</h3>${s.upcoming.map(x => `<p>${esc(x.what)}: <b>${esc(DT(x.at))}</b></p>`).join('')}</div>` : ''}
+    <div class="card"><h3>Updates</h3>${up.length ? `<div class="tl">${up.map(u => `<div><b>${esc(u.title)}</b><div class="small muted">${esc(DT(u.happened_at))} · ${esc({ manual: 'from your agent', mapp_confirmed: 'confirmed listing', viewing_record: 'viewing records', system: 'automatic', portal: 'you' }[u.source] || '')}</div>${u.body ? `<p style="margin:4px 0 0">${esc(u.body)}</p>` : ''}${u.link_url ? `<a href="${esc(u.link_url)}" target="_blank" rel="noopener" class="small" style="color:var(--acc)">Open</a>` : ''}</div>`).join('')}</div>` : '<p class="muted">Your agent will post marketing activity and reports here as they happen.</p>'}</div>
+    <div class="card"><h3>Viewings</h3>${v.length ? v.map(x => `<div class="q"><b>${esc(DT(x.at))}</b> <span class="pill">${esc({ scheduled: 'Booked', completed: 'Done', cancelled: 'Cancelled', no_show: 'Did not arrive' }[x.status] || x.status)}</span>${x.feedback ? `<p class="small" style="margin:6px 0 0">${esc(x.feedback)}</p>` : ''}${x.price_opinion ? `<p class="small muted" style="margin:2px 0 0">Price view: ${esc(x.price_opinion)}</p>` : ''}</div>`).join('') : '<p class="muted">No viewings yet. Each viewing and its feedback appears here.</p>'}</div>
+    <div class="card"><h3>How was this for you?</h3><div class="stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">&#9733;</button>`).join('')}</div><textarea id="fbc" rows="2" placeholder="Anything we can do better? (optional)"></textarea><button class="btn quiet" id="fbs" style="margin-top:10px">Send feedback</button></div>
+    ${s.prefs ? `<div class="card"><h3>How we keep in touch</h3><label for="cp">I prefer</label><select id="cp">${[['email', 'Email'], ['whatsapp', 'WhatsApp'], ['phone', 'A phone call']].map(([k, l]) => `<option value="${k}"${s.prefs.comms_pref === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <label class="row" style="gap:10px;color:var(--ink)"><input type="checkbox" id="mk" style="width:auto" ${s.prefs.marketing ? 'checked' : ''}> Also send me occasional market news (optional; you can stop any time)</label><p class="small muted">Service messages about your mandate are separate and always reach you. Confidential documents are only ever shared here, never by email or WhatsApp.</p><button class="btn quiet" id="cps">Save</button></div>` : ''}`);
+  let rating = 0; $$('[data-star]').forEach(b => b.onclick = () => { rating = +b.dataset.star; $$('[data-star]').forEach(x => x.classList.toggle('on', +x.dataset.star <= rating)); });
+  $('#fbs').onclick = async () => { if (!rating) return toast('Choose a rating first.'); const r = await api('feedback', { rating, comment: $('#fbc').value }); toast(r.ok ? 'Thank you for telling us.' : r.message); };
+  $('#cps') && ($('#cps').onclick = async () => { const r = await api('prefs', { comms_pref: $('#cp').value, marketing: $('#mk').checked }); toast(r.ok ? 'Saved.' : r.message); });
+}
+function nextSteps() { const s = ST, st = s.steps, L = [];
+  if (!st[1].done) L.push('Complete and sign the mandatory disclosure.'); else if (!st[1].all) L.push('Waiting for the other owner(s) to sign the disclosure.');
+  if (st[1].done && !st[2].done) L.push('Review and sign your mandate.');
+  if (s.fica.some(f => ['requested', 'rejected'].includes(f.status))) L.push('Upload the documents we need to verify your identity.');
+  if (st[2].done && st[3].done && !['ready_for_mapp', 'uploaded_to_mapp', 'published'].includes(s.mandate.status)) L.push('Your agent completes the compliance check and prepares your listing.');
+  if (['ready_for_mapp', 'uploaded_to_mapp'].includes(s.mandate.status)) L.push('Your listing is being loaded. You will see the live links here once it is published.');
+  if (s.mandate.status === 'published') L.push('Your property is live. Viewings and feedback appear below as they happen.');
+  return '<ol style="margin:0;padding-left:20px">' + L.map(x => `<li style="margin:6px 0">${esc(x)}</li>`).join('') + '</ol>';
+}
+function messagesTab() { const a = ST.agent || {};
+  body(`<div class="card"><h2>Talk to ${esc(a.name || 'your agent')}</h2><div id="thread">${(ST.messages || []).map(m => `<div class="msg ${m.from === 'me' ? 'me' : 'them'}">${esc(m.body)}<small>${esc(m.from === 'agent' ? a.name || 'Your agent' : m.from === 'me' ? 'You' : 'Co-owner')} · ${esc(DT(m.at))}</small></div>`).join('') || '<p class="muted">Ask anything, any time. Your agent is notified at once.</p>'}</div>
+    <label for="mk">What is this about?</label><select id="mk">${[['message', 'A message'], ['question', 'A question'], ['callback', 'Please call me back'], ['concern', 'A concern'], ['feedback', 'Feedback']].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+    <label for="mb">Your message</label><textarea id="mb" rows="3" maxlength="5000"></textarea><div class="row" style="margin-top:12px"><button class="btn" id="ms">Send</button><label class="btn quiet">Attach a document<input type="file" id="mf" accept="application/pdf,image/*" style="display:none"></label></div></div>`);
+  $('#ms').onclick = async () => { const t = $('#mb').value.trim(); if (!t) return toast('Write your message first.'); $('#ms').disabled = true; const r = await api('message', { kind: $('#mk').value, body: t }); $('#ms').disabled = false; if (!r.ok) return toast(r.message); toast($('#mk').value === 'callback' ? 'Sent. Your agent will call you back.' : 'Sent.'); reload(); };
+  $('#mf').onchange = () => upload($('#mf').files[0], null);
+}
+function docsTab() {
+  body(`<div class="card"><h2>My documents</h2>${ST.documents.length ? ST.documents.map(d => `<div class="q row" style="justify-content:space-between"><div><b>${esc(d.doc === 'mandate' ? 'Signed mandate' : 'Signed mandatory disclosure')}</b><div class="small muted">${esc(d.party)} · ${esc(DT(d.signed_at))}</div></div><button class="btn quiet" data-doc="${d.id}">Open</button></div>`).join('') : '<p class="muted">Your signed documents appear here as soon as they are signed and verified.</p>'}
+    <p class="small muted" style="margin-top:12px">Links open for 5 minutes at a time. Keep a copy for your records.</p></div>`);
+  $$('[data-doc]').forEach(b => b.onclick = async () => { const r = await api('doc_url', { request: b.dataset.doc }); if (!r.ok) return toast(r.message); window.open(r.url.startsWith('http') ? r.url : SB_URL + '/storage/v1' + r.url, '_blank', 'noopener'); });
+}
+function goBtns() { $$('[data-go]').forEach(b => b.onclick = () => { TAB = b.dataset.go; render(); }); }
+
+/* ---------------- partner agent ---------------- */
+function renderPartner() { const s = ST, c = s.collaboration, h = s.host || {}, p = s.property;
+  if (!TAB || !['plan', 'property', 'messages'].includes(TAB)) TAB = 'plan';
+  app.innerHTML = shell(`${s.sandbox ? '<div class="banner"><b>Test mode.</b> This is a sandbox.</div>' : ''}
+    ${s.celebrate ? `<div class="card" style="background:#eef5ef;border-color:#cfe3d4"><h2>A shared success.</h2><p>${esc(c.status === 'completed' ? 'We completed this together. Thank you for the way you worked.' : 'The property is live on the market. Thank you for your part in it.')}</p></div>` : ''}
+    <section class="card hero"><p class="small muted" style="margin:0 0 6px">${esc(c.ref)}</p><h1>Welcome, ${esc(s.me.first)}.</h1><p style="margin-top:10px;font-size:17px">${esc(c.title)}</p><p class="small muted">You are here as ${esc(s.me.agency)}${s.me.is_kw ? ' (Keller Williams)' : ''}. Your clients and your brand stay yours.</p>
+      ${h.name ? `<div class="agent"><div class="avatar" aria-hidden="true">${esc(h.name[0])}</div><div style="flex:1"><b>${esc(h.name)}</b><div class="small muted">${esc(s.agency)}</div></div><div class="row">${h.phone ? `<a class="btn quiet" href="tel:${esc(h.phone)}">Call</a><a class="btn quiet" href="https://wa.me/${esc(waNum(h.phone))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></div>` : ''}</section>
+    <nav class="tabs">${[['plan', 'Our plan'], ['property', 'The property'], ['messages', 'Messages']].map(([k, l]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav><div id="body"></div>`);
+  $$('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; renderPartner(); });
+  if (TAB === 'plan') {
+    const mine = s.tasks.filter(t => t.side !== 'team'), ours = s.tasks.filter(t => t.side === 'team');
+    body(`<div class="card"><h2>How we work together</h2><div class="terms">${c.goals ? `<div style="grid-column:1/-1"><span>Shared goal</span>${esc(c.goals)}</div>` : ''}${c.roles ? `<div style="grid-column:1/-1"><span>Roles</span>${esc(c.roles)}</div>` : ''}${c.client_ownership ? `<div><span>Client ownership</span>${esc(c.client_ownership)}</div>` : ''}${c.commission ? `<div><span>Commission</span>${esc(c.commission)}</div>` : ''}${c.agreement ? `<div style="grid-column:1/-1"><span>Written agreement</span>${esc(c.agreement)}</div>` : ''}</div>
+      <p class="small muted" style="margin-top:12px">Nothing here changes client ownership, commission or attribution. Those stay as agreed in writing.</p></div>
+      <div class="card"><h3>Your next actions</h3>${mine.length ? mine.map(t => `<label class="row q" style="gap:10px;color:var(--ink)"><input type="checkbox" style="width:auto" data-tk="${t.id}" ${t.status === 'done' ? 'checked' : ''}><span style="${t.status === 'done' ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(t.title)}${t.due_on ? ` <span class="small muted">by ${esc(D(t.due_on))}</span>` : ''}</span></label>`).join('') : '<p class="muted">Nothing for you right now.</p>'}
+        <form id="fpr" style="margin-top:12px"><label for="prop">Propose an action</label><div class="row" style="flex-wrap:nowrap"><input id="prop" maxlength="200"><button class="btn quiet">Propose</button></div></form></div>
+      <div class="card"><h3>What ${esc((h.name || 'we').split(' ')[0])} is doing</h3>${ours.length ? ours.map(t => `<p>${t.status === 'done' ? '<span class="pill ok">Done</span>' : '<span class="pill">Planned</span>'} ${esc(t.title)}</p>`).join('') : '<p class="muted">The shared plan appears here.</p>'}${s.support.length ? `<p class="small muted">${s.support.length} item(s) completed for you so far.</p>` : ''}</div>
+      <div class="card"><h3>How is this collaboration going for you?</h3><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" aria-label="${n} stars">&#9733;</button>`).join('')}</div><textarea id="fbc" rows="2" placeholder="Optional comment"></textarea><button class="btn quiet" id="fbs" style="margin-top:10px">Send</button></div>
+      <div class="card"><h3>Only if it is useful to you</h3><p class="small muted">If you would like to hear about the systems, training or coaching I use, or about Keller Williams, tick what interests you. It is entirely optional and changes nothing about our work together.</p>
+        ${s.opportunity.declined ? '<p class="small">You said no thanks. I will respect that. You can change your mind here any time.</p>' : ''}
+        ${[['systems', 'The systems I use'], ['technology', 'Technology and AI tools'], ['training', 'Training'], ['coaching', 'Coaching'], ['joining_kw', 'Working at Keller Williams']].map(([k, l]) => `<label class="row" style="gap:10px;color:var(--ink);margin:6px 0"><input type="checkbox" style="width:auto" data-op="${k}" ${s.opportunity.interests.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}
+        <div class="row" style="margin-top:10px"><button class="btn quiet" id="ops">Save</button><button class="btn quiet" id="opn">No thanks</button></div></div>`);
+    $$('[data-tk]').forEach(x => x.onchange = async () => { const r = await api('task', { task: x.dataset.tk, done: x.checked }); if (!r.ok) toast(r.message); reload(); });
+    $('#fpr').onsubmit = async e => { e.preventDefault(); const t = $('#prop').value.trim(); if (!t) return; const r = await api('task', { propose: t }); toast(r.ok ? 'Proposed. ' + (h.name || 'Your host').split(' ')[0] + ' has been told.' : r.message); reload(); };
+    let rating = 0; $$('[data-star]').forEach(b => b.onclick = () => { rating = +b.dataset.star; $$('[data-star]').forEach(x => x.classList.toggle('on', +x.dataset.star <= rating)); });
+    $('#fbs').onclick = async () => { if (!rating) return toast('Choose a rating first.'); const r = await api('feedback', { rating, comment: $('#fbc').value }); toast(r.ok ? 'Thank you.' : r.message); };
+    $('#ops').onclick = async () => { const r = await api('opportunity', { interests: $$('[data-op]').filter(x => x.checked).map(x => x.dataset.op) }); toast(r.ok ? 'Saved. Thank you.' : r.message); reload(); };
+    $('#opn').onclick = async () => { const r = await api('opportunity', { decline: true }); toast(r.ok ? 'Understood.' : r.message); reload(); };
+  }
+  if (TAB === 'property') body(`<div class="card"><h2>The property</h2>${p ? `<p style="font-size:17px">${esc([p.address, p.suburb, p.city].filter(Boolean).join(', '))}</p><div class="terms">${s.price ? `<div><span>Marketing price</span>${R(s.price)}</div>` : ''}${s.mandate_type ? `<div><span>Mandate</span>${esc(s.mandate_type)}</div>` : ''}${p.bedrooms ? `<div><span>Bedrooms</span>${esc(p.bedrooms)}</div>` : ''}${p.bathrooms ? `<div><span>Bathrooms</span>${esc(p.bathrooms)}</div>` : ''}${p.floor_m2 ? `<div><span>Floor size</span>${esc(p.floor_m2)} m²</div>` : ''}</div>` : '<p class="muted">Property details are shared when the collaboration allows it.</p>'}</div>
+    <div class="card"><h3>Viewings</h3>${s.viewings.length ? s.viewings.map(v => `<p>${esc(DT(v.at))} <span class="pill">${esc(v.status)}</span></p>`).join('') : '<p class="muted">No viewings shared yet.</p>'}</div>
+    <div class="card"><h3>Marketing</h3>${s.marketing.length ? `<div class="tl">${s.marketing.map(m => `<div><b>${esc(m.title)}</b><div class="small muted">${esc(DT(m.happened_at))}</div>${m.link_url ? `<a href="${esc(m.link_url)}" target="_blank" rel="noopener" class="small" style="color:var(--acc)">Open</a>` : ''}</div>`).join('')}</div>` : '<p class="muted">Marketing activity appears here.</p>'}</div>`);
+  if (TAB === 'messages') { body(`<div class="card"><h2>Messages</h2>${(s.messages || []).map(m => `<div class="msg ${m.from === 'me' ? 'me' : 'them'}">${esc(m.body)}<small>${esc(m.from === 'me' ? 'You' : h.name || 'Host')} · ${esc(DT(m.at))}</small></div>`).join('') || '<p class="muted">Ask for help, share an update or propose something.</p>'}
+    <label for="mk">What is this about?</label><select id="mk">${[['message', 'An update'], ['help', 'I need help'], ['question', 'A question']].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><label for="mb">Message</label><textarea id="mb" rows="3"></textarea><div class="row" style="margin-top:12px"><button class="btn" id="ms">Send</button><label class="btn quiet">Attach<input type="file" id="mf" accept="application/pdf,image/*" style="display:none"></label></div></div>`);
+    $('#ms').onclick = async () => { const t = $('#mb').value.trim(); if (!t) return; const r = await api('message', { kind: $('#mk').value, body: t }); if (!r.ok) return toast(r.message); toast('Sent.'); reload(); };
+    $('#mf').onchange = () => upload($('#mf').files[0], null); }
+}
+boot();
+</script>
+</body>
+</html>

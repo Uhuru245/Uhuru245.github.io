@@ -327,6 +327,7 @@ const COLOURS = ['#C6FF3D', '#4CC9F0', '#9B7BFF', '#FFB020', '#FF7A59', '#5EEAD4
 const NAV = [
   ['Workspace', [['board', 'Master Work Board', 'layout-grid'], ['cockpit', 'CEO Cockpit', 'gauge'], ['mywork', 'My Work', 'circle-user'], ['inbox', 'Unified Inbox', 'inbox'], ['notifications', 'Notification Centre', 'bell'], ['planner', 'Daily Planner', 'calendar-check']]],
   ['Real Estate', [['capture', 'Smart Capture', 'scan-line'], ['database', 'Database', 'contact'], ['leads', 'Leads', 'magnet'], ['portal', 'Portal Leads', 'radio-tower'], ['sellers', 'Sellers', 'home'], ['buyers', 'Buyers', 'key-round'], ['opportunities', 'Opportunities', 'target'], ['cma', 'CMA Centre', 'scale'], ['listings', 'Listings', 'building-2'], ['viewings', 'Property Viewings', 'door-open'], ['offers', 'Offers to Purchase', 'file-signature'], ['transactions', 'Transactions', 'handshake']]],
+  ['Clients and Mandates', [['control', 'Control Centre', 'layout-dashboard'], ['mandates', 'Digital Mandates', 'file-pen-line'], ['partners', 'Partner Hub', 'handshake'], ['relationships', 'Relationships', 'heart-handshake'], ['templates', 'Template Register', 'library']]],
   ['Business Operations', [['comms', 'Communication Desk', 'messages-square'], ['whatsapp', 'WhatsApp', 'message-circle'], ['growth', 'Growth Engine', 'trending-up'], ['marketing', 'Marketing and Content', 'megaphone'], ['documents', 'Documents', 'folder-lock'], ['calendar', 'Calendar and Bookings', 'calendar-days'], ['support', 'Support Tickets', 'life-buoy'], ['training', 'Training', 'graduation-cap'], ['recruitment', 'Recruitment', 'user-plus']]],
   ['Intelligence', [['time', 'Time Intelligence', 'timer'], ['accountability', 'Team Accountability', 'users'], ['trajectory', 'Performance Trajectory', 'line-chart'], ['bi', 'Business Intelligence', 'bar-chart-3'], ['cos', 'AI Chief of Staff', 'sparkles'], ['automation', 'Automation Centre', 'workflow'], ['autohealth', 'Automation Health', 'activity']]],
   ['Finance and Strategy', [['finance', 'Finance', 'wallet'], ['commission', 'Commission Centre', 'percent'], ['cap', 'Road to Cap', 'flag'], ['goals', 'Personal Goals', 'heart'], ['coaching', '10-2-3-6 Coaching', 'calendar-range'], ['plans', 'Business Plans', 'notebook'], ['135', '1-3-5', 'list-ordered'], ['411', '4-1-1', 'list-checks'], ['kpis', 'KPIs', 'target']]],
@@ -744,6 +745,11 @@ function page() {
   else if (r === 'recruitment') { pg.innerHTML = recruitmentPage(); wire(); wireRecruitment(); icons(); return; }
   else if (r === 'bi') { biPage(); return; }
   else if (r === 'portal') { pg.innerHTML = portalLeadsPage(); wire(); wirePortalLeads(); icons(); return; }
+  else if (r === 'control') { pg.innerHTML = controlPage(); wire(); wireControl(); icons(); return; }
+  else if (r === 'mandates') { pg.innerHTML = mandatesPage(); wire(); wireMandates(); icons(); return; }
+  else if (r === 'partners') { pg.innerHTML = partnersPage(); wire(); wirePartners(); icons(); return; }
+  else if (r === 'relationships') { pg.innerHTML = relationshipsPage(); wire(); wireRelationships(); icons(); return; }
+  else if (r === 'templates') { pg.innerHTML = templatesPage(); wire(); wireTemplates(); icons(); return; }
   else if (r === 'whatsapp') { pg.innerHTML = whatsappPage(); wire(); wireWhatsapp(); icons(); return; }
   else if (r === 'cos') { pg.innerHTML = cosPage(); wire(); wireCos(); icons(); return; }
   else if (r === 'marketing') { pg.innerHTML = marketingPage(); wire(); wireMarketing(); icons(); return; }
@@ -3863,6 +3869,465 @@ function candForm(c) {
   });
 }
 
+/* ================= Clients and Mandates: Digital Mandates, My Property Journey, Partner Hub ================= */
+// Mandate to marketing only (no offer to purchase or sale agreement). Every status comes from the records through the
+// database workflow (gc_mandate_refresh); nothing here can mark a document signed, a check passed or a listing published.
+const MAN_TYPES = [['open', 'Open'], ['shared', 'Shared'], ['exclusive', 'Exclusive']];
+const MAN_ST = { draft: ['Draft', 'grey'], awaiting_disclosure: ['Awaiting disclosure', 'amber'], disclosure_signed: ['Disclosure signed', 'ice'], awaiting_mandate: ['Awaiting mandate', 'amber'],
+  mandate_signed: ['Mandate signed', 'ice'], fica_pending: ['FICA pending', 'amber'], compliance_review: ['Compliance review', 'violet'], ready_for_mapp: ['Ready for MAPP', 'lime'],
+  uploaded_to_mapp: ['Uploaded to MAPP', 'lime'], published: ['Published (confirmed)', 'lime'], expired: ['Expired', 'red'], withdrawn: ['Withdrawn', 'grey'] };
+const MAN_STB = Object.fromEntries(Object.entries(MAN_ST).map(([k, [label, tn]]) => [k, { label, tone: tn }]));
+const PROLES = [['owner', 'Owner'], ['co_owner', 'Co-owner'], ['spouse', 'Spouse (married in community)'], ['director', 'Director'], ['member', 'CC member'], ['trustee', 'Trustee'], ['executor', 'Executor'], ['representative', 'Authorised representative']];
+const PENTS = [['individual', 'Individual'], ['company', 'Company'], ['close_corporation', 'Close corporation'], ['trust', 'Trust'], ['estate', 'Deceased estate'], ['partnership', 'Partnership']];
+// FICA starting lists: to be confirmed against KW Edge's approved RMCP before live use (the principal edits per mandate)
+const FICA_SETS_M = {
+  individual: [['id', 'Identity document (ID or passport)', 'rmcp', 'To verify your identity, as the FIC Act and our RMCP require'], ['address', 'Proof of residential address', 'rmcp', 'To verify where you live, as our RMCP requires']],
+  company: [['reg', 'Company registration documents (CIPC)', 'rmcp', 'To verify the company'], ['resolution', 'Resolution authorising the sale', 'rmcp', 'To confirm who may sell'], ['rep_id', 'Identity document of the representative', 'rmcp', 'To verify the person acting'], ['bo', 'Beneficial ownership details', 'rmcp', 'To identify who ultimately owns or controls the company']],
+  close_corporation: [['reg', 'CC registration documents (CIPC)', 'rmcp', 'To verify the close corporation'], ['resolution', 'Members\' resolution authorising the sale', 'rmcp', 'To confirm who may sell'], ['rep_id', 'Identity document of the member acting', 'rmcp', 'To verify the person acting']],
+  trust: [['loa', 'Letters of authority (Master of the High Court)', 'rmcp', 'To confirm the trustees'], ['deed', 'Trust deed', 'rmcp', 'To verify the trust'], ['resolution', 'Trustees\' resolution authorising the sale', 'rmcp', 'To confirm the decision to sell'], ['ids', 'Identity documents of the trustees', 'rmcp', 'To verify the trustees'], ['bo', 'Beneficial ownership details', 'rmcp', 'To identify the beneficial owners']],
+  estate: [['loe', 'Letters of executorship', 'rmcp', 'To confirm the executor'], ['exec_id', 'Identity document of the executor', 'rmcp', 'To verify the executor']],
+  partnership: [['agreement', 'Partnership agreement', 'rmcp', 'To verify the partnership'], ['ids', 'Identity documents of the partners', 'rmcp', 'To verify the partners']]
+};
+const MD = { mandates: new Map(), parties: [], checks: [], fica: [], invites: [], events: [], handovers: [], updates: [], collabs: new Map(), ctasks: [], msgs: [], feedback: [], templates: [], settings: null, profiles: [], signs: [], open: null, tab: 'overview', copen: null, filter: 'open', loaded: false };
+const mTone = k => (MAN_ST[k] || ['', 'grey'])[1];
+const manBadge = k => badge(k, MAN_STB);
+const manTitle = m => { const p = S.props.get(m.property_id); return p ? propLabel(p) : m.ref; };
+const pmErrM = e => String(errMsg(e)).replace(/^.*?ERROR:\s*/, '');
+const mDays = (a, b) => (new Date(b) - new Date(a)) / 864e5;
+const mMedian = a => { const x = a.filter(v => v != null && !isNaN(v)).sort((p, q) => p - q); if (!x.length) return null; const h = x.length >> 1; return x.length % 2 ? x[h] : (x[h - 1] + x[h]) / 2; };
+const pmHex32 = () => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function pmLoad() {
+  const q = t => sb.from(t).select('*').eq('organisation_id', S.org);
+  const [ms, ps, cc, fi, iv, ev, hv, up, co, ct, pm, fb, tp, st, pr, sr] = await Promise.all([
+    q('gc_mandates').order('created_at', { ascending: false }), q('gc_mandate_parties').order('created_at'), q('gc_compliance_checks'),
+    sb.from('gc_fica_items').select('id, organisation_id, mandate_id, party_id, key, label, basis, purpose, status, client_note, review_note, reviewed_by, reviewed_at, waiver_reason, created_at, updated_at').eq('organisation_id', S.org),
+    sb.from('gc_portal_invites').select('id, organisation_id, kind, mandate_id, party_id, collaboration_id, email, status, expires_at, last_open_at, sent_at, revoked_at, created_at, sandbox_code').eq('organisation_id', S.org).order('created_at', { ascending: false }),
+    q('gc_mandate_events').order('at', { ascending: false }).limit(2000), q('gc_mapp_handovers').order('version', { ascending: false }), q('gc_journey_updates').order('happened_at', { ascending: false }),
+    q('gc_collaborations').order('created_at', { ascending: false }), q('gc_collab_tasks').order('created_at'), q('gc_portal_messages').order('created_at'), q('gc_client_feedback').order('created_at', { ascending: false }),
+    q('gc_doc_templates').order('kind').order('version', { ascending: false }), sb.from('gc_mandate_settings').select('*').eq('organisation_id', S.org).maybeSingle(),
+    isMgr() ? q('gc_partner_profiles').order('updated_at', { ascending: false }) : Promise.resolve({ data: [] }),
+    sb.from('gc_sign_requests').select('id, mandate_id, doc, party_id, method, provider, status, verification, signed_at, verified_at, template_version, signed_pdf_path, wet_ink_path, created_at').eq('organisation_id', S.org).neq('status', 'superseded')]);
+  MD.mandates = new Map((ms.data || []).map(x => [x.id, x])); MD.parties = ps.data || []; MD.checks = cc.data || []; MD.fica = fi.data || []; MD.invites = iv.data || []; MD.events = ev.data || [];
+  MD.handovers = hv.data || []; MD.updates = up.data || []; MD.collabs = new Map((co.data || []).map(x => [x.id, x])); MD.ctasks = ct.data || []; MD.msgs = pm.data || []; MD.feedback = fb.data || [];
+  MD.templates = tp.data || []; MD.settings = st.data || null; MD.profiles = pr.data || []; MD.signs = sr.data || []; MD.loaded = true;
+}
+async function pmReload() { await pmLoad(); page(); }
+const pmSandbox = () => MD.settings && MD.settings.sandbox !== false ? `<div class="hw" style="padding:10px 14px;margin:0 0 14px;border-left:3px solid var(--amber)"><b>Sandbox mode.</b> No invitation or code is emailed, SAMPLE templates can be used for testing, and no mandate can be marked as uploaded to or published on MAPP. Use synthetic test clients only.</div>` : '';
+const pmUnans = (mid, cid) => MD.msgs.filter(x => x.sender !== 'team' && !x.answered_at && (mid ? x.mandate_id === mid : x.collaboration_id === cid));
+
+/* ---------- Control Centre ---------- */
+function controlPage() {
+  const all = [...MD.mandates.values()], live = all.filter(m => !['withdrawn', 'expired'].includes(m.status));
+  const n = s => live.filter(m => m.status === s).length;
+  const today = new Date(saDay(Date.now()));
+  const expiring = live.filter(m => m.expires_on && mDays(today, m.expires_on) <= 30);
+  const unans = MD.msgs.filter(x => x.sender !== 'team' && !x.answered_at);
+  const ficaRecv = MD.fica.filter(f => f.status === 'received');
+  const pendingSig = MD.signs.filter(r => ['prepared', 'sent'].includes(r.status)).length;
+  const openTasks = MD.ctasks.filter(t => t.status === 'open').length;
+  const reviewFor = isMgr() ? MD.checks.filter(c => !c.auto && c.status === 'open' && ['compliance_review', 'fica_pending'].includes((MD.mandates.get(c.mandate_id) || {}).status)) : [];
+  // metrics: counted from records only
+  const invited = all.filter(m => m.invited_at), signed = invited.filter(m => m.mandate_signed_at);
+  const rate = invited.length ? Math.round(signed.length / invited.length * 100) + '%' : 'No data';
+  const tSign = mMedian(signed.map(m => mDays(m.invited_at, m.mandate_signed_at)));
+  const readyEv = MD.events.filter(e => e.kind === 'mapp_ready');
+  const tReady = mMedian(readyEv.map(e => { const m = MD.mandates.get(e.mandate_id); return m && m.invited_at ? mDays(m.invited_at, e.at) : null; }));
+  const resp = MD.msgs.filter(x => x.sender !== 'team' && x.answered_at).map(x => (new Date(x.answered_at) - new Date(x.created_at)) / 36e5);
+  const fbS = MD.feedback.filter(f => f.source === 'seller'), fbP = MD.feedback.filter(f => f.source === 'partner');
+  const avg = a => a.length ? (a.reduce((s, f) => s + f.rating, 0) / a.length).toFixed(1) + ' / 5 (' + a.length + ')' : 'No data';
+  const stuck = ['awaiting_disclosure', 'awaiting_mandate', 'fica_pending', 'compliance_review'].map(s => [MAN_ST[s][0], live.filter(m => m.status === s && mDays(m.updated_at, Date.now()) > 7).length]);
+  const partners = {}; [...MD.collabs.values()].forEach(c => { const k = (c.partner_email || c.partner_name).toLowerCase(); partners[k] = (partners[k] || 0) + 1; });
+  const repeat = Object.values(partners).filter(v => v > 1).length;
+  const act = [];
+  unans.forEach(x => { const m = MD.mandates.get(x.mandate_id), c = MD.collabs.get(x.collaboration_id); act.push({ t: x.created_at, icon: 'message-circle', text: (m ? 'Seller message on ' + m.ref : 'Partner message on ' + (c && c.ref)) + ': ' + x.body.slice(0, 90), go: m ? ['m', m.id, 'messages'] : ['c', c && c.id] }); });
+  ficaRecv.forEach(f => { const m = MD.mandates.get(f.mandate_id); m && act.push({ t: f.updated_at, icon: 'shield-check', text: 'FICA to verify on ' + m.ref + ': ' + f.label, go: ['m', m.id, 'fica'] }); });
+  reviewFor.forEach(c => { const m = MD.mandates.get(c.mandate_id); act.push({ t: m.updated_at, icon: 'gavel', text: 'Principal review due on ' + m.ref, go: ['m', m.id, 'compliance'] }); });
+  expiring.forEach(m => act.push({ t: m.expires_on, icon: 'alarm-clock', text: m.ref + ' expires ' + m.expires_on + (m.mapp_state !== 'not_ready' ? ' (reconcile in MAPP)' : ''), go: ['m', m.id, 'overview'] }));
+  live.filter(m => m.status === 'ready_for_mapp').forEach(m => act.push({ t: m.updated_at, icon: 'upload', text: m.ref + ' is ready for MAPP', go: ['m', m.id, 'mapp'] }));
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Control Centre</h1><p class="sub" style="margin:0">Sellers, mandates and partner agents in one view. Every number is counted from the records.</p></div>
+    <div class="row"><button class="btn pri" id="pmnew">${ic('file-plus', 'sm')}New mandate</button><button class="btn" id="pmcol">${ic('handshake', 'sm')}New collaboration</button></div></div>${pmSandbox()}
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px">
+      ${stat('Draft mandates', n('draft'), 'tx')}${stat('Awaiting disclosure', n('awaiting_disclosure'), n('awaiting_disclosure') ? 'amber' : 'tx2')}${stat('Pending signatures', pendingSig, pendingSig ? 'amber' : 'tx2')}${stat('FICA pending', n('fica_pending'), n('fica_pending') ? 'amber' : 'tx2')}
+      ${stat('Compliance review', n('compliance_review'), n('compliance_review') ? 'violet' : 'tx2')}${stat('Ready for MAPP', n('ready_for_mapp'), n('ready_for_mapp') ? 'lime' : 'tx2')}${stat('Uploaded / published', n('uploaded_to_mapp') + ' / ' + n('published'), 'tx')}
+      ${stat('Expiring in 30 mDays', expiring.length, expiring.length ? 'red' : 'tx2')}${stat('Unanswered messages', unans.length, unans.length ? 'red' : 'tx2')}${stat('Open partner tasks', openTasks, 'tx')}</div>
+    <div class="g2" style="align-items:start"><div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Needs attention</h3>${act.length ? act.sort((a, b) => new Date(a.t) - new Date(b.t)).slice(0, 25).map((a, i) => `<a href="javascript:void 0" class="row" data-act="${i}" style="padding:8px 0;border-bottom:1px solid var(--line);gap:10px;flex-wrap:nowrap">${ic(a.icon, 'sm')}<span style="font-size:13.5px">${esc(a.text)}</span></a>`).join('') : '<p class="muted">Nothing is waiting. Well done.</p>'}</div>
+      <div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">How onboarding is going</h3><table class="tbl"><tbody>
+        <tr><td>Onboarding completion (invited to signed mandate)</td><td class="num">${rate}</td></tr>
+        <tr><td>Median mDays from invitation to signed mandate</td><td class="num">${tSign == null ? 'No data' : tSign.toFixed(1)}</td></tr>
+        <tr><td>Median mDays from invitation to Ready for MAPP</td><td class="num">${tReady == null ? 'No data' : tReady.toFixed(1)}</td></tr>
+        <tr><td>Median hours to answer a client or partner</td><td class="num">${mMedian(resp) == null ? 'No data' : mMedian(resp).toFixed(1)}</td></tr>
+        <tr><td>Seller satisfaction</td><td class="num">${avg(fbS)}</td></tr><tr><td>Partner satisfaction</td><td class="num">${avg(fbP)}</td></tr>
+        <tr><td>Repeat collaborations (partners with 2 or more)</td><td class="num">${MD.collabs.size ? repeat : 'No data'}</td></tr>
+        ${stuck.map(([l, v]) => `<tr><td class="dim">Stuck over 7 mDays: ${esc(l)}</td><td class="num">${v}</td></tr>`).join('')}
+      </tbody></table><p class="dim" style="font-size:12px;margin:8px 0 0">Confirmed results only: a mandate counts as signed when every signature is verified, and as published only when you recorded the live listing address.</p></div></div>`;
+}
+function wireControl() {
+  $('#pmnew') && ($('#pmnew').onclick = () => mandateForm());
+  $('#pmcol') && ($('#pmcol').onclick = () => collabForm());
+  $$('[data-act]').forEach(a => a.onclick = () => { const txt = a.textContent; const m = [...MD.mandates.values()].find(x => txt.includes(x.ref)); const c = [...MD.collabs.values()].find(x => txt.includes(x.ref));
+    if (m) { MD.open = m.id; MD.tab = /FICA/.test(txt) ? 'fica' : /review/.test(txt) ? 'compliance' : /MAPP/.test(txt) ? 'mapp' : /message/i.test(txt) ? 'messages' : 'overview'; go('mandates'); } else if (c) { MD.copen = c.id; go('partners'); } });
+}
+
+/* ---------- Digital Mandates: list and detail ---------- */
+function mandatesPage() {
+  if (MD.open && MD.mandates.has(MD.open)) return mandateDetail(MD.mandates.get(MD.open));
+  const list = [...MD.mandates.values()].filter(m => MD.filter === 'all' ? true : MD.filter === 'open' ? !['withdrawn', 'expired', 'published'].includes(m.status) : m.status === MD.filter);
+  const chips = [['open', 'In progress'], ['awaiting_disclosure', 'Awaiting disclosure'], ['awaiting_mandate', 'Awaiting mandate'], ['fica_pending', 'FICA'], ['compliance_review', 'Review'], ['ready_for_mapp', 'Ready for MAPP'], ['published', 'Published'], ['all', 'All']];
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Digital Mandates</h1><p class="sub" style="margin:0">From appointment to marketing: disclosure, mandate, FICA, compliance and the MAPP handover. Offers and sale agreements stay in Offers to Purchase.</p></div><button class="btn pri" id="pmnew">${ic('file-plus', 'sm')}New mandate</button></div>${pmSandbox()}
+    <div class="chips">${chips.map(([k, l]) => `<button class="chip ${MD.filter === k ? 'on' : ''}" data-mf="${k}">${l}</button>`).join('')}</div>
+    ${list.length ? `<div class="tbl-wrap hw"><table class="tbl" style="min-width:880px"><thead><tr><th>Ref</th><th>Property</th><th>Type</th><th>Price</th><th>Status</th><th>Progress</th><th>Expires</th><th>Agent</th></tr></thead><tbody>
+      ${list.map(m => `<tr data-mo="${m.id}" style="cursor:pointer"><td class="mono">${esc(m.ref)}${m.sandbox ? ' <span class="badge b-amber">sandbox</span>' : ''}</td><td>${esc(manTitle(m))}</td><td>${esc((MAN_TYPES.find(x => x[0] === m.mandate_type) || [])[1])}</td><td class="num">${m.marketing_price ? R0(m.marketing_price) : ''}</td>
+        <td>${manBadge(m.status)}</td><td style="font-size:12px" class="dim">${progressDots(m)}</td><td class="dim">${esc(m.expires_on || '')}</td><td>${av(mem(m.agent_id), 's')}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="empty hw"><b>No mandates here</b>Start with New mandate: choose the property and seller, the mandate type and terms, the owners who sign, then send each one their secure link.</div>`}`;
+}
+function progressDots(m) {
+  const s = [['Disclosure', m.disclosure_state === 'signed'], ['Mandate', m.mandate_state === 'signed'], ['FICA', m.fica_state === 'complete'], ['Compliance', m.compliance_state === 'approved'], ['MAPP', m.mapp_state !== 'not_ready']];
+  return s.map(([l, d]) => `<span style="white-space:nowrap;margin-right:8px;color:var(--${d ? 'lime' : 'tx2'})">${d ? '&#9679;' : '&#9675;'} ${l}</span>`).join('');
+}
+function wireMandates() {
+  $('#pmnew') && ($('#pmnew').onclick = () => mandateForm());
+  $$('[data-mf]').forEach(b => b.onclick = () => { MD.filter = b.dataset.mf; page(); });
+  $$('[data-mo]').forEach(r => r.onclick = () => { MD.open = r.dataset.mo; MD.tab = 'overview'; page(); });
+  if (MD.open) wireMandateDetail(MD.mandates.get(MD.open));
+}
+
+function mandateForm(m) {
+  const sellers = [...S.contacts.values()].filter(c => c.status !== 'archived').sort((a, b) => ((b.categories || []).includes('seller') - (a.categories || []).includes('seller')) || cname(a).localeCompare(cname(b)));
+  const tpls = k => MD.templates.filter(t => t.kind === k && (t.status === 'approved' || (t.is_sample && MD.settings && MD.settings.sandbox !== false && t.status !== 'retired')));
+  const type = (m && m.mandate_type) || 'exclusive';
+  const tplOpts = (k, v) => tpls(k).map(t => `<option value="${t.id}"${t.id === v ? ' selected' : ''}>${esc(t.name + ' v' + t.version + (t.is_sample ? ' (SAMPLE, sandbox only)' : ''))}</option>`).join('');
+  const locked = m && m.mandate_state !== 'not_sent';
+  modal(`<div class="sh"><h3>${m ? 'Mandate ' + esc(m.ref) : 'New mandate'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fmd">
+    ${locked ? '<p class="dim">The terms are locked because the mandate has gone out for signature. Changes need an amendment with new signatures.</p>' : ''}
+    <div class="g2">
+      <div style="grid-column:1/-1"><label class="l">Property</label><div class="row" style="flex-wrap:nowrap"><select class="f" name="property_id" required ${locked ? 'disabled' : ''}><option value="">Choose</option>${[...S.props.values()].map(x => `<option value="${x.id}"${m && x.id === m.property_id ? ' selected' : ''}>${esc(x.ref + ' ' + propLabel(x))}</option>`).join('')}</select>${m ? '' : `<button type="button" class="btn" id="mnp">New</button>`}</div></div>
+      <div><label class="l">Seller (main contact)</label><select class="f" name="seller_contact_id"><option value="">Choose</option>${sellers.map(c => `<option value="${c.id}"${m && c.id === m.seller_contact_id ? ' selected' : ''}>${esc(cname(c))}</option>`).join('')}</select></div>
+      <div><label class="l">Listing (optional)</label><select class="f" name="listing_id"><option value="">None yet</option>${[...S.listings.values()].map(l => `<option value="${l.id}"${m && l.id === m.listing_id ? ' selected' : ''}>${esc(l.ref + ' ' + propLabel(S.props.get(l.property_id)))}</option>`).join('')}</select></div>
+      <div><label class="l">Mandate type</label><select class="f" name="mandate_type" id="mtype" ${locked ? 'disabled' : ''}>${opts(MAN_TYPES, type)}</select></div>
+      <div><label class="l">Agent</label><select class="f" name="agent_id">${memOpts((m && m.agent_id) || S.me.id)}</select></div>
+      <div style="grid-column:1/-1"><label class="l">Legal property description</label><input class="f" name="legal_description" placeholder="Erf 123, Moreleta Park Ext 4, Registration Division JR, Gauteng" value="${esc((m && m.legal_description) || '')}" ${locked ? 'disabled' : ''}></div>
+      <div><label class="l">Agreed marketing price (R)</label><input class="f" name="marketing_price" type="number" min="1" value="${(m && m.marketing_price) || ''}" ${locked ? 'disabled' : ''}></div>
+      <div class="g2"><div><label class="l">Commission %</label><input class="f" name="commission_pct" type="number" step="0.01" min="0.01" max="15" value="${(m && m.commission_pct) || ''}" ${locked ? 'disabled' : ''}></div><div><label class="l">VAT</label><select class="f" name="commission_vat" ${locked ? 'disabled' : ''}><option value="">Choose</option>${opts([['excl', 'Excluding VAT'], ['incl', 'Including VAT']], m && m.commission_vat)}</select></div></div>
+      <div><label class="l">Start date</label><input class="f" name="start_on" type="date" value="${esc((m && m.start_on) || '')}" ${locked ? 'disabled' : ''}></div>
+      <div><label class="l">End date <span class="dim" id="mexpn">(required for exclusive)</span></label><input class="f" name="expires_on" type="date" value="${esc((m && m.expires_on) || '')}" ${locked ? 'disabled' : ''}></div>
+      <div style="grid-column:1/-1"><label class="l">Marketing obligations <span class="dim">(what we commit to; required for exclusive)</span></label><textarea class="f" name="marketing_obligations" rows="2" ${locked ? 'disabled' : ''}>${esc((m && m.marketing_obligations) || '')}</textarea></div>
+      <div style="grid-column:1/-1" id="magw"><label class="l">Participating agencies (shared mandate), one per line: Agency, agent, email</label><textarea class="f" id="magencies" rows="2" ${locked ? 'disabled' : ''}>${esc(((m && m.participating_agencies) || []).map(a => [a.agency, a.agent, a.email].filter(Boolean).join(', ')).join('\n'))}</textarea></div>
+      <div><label class="l">For Sale board</label><select class="f" name="board_consent" ${locked ? 'disabled' : ''}><option value="">Choose</option>${opts([['true', 'Seller consents'], ['false', 'No board']], m && m.board_consent != null ? String(m.board_consent) : '')}</select></div>
+      <div><label class="l">Property portals</label><select class="f" name="portal_consent" ${locked ? 'disabled' : ''}><option value="">Choose</option>${opts([['true', 'Seller consents'], ['false', 'Not on portals']], m && m.portal_consent != null ? String(m.portal_consent) : '')}</select></div>
+      <div><label class="l">Show mDays</label><select class="f" name="show_day_consent" ${locked ? 'disabled' : ''}><option value="">Choose</option>${opts([['true', 'Seller consents'], ['false', 'No show mDays']], m && m.show_day_consent != null ? String(m.show_day_consent) : '')}</select></div>
+      <div><label class="l">Commission note (optional)</label><input class="f" name="commission_note" value="${esc((m && m.commission_note) || '')}" ${locked ? 'disabled' : ''}></div>
+      <div><label class="l">Mandatory disclosure form</label><select class="f" name="disclosure_template_id" ${m && m.disclosure_state !== 'not_started' ? 'disabled' : ''}><option value="">Choose</option>${tplOpts('disclosure', m && m.disclosure_template_id)}</select></div>
+      <div><label class="l">Mandate template</label><select class="f" name="mandate_template_id" id="mtpl" ${locked ? 'disabled' : ''}><option value="">Choose</option>${tplOpts('mandate_' + type, m && m.mandate_template_id)}</select></div>
+      <div style="grid-column:1/-1"><label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="mown" ${m && m.ownership_confirmed ? 'checked' : ''} ${locked ? 'disabled' : ''}> <span>I confirmed ownership and the authority to instruct us (for example from the title deed or a deeds search)</span></label><input class="f" name="ownership_note" placeholder="How ownership was confirmed" value="${esc((m && m.ownership_note) || '')}" style="margin-top:6px"></div>
+    </div><button class="btn pri" style="margin-top:12px">${m ? 'Save' : 'Create mandate'}</button>
+    <p class="dim" style="font-size:12px">Exclusive mandates need an end date and marketing obligations, and never extend automatically. An extension is a new written agreement.</p></form>`, () => {
+    const sync = () => { const t = $('#mtype').value; $('#magw').style.display = t === 'shared' ? '' : 'none'; $('#mtpl').innerHTML = '<option value="">Choose</option>' + tplOpts('mandate_' + t, m && m.mandate_template_id); };
+    $('#mtype').onchange = sync; sync();
+    $('#mnp') && ($('#mnp').onclick = () => propertyForm(null, () => mandateForm()));
+    $('#fmd').onsubmit = async e => { e.preventDefault(); const v = readForm($('#fmd'));
+      ['board_consent', 'portal_consent', 'show_day_consent'].forEach(k => { if (k in v) v[k] = v[k] == null ? null : v[k] === 'true'; });
+      if (!locked) { v.participating_agencies = $('#magencies').value.split('\n').map(l => l.split(',').map(s => s.trim())).filter(a => a[0]).map(([agency, agent, email]) => ({ agency, agent: agent || null, email: email || null })); v.ownership_confirmed = $('#mown').checked; }
+      Object.keys(v).forEach(k => v[k] === undefined && delete v[k]);
+      if (locked) { Object.keys(v).forEach(k => { if (!['seller_contact_id', 'listing_id', 'agent_id', 'ownership_note'].includes(k)) delete v[k]; }); }
+      const q = m ? sb.from('gc_mandates').update(v).eq('id', m.id).select().single() : sb.from('gc_mandates').insert({ ...v, organisation_id: S.org, created_by: S.me.id }).select().single();
+      const { data, error } = await q; if (error) return toast(pmErrM(error), 'bad');
+      MD.mandates.set(data.id, data); closeModal(); MD.open = data.id; MD.tab = m ? MD.tab : 'parties'; await sb.rpc('gc_mandate_refresh', { p_mandate: data.id }); await pmLoad(); go('mandates');
+      if (!m) toast('Mandate created. Add the owners who sign next.'); };
+  });
+}
+
+function mandateDetail(m) {
+  const parties = MD.parties.filter(p => p.mandate_id === m.id), checks = MD.checks.filter(c => c.mandate_id === m.id), fica = MD.fica.filter(f => f.mandate_id === m.id);
+  const inv = MD.invites.filter(i => i.mandate_id === m.id), hv = MD.handovers.filter(h => h.mandate_id === m.id && !h.superseded)[0], ups = MD.updates.filter(u => u.mandate_id === m.id);
+  const msgs = MD.msgs.filter(x => x.mandate_id === m.id), evs = MD.events.filter(e => e.mandate_id === m.id && e.kind !== 'upload_ticket'), signs = MD.signs.filter(r => r.mandate_id === m.id);
+  const tabs = [['overview', 'Overview'], ['parties', 'Owners and links (' + parties.length + ')'], ['signatures', 'Signatures'], ['fica', 'FICA (' + fica.length + ')'], ['compliance', 'Compliance'], ['mapp', 'MAPP handover'], ['journey', 'My Property Journey'], ['messages', 'Messages' + (pmUnans(m.id).length ? ' (' + pmUnans(m.id).length + ')' : '')], ['timeline', 'Timeline']];
+  const p = S.props.get(m.property_id), dt = MD.templates.find(t => t.id === m.disclosure_template_id), mt = MD.templates.find(t => t.id === m.mandate_template_id);
+  const sigCell = (pa, doc) => { const r = signs.filter(x => x.party_id === pa.id && x.doc === doc).pop(); if (!pa.signs) return '<span class="dim">Not signing</span>';
+    if (!r) return '<span class="dim">Not started</span>'; return r.status === 'signed' ? `<span class="badge b-lime">Signed, verified</span> <span class="dim" style="font-size:12px">${esc(r.method === 'wet_ink' ? 'wet ink' : r.provider)}, ${fmtDT(r.signed_at)}</span>${r.signed_pdf_path || r.wet_ink_path ? ` <a href="javascript:void 0" data-pdf="${esc(r.signed_pdf_path || r.wet_ink_path)}">PDF</a>` : ''}` : r.status === 'failed' ? '<span class="badge b-red">Failed verification</span>' : r.status === 'declined' ? '<span class="badge b-red">Declined</span>' : '<span class="badge b-amber">Waiting for signature</span>'; };
+  let body = '';
+  if (MD.tab === 'overview') body = `<div class="g2" style="align-items:start"><div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Terms</h3><table class="tbl"><tbody>
+      <tr><td>Type</td><td>${esc((MAN_TYPES.find(x => x[0] === m.mandate_type) || [])[1])}</td></tr><tr><td>Marketing price</td><td>${m.marketing_price ? R0(m.marketing_price) : '<span class="dim">Not set</span>'}</td></tr>
+      <tr><td>Commission</td><td>${m.commission_pct ? esc(m.commission_pct + '% ' + (m.commission_vat === 'incl' ? 'incl. VAT' : m.commission_vat === 'excl' ? 'excl. VAT' : '(VAT not set)')) : '<span class="dim">Not set</span>'}</td></tr>
+      <tr><td>Period</td><td>${esc((m.start_on || 'Start not set') + ' to ' + (m.expires_on || 'no end date'))}</td></tr><tr><td>Obligations</td><td style="font-size:13px">${esc(m.marketing_obligations || '')}</td></tr>
+      <tr><td>Consents</td><td style="font-size:13px">Board: ${m.board_consent == null ? 'not set' : m.board_consent ? 'yes' : 'no'}; portals: ${m.portal_consent == null ? 'not set' : m.portal_consent ? 'yes' : 'no'}; show mDays: ${m.show_day_consent == null ? 'not set' : m.show_day_consent ? 'yes' : 'no'}</td></tr>
+      ${m.mandate_type === 'shared' ? `<tr><td>Participating agencies</td><td>${esc((m.participating_agencies || []).map(a => a.agency).join(', '))}</td></tr>` : ''}
+      <tr><td>Templates</td><td style="font-size:13px">${esc((dt ? dt.name + ' v' + dt.version : 'No disclosure form') + '; ' + (mt ? mt.name + ' v' + mt.version : 'no mandate template'))}</td></tr>
+      <tr><td>Ownership</td><td>${m.ownership_confirmed ? 'Confirmed' + (m.ownership_note ? ': ' + esc(m.ownership_note) : '') : '<span style="color:var(--red)">Not confirmed</span>'}</td></tr></tbody></table>
+      <div class="row" style="margin-top:10px"><button class="btn" id="medit">${ic('pencil', 'sm')}Edit</button>${m.accepted_at ? '<span class="badge b-lime">Accepted ' + fmtD(m.accepted_at) + '</span>' : `<button class="btn" id="maccept" ${m.mandate_state === 'signed' && m.disclosure_state === 'signed' ? '' : 'disabled title="Both the disclosure and the mandate must be signed by every owner first"'}>${ic('check', 'sm')}Accept mandate</button>`}${!['withdrawn', 'expired'].includes(m.status) ? `<button class="btn danger" id="mwd">Withdraw</button>` : ''}</div></div>
+    <div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Where it stands</h3>${[['Mandatory disclosure', m.disclosure_state, { not_started: 'Not started', in_progress: 'Seller is completing it', submitted: 'Submitted, waiting for signatures', signed: 'Signed by every owner' }],
+      ['Mandate', m.mandate_state, { not_sent: 'Not sent', awaiting: 'Waiting for signatures', signed: 'Signed by every owner' }], ['FICA', m.fica_state, { not_started: 'Nothing requested yet', pending: 'Outstanding items', complete: 'Verified' }],
+      ['Compliance', m.compliance_state, { not_started: 'After signing', review: 'Under review', approved: 'Approved' }], ['MAPP', m.mapp_state, { not_ready: 'Not ready', ready: 'Ready: pack prepared', uploaded: 'Uploaded (reference recorded)', published: 'Published (confirmed)' }]]
+      .map(([l, v, map]) => `<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span>${l}</span><span class="${['signed', 'complete', 'approved', 'published', 'uploaded', 'ready'].includes(v) ? '' : 'dim'}">${esc(map[v] || v)}</span></div>`).join('')}
+      <p class="dim" style="font-size:12px">The mandate cannot be accepted before the signed mandatory disclosure is received from every owner (Property Practitioners Act s67(1)(a)). Give the completed disclosure to any buyer who intends to make an offer.</p></div></div>`;
+  if (MD.tab === 'parties') body = `<div class="hw" style="padding:14px 16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Owners and representatives</h3>${m.mandate_state === 'not_sent' && m.disclosure_state === 'not_started' ? `<button class="btn" id="padd">${ic('user-plus', 'sm')}Add person</button>` : ''}</div>
+    ${parties.length ? `<table class="tbl" style="margin-top:8px"><thead><tr><th>Name</th><th>Role</th><th>Acts for</th><th>Signs</th><th>Authority</th><th>Secure link</th><th></th></tr></thead><tbody>${parties.map(pa => { const i = inv.find(x => x.party_id === pa.id && x.status !== 'revoked');
+      const needsAuth = pa.entity_type !== 'individual' || ['representative', 'executor', 'trustee', 'director', 'member'].includes(pa.role);
+      return `<tr><td><b>${esc(pa.full_name)}</b><div class="dim" style="font-size:12px">${esc(pa.email || 'no email')}</div></td><td>${esc((PROLES.find(r => r[0] === pa.role) || [])[1])}</td><td>${esc(pa.entity_name || 'Themselves')}</td><td>${pa.signs ? 'Yes' : 'No'}</td>
+        <td>${!needsAuth ? '<span class="dim">Not needed</span>' : pa.authority_verified ? `<span class="badge b-lime">Verified</span> <span class="dim" style="font-size:12px">${esc(pa.authority_basis || '')}</span>` : `<button class="btn ghost" data-auth="${pa.id}">Record authority</button>`}</td>
+        <td>${i ? `${i.status === 'draft' ? '<span class="badge b-grey">Link created</span>' : '<span class="badge b-ice">Sent ' + fmtD(i.sent_at) + '</span>'}${i.last_open_at ? ' <span class="dim" style="font-size:12px">opened ' + fmtDT(i.last_open_at) + '</span>' : ''}${i.sandbox_code ? `<div class="dim" style="font-size:12px">Sandbox code: <b class="mono">${esc(i.sandbox_code)}</b></div>` : ''}` : '<span class="dim">None</span>'}</td>
+        <td style="white-space:nowrap">${pa.email && !['withdrawn', 'expired'].includes(m.status) ? `<button class="btn ghost" data-link="${pa.id}">${i ? 'New link' : 'Create link'}</button>` : ''}${i && i.status === 'draft' ? `<button class="btn ghost" data-send="${i.id}">Send</button>` : ''}${i ? `<button class="btn ghost" data-revoke="${i.id}">Revoke</button>` : ''}${m.mandate_state === 'not_sent' && m.disclosure_state === 'not_started' ? `<button class="ib" data-pdel="${pa.id}" title="Remove">${ic('trash-2', 'sm')}</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`
+      : '<p class="muted">Add every owner who must sign. For a company, trust or estate, add the person who acts for it and record their authority.</p>'}
+    <p class="dim" style="font-size:12px">Each person gets their own link. Opening it sends a one-time code to their email, so only they can complete and sign their part. Links expire after ${(MD.settings && MD.settings.invite_days) || 14} mDays and can be revoked at any time.</p></div>`;
+  if (MD.tab === 'signatures') body = `<div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Signatures</h3><table class="tbl"><thead><tr><th>Person</th><th>Mandatory disclosure</th><th>Mandate</th></tr></thead><tbody>${parties.map(pa => `<tr><td>${esc(pa.full_name)}</td><td>${sigCell(pa, 'disclosure')}</td><td>${sigCell(pa, 'mandate')}</td></tr>`).join('')}</tbody></table>
+    <p class="dim" style="font-size:12px;margin-top:10px">A document shows as signed only after the signing provider's verified callback, or after a principal checked a wet-ink original. ${m.sandbox ? 'This mandate uses the sandbox provider, which is not an advanced electronic signature.' : ''}</p>
+    ${isMgr() ? `<button class="btn" id="mwet">${ic('pen-line', 'sm')}Record a verified wet-ink signature</button>` : ''}</div>`;
+  if (MD.tab === 'fica') body = `<div class="hw" style="padding:14px 16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">FICA</h3><button class="btn" id="fadd">${ic('list-plus', 'sm')}Request items</button></div>
+    ${fica.length ? `<table class="tbl" style="margin-top:8px"><thead><tr><th>Item</th><th>For</th><th>Basis</th><th>Status</th><th>Review</th><th></th></tr></thead><tbody>${fica.map(f => `<tr><td>${esc(f.label)}<div class="dim" style="font-size:12px">${esc(f.purpose || '')}</div></td><td>${esc((parties.find(pa => pa.id === f.party_id) || {}).full_name || 'All')}</td>
+      <td>${f.basis === 'statutory' ? '<span class="badge b-violet">Statutory</span>' : f.basis === 'rmcp' ? '<span class="badge b-ice">RMCP</span>' : '<span class="badge b-grey">Firm policy</span>'}</td><td>${badge(f.status, { requested: { label: 'Requested', tone: 'grey' }, received: { label: 'Received: verify', tone: 'amber' }, verified: { label: 'Verified', tone: 'lime' }, rejected: { label: 'Rejected', tone: 'red' }, waived: { label: 'Exception approved', tone: 'violet' } })}</td>
+      <td class="dim" style="font-size:12px">${esc(f.review_note || f.client_note || '')}</td><td style="white-space:nowrap">${['received', 'requested', 'rejected'].includes(f.status) ? `<button class="btn ghost" data-fview="${f.id}">Open</button><button class="btn ghost" data-fv="${f.id}">Verify</button><button class="btn ghost" data-fr="${f.id}">Reject</button>${isMgr() && f.basis !== 'statutory' ? `<button class="btn ghost" data-fw="${f.id}">Exception</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted">Request the FICA items your RMCP requires for each owner. Sellers upload them in My Property Journey; you verify each one here.</p>'}
+    <p class="dim" style="font-size:12px">FICA files are only visible to this mandate's agent and managers, are never sent by email or WhatsApp, and are kept apart from the MAPP pack. The starting lists must be confirmed against KW Edge's approved RMCP.</p></div>`;
+  if (MD.tab === 'compliance') body = `<div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Compliance gate</h3><table class="tbl"><thead><tr><th>Check</th><th>Basis</th><th>Status</th><th>Detail</th><th></th></tr></thead><tbody>${checks.map(c => `<tr><td>${esc(c.label)}<div class="dim" style="font-size:12px">${esc(c.source || '')}</div></td>
+      <td>${c.basis === 'statutory' ? '<span class="badge b-violet">Statutory</span>' : '<span class="badge b-grey">Firm policy</span>'}</td><td>${badge(c.status, { open: { label: 'Open', tone: 'amber' }, pass: { label: 'Pass', tone: 'lime' }, fail: { label: 'Fail', tone: 'red' }, exception: { label: 'Exception approved', tone: 'violet' } })}</td>
+      <td class="dim" style="font-size:12px">${esc(c.exception_reason || c.detail || '')}</td><td style="white-space:nowrap">${isMgr() && !c.auto && c.status !== 'pass' ? `<button class="btn ghost" data-ccp="${c.id}">Pass</button><button class="btn ghost" data-ccf="${c.id}">Fail</button>` : ''}${isMgr() && c.basis !== 'statutory' && !['pass', 'exception'].includes(c.status) ? `<button class="btn ghost" data-cce="${c.id}">Exception</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="dim">Checks appear once the seller is invited.</td></tr>'}</tbody></table>
+    <p class="dim" style="font-size:12px;margin-top:8px">Statutory requirements can never be waived. Firm-policy checks can carry an exception only with the principal's recorded reason. The software's checks support, and do not replace, the principal's own compliance judgement.</p></div>`;
+  if (MD.tab === 'mapp') body = mappPanel(m, hv);
+  if (MD.tab === 'journey') body = `<div class="g2" style="align-items:start"><div class="hw" style="padding:14px 16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Updates the seller sees</h3><button class="btn" id="jadd">${ic('plus', 'sm')}Add update</button></div>
+      ${ups.length ? ups.map(u => `<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${esc(u.title)}</b> <span class="dim" style="font-size:12px">${fmtDT(u.happened_at)} · ${esc({ manual: 'entered by the team', mapp_confirmed: 'confirmed live listing', system: 'system', viewing_record: 'from viewing records', portal: 'portal' }[u.source])}${u.visible ? '' : ' · hidden'}</span>${u.body ? `<div style="font-size:13px">${esc(u.body)}</div>` : ''}${u.link_url ? `<a href="${esc(u.link_url)}" target="_blank" rel="noopener" style="font-size:12px">${esc(u.link_url)}</a>` : ''}</div>`).join('') : '<p class="muted">Post marketing activities, reports and price reviews as they happen. Each one shows who entered it and when.</p>'}</div>
+      <div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Service plan for ${esc((MAN_TYPES.find(x => x[0] === m.mandate_type) || [])[1])} mandates</h3>${(() => { const sp = MD.settings && MD.settings.service_plans && MD.settings.service_plans[m.mandate_type]; return sp ? `<p style="font-size:13.5px">${esc(sp.updates)}</p><p class="dim" style="font-size:12px">Update rhythm: every ${esc(sp.cadence_days)} mDays. ${MD.settings.service_plans_approved_at ? 'Approved by the principal.' : '<span style="color:var(--amber)">Not yet approved by the principal: the seller sees it marked as a draft.</span>'}</p>` : '<p class="muted">No plan.</p>'; })()}
+      <p class="dim" style="font-size:12px">Viewing feedback and upcoming viewings come from Property Viewings${m.listing_id ? '' : ' once a listing is linked to this mandate'}. Publication links appear only after you confirm the live listing in the MAPP handover.</p></div></div>`;
+  if (MD.tab === 'messages') body = pmThread(msgs, 'seller');
+  if (MD.tab === 'timeline') body = `<div class="hw" style="padding:6px 16px">${evs.length ? evs.map(e => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);gap:10px;flex-wrap:nowrap"><span class="dim mono" style="font-size:12px;white-space:nowrap">${fmtDT(e.at)}</span><span style="font-size:13px">${esc(mevLabel(e))}</span><span class="dim" style="font-size:12px;margin-left:auto">${esc(e.actor_member ? (mem(e.actor_member) || {}).display_name || '' : e.actor_party ? (MD.parties.find(p => p.id === e.actor_party) || {}).full_name || 'client' : e.actor_label || '')}</span></div>`).join('') : '<p class="muted">No activity yet.</p>'}</div>`;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><div><a href="javascript:void 0" id="mback" class="dim" style="font-size:13px">${ic('arrow-left', 'sm')} Digital Mandates</a><h1 class="big" style="margin:4px 0">${esc(m.ref)} ${manBadge(m.status)}${m.sandbox ? ' <span class="badge b-amber">sandbox</span>' : ''}</h1><p class="sub" style="margin:0">${esc(manTitle(m))}</p></div></div>
+    <div class="chips" style="overflow-x:auto;flex-wrap:nowrap">${tabs.map(([k, l]) => `<button class="chip ${MD.tab === k ? 'on' : ''}" data-mt="${k}">${esc(l)}</button>`).join('')}</div>${body}`;
+}
+const MEVL = { status: e => 'Status: ' + ((MAN_ST[e.detail.from] || [e.detail.from])[0]) + ' to ' + ((MAN_ST[e.detail.to] || [e.detail.to])[0]), invite_created: e => 'Secure link created for ' + e.detail.party, invite_sent_sandbox: () => 'Link marked as sent (sandbox: not emailed)', invite_queued: () => 'Invitation email waiting for approval in the Communication Desk',
+  invite_revoked: e => 'Link revoked for ' + e.detail.email, portal_opened: () => 'Opened My Property Journey', disclosure_saved: () => 'Disclosure saved', disclosure_submitted: () => 'Disclosure submitted', signature_signed: e => (e.detail.doc === 'mandate' ? 'Mandate' : 'Disclosure') + ' signed and verified (' + e.detail.provider + ')',
+  accepted: () => 'Mandate accepted by the agency', mapp_ready: e => 'MAPP handover pack v' + e.detail.version + ' prepared', mapp_uploaded: e => 'Uploaded to MAPP as ' + e.detail.ref, mapp_published: () => 'Publication confirmed', withdrawn: e => 'Withdrawn: ' + e.detail.reason,
+  authority_verified: e => 'Authority recorded for ' + e.detail.party, wet_ink_verified: e => 'Wet-ink ' + e.detail.doc + ' verified for ' + e.detail.party, upload_done: e => 'Document uploaded: ' + e.detail.name };
+const mevLabel = e => (MEVL[e.kind] ? MEVL[e.kind](e) : e.kind.replace(/_/g, ' ')) + '';
+
+function pmThread(msgs, who) {
+  return `<div class="hw" style="padding:14px 16px;max-width:760px">${msgs.length ? msgs.map(x => `<div style="margin:8px 0;display:flex;${x.sender === 'team' ? 'justify-content:flex-end' : ''}"><div style="max-width:78%;padding:9px 12px;border-radius:14px;background:${x.sender === 'team' ? 'var(--glass2, rgba(120,160,255,.14))' : 'rgba(255,255,255,.06)'}">
+      <div class="dim" style="font-size:11.5px">${esc(x.sender === 'team' ? ((mem(x.member_id) || {}).display_name || 'Team') : x.sender === 'partner' ? 'Partner agent' : ((MD.parties.find(p => p.id === x.party_id) || {}).full_name || 'Seller'))} · ${esc(x.kind)} · ${fmtDT(x.created_at)}${x.sender !== 'team' && !x.answered_at ? ' · <b style="color:var(--red)">pmUnans</b>' : ''}</div><div style="font-size:14px;white-space:pre-wrap">${esc(x.body)}</div>${x.doc_path ? `<a href="javascript:void 0" data-pdf="${esc(x.doc_path)}" style="font-size:12px">Open document</a>` : ''}</div></div>`).join('') : `<p class="muted">No messages yet. ${who === 'seller' ? 'Sellers can message, ask for a callback, upload documents or raise a concern from My Property Journey.' : 'The partner can message and propose actions from their workspace.'}</p>`}
+    <form id="freply" class="row" style="margin-top:10px;flex-wrap:nowrap"><textarea class="f" id="rbody" rows="2" placeholder="Reply (shown in their secure portal; sensitive documents never go by email or WhatsApp)"></textarea><button class="btn pri">Reply</button></form></div>`;
+}
+
+function mappPanel(m, hv) {
+  if (!hv) return `<div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">MAPP handover</h3><p>MAPP is our official KW listing system. AgentOS has no connection to MAPP: it prepares a complete, checked pack that you upload in MAPP yourself, then you record the MAPP reference and the confirmed publication here.</p>
+    <p class="dim">Ready when the mandate is accepted and every compliance check passes. Now: ${manBadge(m.status)}</p><button class="btn pri" id="mprep" ${m.accepted_at && m.compliance_state === 'approved' ? '' : 'disabled'}>${ic('package-check', 'sm')}Prepare MAPP pack</button></div>`;
+  const s = hv.summary || {};
+  const L = { legal_description: 'Legal description', address: 'Address', erf: 'Erf number', marketing_price: 'Marketing price', commission: 'Commission', mandate_type: 'Mandate type', mandate_dates: 'Mandate dates', property_type: 'Property type', bedrooms: 'Bedrooms', bathrooms: 'Bathrooms', garages: 'Garages', parking: 'Parking', floor_m2: 'Floor size (m²)', erf_m2: 'Erf size (m²)', board_consent: 'For Sale board', description: 'Listing description' };
+  const val = (k, v) => v == null || v === '' ? '' : k === 'marketing_price' ? R0(v) : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v);
+  return `<div class="g2" style="align-items:start"><div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 4px">Listing summary v${hv.version} ${hv.sandbox ? '<span class="badge b-amber">sandbox</span>' : ''}</h3><p class="dim" style="font-size:12px;margin:0 0 8px">Copy each value into the matching MAPP field. Each value shows where it came from.</p>
+      ${(hv.unverified_fields || []).map(u => `<div style="padding:8px 10px;margin-bottom:8px;border-left:3px solid var(--amber);font-size:13px">${esc(u)}</div>`).join('')}
+      <table class="tbl"><tbody>${Object.entries(L).map(([k, l]) => { const v = val(k, s[k] && s[k].value); return `<tr><td>${l}<div class="dim" style="font-size:11.5px">${esc(s[k] ? s[k].source : '')}</div></td><td style="font-size:13px">${v ? esc(v) : '<span style="color:var(--amber)">Missing</span>'}</td><td>${v ? `<button class="ib" data-copy="${esc(v)}" title="Copy">${ic('copy', 'sm')}</button>` : ''}</td></tr>`; }).join('')}</tbody></table>
+      <div class="row" style="margin-top:10px"><button class="btn" id="mcsv">${ic('download', 'sm')}Download summary</button><button class="btn" id="mprep">${ic('refresh-cw', 'sm')}Prepare a new version</button></div></div>
+    <div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Documents in the pack</h3>${(hv.documents || []).map(d => `<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span style="font-size:13px">${esc(d.doc === 'mandate' ? 'Signed mandate' : 'Signed mandatory disclosure')}: ${esc(d.party)}<div class="dim mono" style="font-size:11px">${esc((d.pdf_hash || d.doc_hash || '').slice(0, 20))}... · ${esc(d.template || '')} v${esc(d.template_version || '')}</div></span>${d.pdf_path ? `<a href="javascript:void 0" data-pdf="${esc(d.pdf_path)}">Download</a>` : ''}</div>`).join('')}
+      <p class="dim" style="font-size:12px">FICA documents are not in this pack. They stay restricted in the FICA tab.</p>
+      <h3 style="margin:14px 0 6px">MAPP submission checklist</h3>${['Open MAPP, Listings, Add Listing (while signed in as the listing agent)', 'Enter each value from the summary and check it against the signed mandate', 'Upload the signed mandate and the signed mandatory disclosure (download them above)', 'Check MAPP\'s own required fields and uploads; note anything this summary lacks', 'Submit in MAPP and copy the MAPP listing reference (KWL...)', 'Record the reference below; once the listing is live, record the live address'].map((t, i) => `<div style="font-size:13px;padding:4px 0">${i + 1}. ${esc(t)}</div>`).join('')}
+      <div style="margin-top:12px"><label class="l">Uploaded to MAPP: reference</label><div class="row" style="flex-wrap:nowrap"><input class="f" id="mref" placeholder="KWL123456" value="${esc(hv.mapp_ref || '')}" ${hv.mapp_ref ? 'disabled' : ''}><input class="f" id="mdate" type="date" value="${esc(hv.uploaded_on || saDay(Date.now()))}" style="max-width:160px" ${hv.mapp_ref ? 'disabled' : ''}><button class="btn" id="mup" ${hv.mapp_ref || hv.sandbox ? 'disabled' : ''}>Record</button></div></div>
+      <div style="margin-top:10px"><label class="l">Published: live listing address</label><div class="row" style="flex-wrap:nowrap"><input class="f" id="mlive" placeholder="https://www.property24.com/..." value="${esc(hv.published_evidence || '')}" ${hv.published_at ? 'disabled' : ''}><button class="btn" id="mpub" ${hv.published_at || !hv.mapp_ref ? 'disabled' : ''}>Confirm</button></div></div>
+      ${hv.sandbox ? '<p class="dim" style="font-size:12px;color:var(--amber)">Sandbox: this pack can be practised with, but it can never be recorded as uploaded or published.</p>' : ''}
+      <p class="dim" style="font-size:12px">After any amendment or when the mandate expires, prepare a new version and reconcile the listing in MAPP. AgentOS does not read from or write to MAPP.</p></div></div>`;
+}
+
+function wireMandateDetail(m) {
+  if (!m) return;
+  const refresh = async () => { await sb.rpc('gc_mandate_refresh', { p_mandate: m.id }); await pmLoad(); page(); };
+  const rpc = async (fn, args, ok) => { const { data, error } = await sb.rpc(fn, args); if (error) { toast(pmErrM(error), 'bad'); return null; } if (ok) toast(ok); await pmLoad(); page(); return data || true; };
+  $('#mback') && ($('#mback').onclick = () => { MD.open = null; page(); });
+  $$('[data-mt]').forEach(b => b.onclick = () => { MD.tab = b.dataset.mt; page(); });
+  $('#medit') && ($('#medit').onclick = () => mandateForm(m));
+  $('#maccept') && ($('#maccept').onclick = () => rpc('gc_mandate_accept', { p_mandate: m.id }, 'Mandate accepted.'));
+  $('#mwd') && ($('#mwd').onclick = () => modal(`<div class="sh"><h3>Withdraw ${esc(m.ref)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fmw"><label class="l">Reason</label><input class="f" id="mw1" required><p class="dim" style="font-size:12px">Every client link is revoked. Records are kept for five years.</p><button class="btn danger" style="margin-top:10px">Withdraw</button></form>`, () => { $('#fmw').onsubmit = async e => { e.preventDefault(); closeModal(); await rpc('gc_mandate_withdraw', { p_mandate: m.id, p_reason: $('#mw1').value }, 'Withdrawn.'); }; }));
+  $('#padd') && ($('#padd').onclick = () => partyForm(m));
+  $$('[data-pdel]').forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_mandate_parties').delete().eq('id', b.dataset.pdel); if (error) return toast(pmErrM(error), 'bad'); await pmLoad(); page(); });
+  $$('[data-auth]').forEach(b => b.onclick = () => modal(`<div class="sh"><h3>Record authority</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fau"><label class="l">Document that proves the authority</label><input class="f" id="au1" required placeholder="Board resolution dated 4 Jan 2027; letters of authority IT1234/2019"><button class="btn pri" style="margin-top:10px">Record</button></form>`, () => { $('#fau').onsubmit = async e => { e.preventDefault(); closeModal(); await rpc('gc_party_authority', { p_party: b.dataset.auth, p_basis: $('#au1').value }, 'Authority recorded.'); }; }));
+  $$('[data-link]').forEach(b => b.onclick = async () => { const tok = pmHex32(); const d = await rpc('gc_mandate_invite', { p_mandate: m.id, p_party: b.dataset.link, p_token_hash: await sha256(tok) }); if (!d) return; pmShowLink(tok, m.id, b.dataset.link); });
+  $$('[data-send]').forEach(b => b.onclick = async () => { const d = await rpc('gc_invite_send', { p_invite: b.dataset.send, p_link: (MD.settings && MD.settings.portal_base || '') + '#t=link' }); if (d) toast(d.sandbox ? 'Marked as sent. Sandbox: nothing was emailed.' : 'Invitation drafted in the Communication Desk. Approve it there to send.'); });
+  $$('[data-revoke]').forEach(b => b.onclick = () => rpc('gc_invite_revoke', { p_invite: b.dataset.revoke }, 'Link revoked. It stops working at once.'));
+  $$('[data-pdf]').forEach(a => a.onclick = () => openDoc(a.dataset.pdf));
+  $('#mwet') && ($('#mwet').onclick = () => wetInkForm(m));
+  $('#fadd') && ($('#fadd').onclick = () => ficaForm(m));
+  $$('[data-fview]').forEach(b => b.onclick = async () => { const { data } = await sb.rpc('gc_fica_path', { p_item: b.dataset.fview }); if (!data) return toast('Nothing uploaded yet, or you do not have access to FICA files.', 'bad'); openDoc(data); });
+  $$('[data-fv]').forEach(b => b.onclick = () => pmNote('Verify FICA item', 'How it was verified', n => rpc('gc_fica_decide', { p_item: b.dataset.fv, p_status: 'verified', p_note: n }, 'Verified.')));
+  $$('[data-fr]').forEach(b => b.onclick = () => pmNote('Reject FICA item', 'What is wrong (the seller sees this)', n => rpc('gc_fica_decide', { p_item: b.dataset.fr, p_status: 'rejected', p_note: n }, 'Rejected: the seller is asked again.')));
+  $$('[data-fw]').forEach(b => b.onclick = () => pmNote('Approve an exception', 'Reason (recorded in the audit trail)', n => rpc('gc_fica_decide', { p_item: b.dataset.fw, p_status: 'waived', p_note: n }, 'Exception recorded.')));
+  $$('[data-ccp]').forEach(b => b.onclick = () => pmNote('Pass this check', 'Review note', n => rpc('gc_compliance_decide', { p_check: b.dataset.ccp, p_status: 'pass', p_note: n }, 'Recorded.')));
+  $$('[data-ccf]').forEach(b => b.onclick = () => pmNote('Fail this check', 'What must be fixed', n => rpc('gc_compliance_decide', { p_check: b.dataset.ccf, p_status: 'fail', p_note: n }, 'Recorded.')));
+  $$('[data-cce]').forEach(b => b.onclick = () => pmNote('Approve an exception', 'Reason for the exception (firm policy only)', n => rpc('gc_compliance_decide', { p_check: b.dataset.cce, p_status: 'exception', p_note: n }, 'Exception recorded.')));
+  $('#mprep') && ($('#mprep').onclick = () => rpc('gc_mapp_prepare', { p_mandate: m.id }, 'MAPP pack prepared.'));
+  const hv = MD.handovers.find(h => h.mandate_id === m.id && !h.superseded);
+  $('#mup') && ($('#mup').onclick = () => rpc('gc_mapp_record', { p_handover: hv.id, p_step: 'uploaded', p_ref: $('#mref').value, p_date: $('#mdate').value || null, p_evidence: null }, 'Recorded as uploaded to MAPP.'));
+  $('#mpub') && ($('#mpub').onclick = () => rpc('gc_mapp_record', { p_handover: hv.id, p_step: 'published', p_ref: null, p_date: null, p_evidence: $('#mlive').value }, 'Publication confirmed. The seller can now see the live listing.'));
+  $$('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); toast('Copied.'); });
+  $('#mcsv') && ($('#mcsv').onclick = () => { const s = hv.summary || {}; const rows = [['Field', 'Value', 'Source'], ...Object.entries(s).map(([k, v]) => [k, v && v.value, v && v.source])];
+    const csv = rows.map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = m.ref + '-mapp-summary-v' + hv.version + '.csv'; a.click(); });
+  $('#jadd') && ($('#jadd').onclick = () => modal(`<div class="sh"><h3>Update for the seller</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fju"><label class="l">Type</label><select class="f" name="kind">${opts([['marketing', 'Marketing activity'], ['report', 'Performance report'], ['price_review', 'Price review'], ['appointment', 'Appointment'], ['milestone', 'Milestone'], ['note', 'Note']], 'marketing')}</select>
+    <label class="l">Title</label><input class="f" name="title" required><label class="l">Details</label><textarea class="f" name="body" rows="3"></textarea><label class="l">Link (optional, https)</label><input class="f" name="link_url" placeholder="https://"><label class="l">When</label><input class="f" name="happened_at" type="datetime-local" value="${toLocal(new Date().toISOString())}">
+    <p class="dim" style="font-size:12px">The seller sees that this was entered by the team, and when. Enter only what actually happened. Publication is confirmed in the MAPP handover, not here.</p><button class="btn pri" style="margin-top:8px">Post</button></form>`, () => { $('#fju').onsubmit = async e => { e.preventDefault(); const v = readForm($('#fju'));
+      const { error } = await sb.from('gc_journey_updates').insert({ ...v, happened_at: v.happened_at || new Date().toISOString(), organisation_id: S.org, mandate_id: m.id, recorded_by: S.me.id, source: 'manual' }); if (error) return toast(pmErrM(error), 'bad'); closeModal(); await pmLoad(); page(); }; }));
+  $('#freply') && ($('#freply').onsubmit = async e => { e.preventDefault(); const t = $('#rbody').value.trim(); if (!t) return; await rpc('gc_portal_reply', { p_mandate: m.id, p_collab: null, p_body: t }, 'Reply posted.'); });
+}
+function pmNote(title, label, done) { modal(`<div class="sh"><h3>${esc(title)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fnm"><label class="l">${esc(label)}</label><textarea class="f" id="nm1" rows="3" required></textarea><button class="btn pri" style="margin-top:10px">Save</button></form>`, () => { $('#fnm').onsubmit = e => { e.preventDefault(); const v = $('#nm1').value; closeModal(); done(v); }; }); }
+function pmShowLink(tok, mid, pid) {
+  const url = (MD.settings && MD.settings.portal_base || 'https://www.mret.co.za/journey/') + '#t=' + tok;
+  modal(`<div class="sh"><h3>Secure link created</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb"><p>Copy it now: for security it is not stored and cannot be shown again (you can always create a new one, which revokes this one).</p><input class="f mono" id="lk1" readonly value="${esc(url)}" style="font-size:12px"><div class="row" style="margin-top:10px"><button class="btn pri" id="lkc">${ic('copy', 'sm')}Copy link</button></div>
+    <p class="dim" style="font-size:12px">${MD.settings && MD.settings.sandbox !== false ? 'Sandbox: nothing is emailed. Open the link yourself to test; the one-time code shows next to the person in Owners and links.' : 'Press Send next to the person to draft the invitation email for approval in the Communication Desk, or share the link yourself. Never send it to anyone except this person.'}</p></div>`, () => { $('#lkc').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast('Link copied.'); }; });
+}
+function partyForm(m) {
+  modal(`<div class="sh"><h3>Add a person who signs</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpa"><div class="g2">
+    <div style="grid-column:1/-1"><label class="l">From the Database (optional)</label><select class="f" name="contact_id"><option value="">Not in the Database</option>${[...S.contacts.values()].map(c => `<option value="${c.id}">${esc(cname(c))}</option>`).join('')}</select></div>
+    <div><label class="l">Full name (as on their ID)</label><input class="f" name="full_name" required></div><div><label class="l">Email (their link and code go here)</label><input class="f" name="email" type="email"></div>
+    <div><label class="l">Mobile</label><input class="f" name="phone"></div><div><label class="l">Role</label><select class="f" name="role">${opts(PROLES, 'owner')}</select></div>
+    <div><label class="l">Acting as</label><select class="f" name="entity_type" id="pent">${opts(PENTS, 'individual')}</select></div><div id="pentw"><label class="l">Name of the company, trust or estate</label><input class="f" name="entity_name"></div>
+    <div style="grid-column:1/-1"><label class="row" style="gap:8px"><input type="checkbox" id="psigns" checked> This person must sign the disclosure and the mandate</label></div></div>
+    <button class="btn pri" style="margin-top:12px">Add</button></form>`, () => {
+    const sync = () => { $('#pentw').style.display = $('#pent').value === 'individual' ? 'none' : ''; }; $('#pent').onchange = sync; sync();
+    $('[name=contact_id]').onchange = e => { const c = S.contacts.get(e.target.value); if (c) { $('[name=full_name]').value = cname(c); $('[name=email]').value = c.email || ''; $('[name=phone]').value = c.phone_e164 || ''; } };
+    $('#fpa').onsubmit = async e => { e.preventDefault(); const v = readForm($('#fpa')); if (v.entity_type === 'individual') v.entity_name = null;
+      const { error } = await sb.from('gc_mandate_parties').insert({ ...v, signs: $('#psigns').checked, organisation_id: S.org, mandate_id: m.id }); if (error) return toast(pmErrM(error), 'bad'); closeModal(); await pmLoad(); page(); };
+  });
+}
+function ficaForm(m) {
+  const parties = MD.parties.filter(p => p.mandate_id === m.id);
+  modal(`<div class="sh"><h3>Request FICA items</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="ffi"><p class="dim" style="font-size:12.5px">Starting lists by type of owner. Untick what your approved RMCP does not require, and collect only what is necessary. Each item shows the seller why it is needed.</p>
+    ${parties.map(pa => `<div style="margin:10px 0"><b>${esc(pa.full_name)}</b> <span class="dim">(${esc((PENTS.find(x => x[0] === pa.entity_type) || [])[1])})</span>${(FICA_SETS_M[pa.entity_type] || FICA_SETS_M.individual).map(([k, l, b, why]) => `<label class="row" style="gap:8px;font-size:13.5px;margin:4px 0"><input type="checkbox" data-fk="${pa.id}|${k}|${b}|${esc(l)}|${esc(why)}" ${MD.fica.some(f => f.party_id === pa.id && f.key === k) ? 'disabled' : 'checked'}>${esc(l)}</label>`).join('')}</div>`).join('') || '<p class="muted">Add the owners first.</p>'}
+    <button class="btn pri" style="margin-top:8px">Request</button></form>`, () => {
+    $('#ffi').onsubmit = async e => { e.preventDefault(); const rows = $$('[data-fk]').filter(x => x.checked && !x.disabled).map(x => { const [party_id, key, basis, label, purpose] = x.dataset.fk.split('|'); return { organisation_id: S.org, mandate_id: m.id, party_id, key, basis, label, purpose }; });
+      if (!rows.length) return closeModal(); const { error } = await sb.from('gc_fica_items').insert(rows); if (error) return toast(pmErrM(error), 'bad'); closeModal(); await sb.rpc('gc_mandate_refresh', { p_mandate: m.id }); await pmLoad(); page(); toast(rows.length + ' item(s) requested. The seller sees them in My Property Journey.'); };
+  });
+}
+function wetInkForm(m) {
+  const parties = MD.parties.filter(p => p.mandate_id === m.id && p.signs);
+  modal(`<div class="sh"><h3>Verified wet-ink signature</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fwi"><p class="dim" style="font-size:12.5px">Use only with the approved wet-ink process: you have the signed original in hand and checked it against the person's identity.</p>
+    <label class="l">Person</label><select class="f" id="wi1">${parties.map(p => `<option value="${p.id}">${esc(p.full_name)}</option>`).join('')}</select><label class="l">Document</label><select class="f" id="wi2">${opts([['disclosure', 'Mandatory disclosure'], ['mandate', 'Mandate']], 'disclosure')}</select>
+    <label class="l">Scan of the signed original (PDF)</label><input class="f" id="wi3" type="file" accept="application/pdf,image/*" required><label class="l">How it was checked</label><textarea class="f" id="wi4" rows="2" required></textarea><button class="btn pri" style="margin-top:10px">Record</button></form>`, () => {
+    $('#fwi').onsubmit = async e => { e.preventDefault(); const f = $('#wi3').files[0]; if (!f) return; const path = `${S.org}/mandates/${m.id}/wet-ink/${$('#wi2').value}-${Date.now()}.${(f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      const up = await sb.storage.from('gc-docs').upload(path, f, { contentType: f.type || 'application/pdf', upsert: false }); if (up.error) return toast(pmErrM(up.error), 'bad');
+      const { error } = await sb.rpc('gc_sign_wet_ink', { p_mandate: m.id, p_party: $('#wi1').value, p_doc: $('#wi2').value, p_path: path, p_note: $('#wi4').value }); if (error) return toast(pmErrM(error), 'bad'); closeModal(); await pmLoad(); page(); toast('Wet-ink signature recorded as verified.'); };
+  });
+}
+
+/* ---------- Partner Hub ---------- */
+function partnersPage() {
+  if (MD.copen && MD.collabs.has(MD.copen)) return collabDetail(MD.collabs.get(MD.copen));
+  const list = [...MD.collabs.values()];
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><h1 class="big">Partner Hub</h1><p class="sub" style="margin:0">Collaborate with agents from KW and other agencies: one shared plan, clear responsibilities, and their own agency identity kept intact.</p></div><button class="btn pri" id="pmcol">${ic('handshake', 'sm')}New collaboration</button></div>${pmSandbox()}
+    ${list.length ? `<div class="tbl-wrap hw"><table class="tbl" style="min-width:760px"><thead><tr><th>Ref</th><th>Collaboration</th><th>Partner</th><th>Agency</th><th>Status</th><th>Open tasks</th><th>Unanswered</th></tr></thead><tbody>${list.map(c => `<tr data-co="${c.id}" style="cursor:pointer"><td class="mono">${esc(c.ref)}</td><td>${esc(c.title)}</td><td>${esc(c.partner_name)}${c.ffc_verified ? ' <span class="badge b-lime">FFC verified</span>' : ''}</td><td>${esc(c.partner_agency)}${c.partner_is_kw ? ' <span class="badge b-ice">KW</span>' : ''}</td>
+      <td>${badge(c.status, { draft: { label: 'Draft', tone: 'grey' }, invited: { label: 'Invited', tone: 'amber' }, active: { label: 'Active', tone: 'lime' }, completed: { label: 'Completed', tone: 'ice' }, closed: { label: 'Closed', tone: 'grey' } })}</td><td class="num">${MD.ctasks.filter(t => t.collaboration_id === c.id && t.status === 'open').length}</td><td class="num">${pmUnans(null, c.id).length}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="empty hw"><b>No collaborations yet</b>When an agent brings a buyer or shares a mandate with you, set up the collaboration here and invite them to their own workspace.</div>`}`;
+}
+function collabForm(c) {
+  const sc = (c && c.scope) || { property: true, price: true, mandate_type: true, viewings: true, marketing: true, seller_contact: false };
+  modal(`<div class="sh"><h3>${c ? 'Edit ' + esc(c.ref) : 'New collaboration'}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fco"><div class="g2">
+    <div style="grid-column:1/-1"><label class="l">Title</label><input class="f" name="title" required value="${esc((c && c.title) || '')}" placeholder="12 Jacaranda Street co-broke"></div>
+    <div style="grid-column:1/-1"><label class="l">Mandate (optional)</label><select class="f" name="mandate_id"><option value="">None</option>${[...MD.mandates.values()].map(m => `<option value="${m.id}"${c && c.mandate_id === m.id ? ' selected' : ''}>${esc(m.ref + ' ' + manTitle(m))}</option>`).join('')}</select></div>
+    <div><label class="l">Partner agent</label><input class="f" name="partner_name" required value="${esc((c && c.partner_name) || '')}"></div><div><label class="l">Their agency (kept as is)</label><input class="f" name="partner_agency" required value="${esc((c && c.partner_agency) || '')}"></div>
+    <div><label class="l">Email</label><input class="f" name="partner_email" type="email" value="${esc((c && c.partner_email) || '')}"></div><div><label class="l">Mobile</label><input class="f" name="partner_phone" value="${esc((c && c.partner_phone) || '')}"></div>
+    <div><label class="l">Fidelity Fund Certificate number</label><input class="f" name="ffc_number" value="${esc((c && c.ffc_number) || '')}"></div><div><label class="row" style="gap:8px;margin-top:26px"><input type="checkbox" id="cokw" ${c && c.partner_is_kw ? 'checked' : ''}> Keller Williams agent</label></div>
+    <div style="grid-column:1/-1"><label class="l">Shared goals</label><input class="f" name="goals" value="${esc((c && c.goals) || '')}"></div>
+    <div style="grid-column:1/-1"><label class="l">Roles and responsibilities</label><textarea class="f" name="roles" rows="2">${esc((c && c.roles) || '')}</textarea></div>
+    <div><label class="l">Client ownership</label><input class="f" name="client_ownership" value="${esc((c && c.client_ownership) || '')}" placeholder="Seller: Uhuru. Buyer: partner."></div><div><label class="l">Commission and co-broke arrangement</label><input class="f" name="commission_arrangement" value="${esc((c && c.commission_arrangement) || '')}" placeholder="As per the signed co-broke agreement"></div>
+    <div style="grid-column:1/-1"><label class="l">Signed written agreement (reference)</label><input class="f" name="agreement_note" value="${esc((c && c.agreement_note) || '')}" placeholder="Co-broke agreement signed 5 Jan 2027, stored in Documents"></div>
+    <div style="grid-column:1/-1"><label class="l">What the partner may see</label>${[['property', 'Property details'], ['price', 'Marketing price'], ['mandate_type', 'Mandate type'], ['viewings', 'Viewing schedule'], ['marketing', 'Marketing activity']].map(([k, l]) => `<label class="row" style="gap:8px;font-size:13.5px;margin:3px 0"><input type="checkbox" data-sc="${k}" ${sc[k] ? 'checked' : ''}>${l}</label>`).join('')}<p class="dim" style="font-size:12px">Seller contact details, FICA and other clients are never shared with partner agents.</p></div>
+    <div style="grid-column:1/-1"><label class="row" style="gap:8px"><input type="checkbox" id="coshm" ${c && c.shared_marketing ? 'checked' : ''}> Shared marketing rights agreed in writing</label></div></div>
+    <button class="btn pri" style="margin-top:12px">${c ? 'Save' : 'Create'}</button><p class="dim" style="font-size:12px">Client ownership, commission and attribution never change automatically: they stay as agreed in writing.</p></form>`, () => {
+    $('#fco').onsubmit = async e => { e.preventDefault(); const v = readForm($('#fco')); v.partner_is_kw = $('#cokw').checked; v.shared_marketing = $('#coshm').checked;
+      v.scope = { ...Object.fromEntries($$('[data-sc]').map(x => [x.dataset.sc, x.checked])), seller_contact: false };
+      const q = c ? sb.from('gc_collaborations').update(v).eq('id', c.id).select().single() : sb.from('gc_collaborations').insert({ ...v, organisation_id: S.org, owner_id: S.me.id, created_by: S.me.id }).select().single();
+      const { data, error } = await q; if (error) return toast(pmErrM(error), 'bad'); closeModal(); MD.copen = data.id; await pmLoad(); go('partners'); };
+  });
+}
+function collabDetail(c) {
+  const tasks = MD.ctasks.filter(t => t.collaboration_id === c.id), msgs = MD.msgs.filter(x => x.collaboration_id === c.id), inv = MD.invites.find(i => i.collaboration_id === c.id && i.status !== 'revoked');
+  const fb = MD.feedback.filter(f => f.collaboration_id === c.id), m = c.mandate_id && MD.mandates.get(c.mandate_id);
+  return `<div style="margin-bottom:10px"><a href="javascript:void 0" id="cback" class="dim" style="font-size:13px">${ic('arrow-left', 'sm')} Partner Hub</a><h1 class="big" style="margin:4px 0">${esc(c.title)}</h1><p class="sub" style="margin:0">${esc(c.ref)} · ${esc(c.partner_name)}, ${esc(c.partner_agency)}${c.partner_is_kw ? ' (KW)' : ''}${m ? ' · ' + esc(m.ref) : ''}</p></div>
+    <div class="g2" style="align-items:start"><div class="hw" style="padding:14px 16px"><h3 style="margin:0 0 8px">Agreement</h3><table class="tbl"><tbody>
+      <tr><td>Goals</td><td>${esc(c.goals || '')}</td></tr><tr><td>Roles</td><td style="font-size:13px">${esc(c.roles || '')}</td></tr><tr><td>Client ownership</td><td>${esc(c.client_ownership || '')}</td></tr><tr><td>Commission</td><td>${esc(c.commission_arrangement || '')}</td></tr><tr><td>Written agreement</td><td>${esc(c.agreement_note || 'Not recorded')}</td></tr>
+      <tr><td>FFC</td><td>${esc(c.ffc_number || 'Not recorded')} ${c.ffc_verified ? '<span class="badge b-lime">Verified</span>' : c.ffc_number ? '<button class="btn ghost" id="cffc">Mark verified</button>' : ''}</td></tr></tbody></table>
+      <div class="row" style="margin-top:10px"><button class="btn" id="cedit">${ic('pencil', 'sm')}Edit</button>${c.partner_email && !['completed', 'closed'].includes(c.status) ? `<button class="btn" id="clink">${inv ? 'New link' : 'Create link'}</button>` : ''}${inv && inv.status === 'draft' ? `<button class="btn" id="csend">Send</button>` : ''}${inv ? `<button class="btn" id="crev">Revoke link</button>` : ''}${c.status === 'active' || c.status === 'invited' ? `<button class="btn" id="cdone">${ic('party-popper', 'sm')}Complete</button>` : ''}</div>
+      ${inv && inv.sandbox_code ? `<p class="dim" style="font-size:12px">Sandbox code: <b class="mono">${esc(inv.sandbox_code)}</b></p>` : ''}${inv ? `<p class="dim" style="font-size:12px">Link ${inv.status === 'draft' ? 'created' : 'sent ' + fmtD(inv.sent_at)}${inv.last_open_at ? ', opened ' + fmtDT(inv.last_open_at) : ''}, expires ${fmtD(inv.expires_at)}.</p>` : ''}
+      ${fb.length ? `<h3 style="margin:14px 0 6px">Partner feedback</h3>${fb.map(f => `<div style="font-size:13px">${'&#9733;'.repeat(f.rating)} ${esc(f.comment || '')}</div>`).join('')}` : ''}</div>
+    <div class="hw" style="padding:14px 16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Joint action plan</h3><button class="btn" id="ctadd">${ic('plus', 'sm')}Add</button></div>
+      ${tasks.length ? tasks.map(t => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:nowrap"><input type="checkbox" data-ct="${t.id}" ${t.status === 'done' ? 'checked' : ''} ${t.side === 'partner' ? 'disabled title="The partner ticks this off"' : ''}><span style="font-size:13.5px;${t.status === 'done' ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(t.title)}</span><span class="badge b-${t.side === 'team' ? 'ice' : t.side === 'partner' ? 'violet' : 'grey'}" style="margin-left:auto">${t.side === 'team' ? 'Us' : t.side === 'partner' ? 'Partner' : 'Both'}</span>${t.due_on ? `<span class="dim" style="font-size:12px">${esc(t.due_on)}</span>` : ''}${t.proposed_by === 'partner' ? '<span class="dim" style="font-size:11px">proposed by partner</span>' : ''}</div>`).join('') : '<p class="muted">Agree the next actions and who does each one.</p>'}</div></div>
+    <h3 style="margin:16px 0 8px">Messages</h3>${pmThread(msgs, 'partner')}`;
+}
+function wirePartners() {
+  $('#pmcol') && ($('#pmcol').onclick = () => collabForm());
+  $$('[data-co]').forEach(r => r.onclick = () => { MD.copen = r.dataset.co; page(); });
+  const c = MD.copen && MD.collabs.get(MD.copen); if (!c) return;
+  const rpc = async (fn, args, ok) => { const { data, error } = await sb.rpc(fn, args); if (error) { toast(pmErrM(error), 'bad'); return null; } if (ok) toast(ok); await pmLoad(); page(); return data || true; };
+  $('#cback') && ($('#cback').onclick = () => { MD.copen = null; page(); });
+  $('#cedit') && ($('#cedit').onclick = () => collabForm(c));
+  $('#cffc') && ($('#cffc').onclick = async () => { const { error } = await sb.from('gc_collaborations').update({ ffc_verified: true, ffc_verified_by: S.me.id, ffc_verified_at: new Date().toISOString() }).eq('id', c.id); if (error) return toast(pmErrM(error), 'bad'); await pmLoad(); page(); });
+  $('#clink') && ($('#clink').onclick = async () => { const tok = pmHex32(); const d = await rpc('gc_collab_invite', { p_collab: c.id, p_token_hash: await sha256(tok) }); if (d) pmShowLink(tok); });
+  const inv = MD.invites.find(i => i.collaboration_id === c.id && i.status !== 'revoked');
+  $('#csend') && ($('#csend').onclick = () => rpc('gc_invite_send', { p_invite: inv.id, p_link: (MD.settings && MD.settings.portal_base || '') + '#t=link' }, 'Marked as sent.'));
+  $('#crev') && ($('#crev').onclick = () => rpc('gc_invite_revoke', { p_invite: inv.id }, 'Link revoked.'));
+  $('#cdone') && ($('#cdone').onclick = async () => { const d = await rpc('gc_collab_complete', { p_collab: c.id }); if (!d) return;
+    await sb.rpc('gc_portal_reply', { p_mandate: null, p_collab: c.id, p_body: 'Thank you, ' + c.partner_name.split(' ')[0] + '. It was a pleasure working with you on ' + c.title + '. If you have a moment, let me know how the collaboration felt for you (there is a short feedback form in your workspace). I would love to work together again.' });
+    await pmLoad(); page(); toast('Completed. A thank-you note was posted in their workspace.'); });
+  $('#ctadd') && ($('#ctadd').onclick = () => modal(`<div class="sh"><h3>Add an action</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fct"><label class="l">Action</label><input class="f" name="title" required><label class="l">Who</label><select class="f" name="side">${opts([['team', 'Us'], ['partner', 'Partner'], ['both', 'Both']], 'team')}</select><label class="l">Due</label><input class="f" name="due_on" type="date"><button class="btn pri" style="margin-top:10px">Add</button></form>`, () => { $('#fct').onsubmit = async e => { e.preventDefault(); const v = readForm($('#fct'));
+    const { error } = await sb.from('gc_collab_tasks').insert({ ...v, organisation_id: S.org, collaboration_id: c.id }); if (error) return toast(pmErrM(error), 'bad'); closeModal(); await pmLoad(); page(); }; }));
+  $$('[data-ct]').forEach(x => x.onchange = async () => { await sb.from('gc_collab_tasks').update({ status: x.checked ? 'done' : 'open', done_at: x.checked ? new Date().toISOString() : null }).eq('id', x.dataset.ct); await pmLoad(); page(); });
+  $$('[data-pdf]').forEach(a => a.onclick = () => openDoc(a.dataset.pdf));
+  $('#freply') && ($('#freply').onsubmit = async e => { e.preventDefault(); const t = $('#rbody').value.trim(); if (!t) return; await rpc('gc_portal_reply', { p_mandate: null, p_collab: c.id, p_body: t }, 'Reply posted.'); });
+}
+
+/* ---------- Relationships (principal and managers only) ---------- */
+function relationshipsPage() {
+  if (!isMgr()) return '<h1 class="big">Relationships</h1><div class="empty hw"><b>For the principal and managers</b>Relationship notes about partner agents are private.</div>';
+  const cols = [...MD.collabs.values()];
+  return `<h1 class="big">Relationships</h1><p class="sub">The agents you have worked with: history, the support you gave, and what they told you they are interested in. There are no scores and no automatic campaigns: an agent only appears as interested in your systems, coaching or KW if they chose to say so, and they can change their mind at any time.</p>
+    ${MD.profiles.length ? `<div class="tbl-wrap hw"><table class="tbl" style="min-width:900px"><thead><tr><th>Agent</th><th>Agency</th><th>Collaborations</th><th>Completed</th><th>Their stated interests</th><th>Follow up</th><th></th></tr></thead><tbody>${MD.profiles.map(p => { const mine = cols.filter(c => (c.partner_email || '').toLowerCase() === p.email); return `<tr><td><b>${esc(p.name || p.email)}</b><div class="dim" style="font-size:12px">${esc(p.email)}</div></td><td>${esc(p.agency || '')}${p.is_kw ? ' <span class="badge b-ice">KW</span>' : ''}</td><td class="num">${mine.length}${mine.length > 1 ? ' <span class="badge b-lime">repeat</span>' : ''}</td><td class="num">${mine.filter(c => c.status === 'completed').length}</td>
+      <td style="font-size:13px">${p.opportunity_declined_at ? '<span class="dim">Declined, respect it</span>' : (p.opportunity_interest || []).length ? esc(p.opportunity_interest.map(x => ({ systems: 'Systems', technology: 'Technology', training: 'Training', coaching: 'Coaching', joining_kw: 'Joining KW' })[x]).join(', ')) : '<span class="dim">Not stated</span>'}</td><td style="font-size:13px">${esc(p.follow_up || '')}${p.follow_up_on ? `<div class="dim">${esc(p.follow_up_on)}</div>` : ''}</td><td><button class="btn ghost" data-pp="${p.id}">Notes</button></td></tr>`; }).join('')}</tbody></table></div>`
+      : '<div class="empty hw"><b>No partner agents yet</b>They appear here once you invite them to a collaboration.</div>'}`;
+}
+function wireRelationships() {
+  $$('[data-pp]').forEach(b => b.onclick = () => { const p = MD.profiles.find(x => x.id === b.dataset.pp);
+    modal(`<div class="sh"><h3>${esc(p.name || p.email)}</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="fpp"><label class="l">What matters to them (their own words)</label><textarea class="f" name="interests" rows="2">${esc(p.interests || '')}</textarea><label class="l">How they like to work</label><textarea class="f" name="preferences" rows="2">${esc(p.preferences || '')}</textarea>
+      <label class="l">Support you gave</label><textarea class="f" name="support_given" rows="2">${esc(p.support_given || '')}</textarea><div class="g2"><div><label class="l">Follow up</label><input class="f" name="follow_up" value="${esc(p.follow_up || '')}"></div><div><label class="l">On</label><input class="f" name="follow_up_on" type="date" value="${esc(p.follow_up_on || '')}"></div></div>
+      <p class="dim" style="font-size:12px">Stated interests are set only by the agent in their workspace. Keep notes factual and professional; they may be shared with the agent if they ask (POPIA).</p><button class="btn pri" style="margin-top:8px">Save</button></form>`, () => { $('#fpp').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('gc_partner_profiles').update({ ...readForm($('#fpp')), updated_at: new Date().toISOString() }).eq('id', p.id); if (error) return toast(pmErrM(error), 'bad'); closeModal(); await pmLoad(); page(); }; }); });
+}
+
+/* ---------- Template register and module settings (principal) ---------- */
+const TPL_KIND = [['disclosure', 'Mandatory disclosure'], ['mandate_open', 'Open mandate'], ['mandate_shared', 'Shared mandate'], ['mandate_exclusive', 'Exclusive mandate'], ['fica_individual', 'FICA: individual'], ['fica_company', 'FICA: company'], ['fica_trust', 'FICA: trust'], ['other', 'Other']];
+function templatesPage() {
+  const st = MD.settings || {};
+  return `<h1 class="big">Template Register</h1><p class="sub">Every mandate and disclosure is signed on an exact, approved template version. Approved versions never change; a correction is a new version, and the history stays.</p>${pmSandbox()}
+    ${!isMgr() ? '<div class="empty hw"><b>For the principal and managers</b></div>' : `<div class="row" style="margin-bottom:10px"><button class="btn pri" id="tnew">${ic('file-plus-2', 'sm')}Add template version</button></div>
+    <div class="tbl-wrap hw"><table class="tbl" style="min-width:900px"><thead><tr><th>Template</th><th>Kind</th><th>Version</th><th>Effective</th><th>Status</th><th>Approved</th><th>Used by</th><th></th></tr></thead><tbody>${MD.templates.map(t => { const used = [...MD.mandates.values()].filter(m => m.disclosure_template_id === t.id || m.mandate_template_id === t.id).length;
+      return `<tr><td><b>${esc(t.name)}</b>${t.is_sample ? ' <span class="badge b-amber">SAMPLE</span>' : ''}<div class="dim" style="font-size:12px">${esc(t.source_note || '')}</div></td><td>${esc((TPL_KIND.find(k => k[0] === t.kind) || [])[1])}</td><td class="num">${t.version}</td><td>${esc(t.effective_from || '')}</td>
+      <td>${badge(t.status, { draft: { label: 'Draft', tone: 'grey' }, awaiting_approval: { label: 'Awaiting approval', tone: 'amber' }, approved: { label: 'Approved', tone: 'lime' }, retired: { label: 'Retired', tone: 'grey' } })}</td><td style="font-size:12px">${t.approved_at ? esc(fmtD(t.approved_at) + ': ' + (t.approval_note || '')) : ''}${t.body_hash ? `<div class="dim mono">${esc(t.body_hash.slice(0, 12))}</div>` : ''}</td><td class="num">${used}</td>
+      <td style="white-space:nowrap"><button class="btn ghost" data-tview="${t.id}">View</button>${t.status === 'draft' && !t.is_sample ? `<button class="btn ghost" data-tready="${t.id}">Ready</button>` : ''}${t.status === 'awaiting_approval' ? `<button class="btn ghost" data-tapp="${t.id}">Approve</button>` : ''}${['approved', 'awaiting_approval'].includes(t.status) ? `<button class="btn ghost" data-tret="${t.id}">Retire</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+    <h3 style="margin:18px 0 8px">Module settings</h3><div class="g2" style="align-items:start"><div class="hw" style="padding:14px 16px"><b>Sandbox mode: ${st.sandbox !== false ? 'on' : 'off'}</b><p class="dim" style="font-size:12.5px">${st.sandbox !== false ? 'Nothing is emailed; SAMPLE templates allowed; no MAPP upload can be recorded. Switch off only when the approved templates are loaded, an accredited signing provider is connected, and the principal has approved go-live.' : 'Live: invitations and codes are emailed; only approved templates work.'}</p>${S.me.access === 'owner' ? `<button class="btn ${st.sandbox !== false ? '' : 'danger'}" id="tsbx">${st.sandbox !== false ? 'Go live (switch sandbox off)' : 'Back to sandbox'}</button>` : ''}</div>
+      <div class="hw" style="padding:14px 16px"><b>Service plans by mandate type</b>${['open', 'shared', 'exclusive'].map(k => `<label class="l">${esc((MAN_TYPES.find(x => x[0] === k) || [])[1])}</label><input class="f" data-sp="${k}" value="${esc(((st.service_plans || {})[k] || {}).updates || '')}"><input class="f" data-spd="${k}" type="number" min="1" max="60" value="${esc(((st.service_plans || {})[k] || {}).cadence_days || 14)}" style="max-width:120px" title="Days between updates">`).join('')}
+        <p class="dim" style="font-size:12px">They must match what the signed mandate promises. ${st.service_plans_approved_at ? 'Approved ' + fmtD(st.service_plans_approved_at) + '.' : 'Not approved yet.'}</p>${S.me.access === 'owner' ? `<button class="btn" id="tspa">Save and approve</button>` : ''}</div></div>`}`;
+}
+function wireTemplates() {
+  const rpc = async (fn, args, ok) => { const { error } = await sb.rpc(fn, args); if (error) return toast(pmErrM(error), 'bad'); toast(ok); await pmLoad(); page(); };
+  $('#tnew') && ($('#tnew').onclick = () => templateForm());
+  $$('[data-tview]').forEach(b => b.onclick = () => { const t = MD.templates.find(x => x.id === b.dataset.tview); const bd = t.body || {};
+    modal(`<div class="sh"><h3>${esc(t.name)} v${t.version}</h3><button class="ib" data-x>${ic('x')}</button></div><div class="sb">${(bd.sections || []).map(s => `<h4 style="margin:10px 0 4px">${esc(s.heading)}</h4><p style="white-space:pre-wrap;font-size:13.5px">${esc(s.text)}</p>`).join('')}${(bd.items || []).length ? `<h4>Questions</h4><ol>${bd.items.map(i => `<li style="font-size:13.5px">${esc(i.text)}</li>`).join('')}</ol>` : ''}${t.file_path ? `<button class="btn" data-pdf="${esc(t.file_path)}">Open the original file</button>` : ''}</div>`, () => { $$('[data-pdf]').forEach(a => a.onclick = () => openDoc(a.dataset.pdf)); }); });
+  $$('[data-tready]').forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_doc_templates').update({ status: 'awaiting_approval' }).eq('id', b.dataset.tready); if (error) return toast(pmErrM(error), 'bad'); await pmLoad(); page(); });
+  $$('[data-tapp]').forEach(b => b.onclick = () => pmNote('Approve template', 'Who approved it and on what basis (for example: Approved by Edda, KW Edge compliance, email of 3 Jan 2027)', n => rpc('gc_tpl_approve', { p_id: b.dataset.tapp, p_note: n }, 'Approved. Earlier approved versions of this kind are retired.')));
+  $$('[data-tret]').forEach(b => b.onclick = async () => { const { error } = await sb.from('gc_doc_templates').update({ status: 'retired' }).eq('id', b.dataset.tret); if (error) return toast(pmErrM(error), 'bad'); await pmLoad(); page(); });
+  $('#tsbx') && ($('#tsbx').onclick = () => { const on = MD.settings.sandbox !== false;
+    pmNote(on ? 'Go live' : 'Back to sandbox', on ? 'Type GO LIVE to confirm that the approved templates are loaded, the signing provider is connected and the principal approved go-live' : 'Reason', async n => { if (on && n.trim() !== 'GO LIVE') return toast('Type GO LIVE to confirm.', 'bad');
+      const { error } = await sb.from('gc_mandate_settings').update({ sandbox: !on, updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(pmErrM(error), 'bad'); await pmLoad(); page(); toast(on ? 'Live. New mandates are live mandates.' : 'Back in sandbox.'); }); });
+  $('#tspa') && ($('#tspa').onclick = async () => { const sp = Object.fromEntries(['open', 'shared', 'exclusive'].map(k => [k, { updates: $(`[data-sp=${k}]`).value.trim(), cadence_days: Number($(`[data-spd=${k}]`).value) || 14 }]));
+    const { error } = await sb.from('gc_mandate_settings').update({ service_plans: sp, service_plans_approved_by: S.me.id, service_plans_approved_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('organisation_id', S.org); if (error) return toast(pmErrM(error), 'bad'); await pmLoad(); page(); toast('Service plans approved.'); });
+}
+function templateForm() {
+  modal(`<div class="sh"><h3>Add a template version</h3><button class="ib" data-x>${ic('x')}</button></div><form class="sb" id="ftp"><div class="g2"><div><label class="l">Kind</label><select class="f" name="kind">${opts(TPL_KIND, 'mandate_exclusive')}</select></div><div><label class="l">Version</label><input class="f" name="version" type="number" min="1" required></div>
+    <div style="grid-column:1/-1"><label class="l">Name</label><input class="f" name="name" required placeholder="KW Edge Exclusive Mandate 2027"></div><div><label class="l">Effective from</label><input class="f" name="effective_from" type="date" value="2027-01-01"></div><div><label class="l">Source</label><input class="f" name="source_note" placeholder="Edda's master pack, received ..."></div></div>
+    <label class="l">Original file (PDF or Word)</label><input class="f" id="tpf" type="file" accept="application/pdf,.docx">
+    <label class="l">Wording, exactly as approved. Start each section with a line "## Heading".</label><textarea class="f" id="tpb" rows="8" placeholder="## 1. Appointment&#10;The Seller appoints..."></textarea>
+    <label class="l">Disclosure questions, one per line, exactly as on the prescribed form (disclosure only)</label><textarea class="f" id="tpq" rows="5"></textarea>
+    <p class="dim" style="font-size:12px">Paste the wording unchanged: do not edit prescribed or approved text. It stays a draft until you mark it ready and approve it with a recorded basis.</p><button class="btn pri" style="margin-top:8px">Save draft</button></form>`, () => {
+    $('#ftp').onsubmit = async e => { e.preventDefault(); const v = readForm($('#ftp')); const sections = []; let cur = null;
+      $('#tpb').value.split('\n').forEach(l => { const h = l.match(/^##\s+(.*)/); if (h) { cur = { id: 's' + (sections.length + 1), heading: h[1].trim(), text: '' }; sections.push(cur); } else { if (!cur) { cur = { id: 's1', heading: '', text: '' }; sections.push(cur); } cur.text += (cur.text ? '\n' : '') + l; } });
+      sections.forEach(s => s.text = s.text.trim());
+      const items = $('#tpq').value.split('\n').map(x => x.trim()).filter(Boolean).map((t, i) => ({ id: 'q' + (i + 1), text: t }));
+      let file_path = null; const f = $('#tpf').files[0];
+      if (f) { file_path = `${S.org}/templates/${v.kind}-v${v.version}-${Date.now()}.${(f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '')}`; const up = await sb.storage.from('gc-docs').upload(file_path, f, { contentType: f.type || 'application/pdf', upsert: false }); if (up.error) return toast(pmErrM(up.error), 'bad'); }
+      const { error } = await sb.from('gc_doc_templates').insert({ ...v, body: { sections, items, answers: ['yes', 'no', 'na'], explain_on: 'yes' }, file_path, organisation_id: S.org, created_by: S.me.id }); if (error) return toast(pmErrM(error), 'bad'); closeModal(); await pmLoad(); page(); toast('Saved as a draft.'); };
+  });
+}
+
 /* ================= Phase 10: CEO Cockpit and Business Intelligence ================= */
 // Every figure is counted from records through gc_kpi_actuals / gc_kpi_series (the same counts as the KPI page) or from
 // the records already loaded; each widget says where its number comes from and opens the page with the records.
@@ -4189,7 +4654,7 @@ async function start2(quiet) {
     const r = location.hash.slice(1); if (r && !/=/.test(r)) S.route = r; if (S.route === 'mywork') S.chip = 'my'; if (new URLSearchParams(location.search).get('share')) S.route = 'capture';
     await p3Load();
     if (!S.canWork) { P3.step = !P3.state.profile ? (P3.profile && P3.profile.legal_name ? 1 : 0) : !P3.state.goals ? 2 : !P3.state.documents ? 3 : 4; return renderOnboarding(); }
-    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load(); await p7bLoad(); await p8bLoad(); await waLoad(); p9Load().then(() => { if (S.route === 'cos' && !$('#modal.show')) page(); }); p10Load(true).then(() => { if (S.route === 'cockpit') page(); });
+    await p4Load(); await p5Load(); await p6Load(); await p7Load(); await p8Load(); await p7bLoad(); await p8bLoad(); await waLoad(); try { await pmLoad(); } catch (e) { console.warn('mandates', e); } p9Load().then(() => { if (S.route === 'cos' && !$('#modal.show')) page(); }); p10Load(true).then(() => { if (S.route === 'cockpit') page(); });
     shell(); realtime(); pill();
   } catch (e) { $('#root').innerHTML = `<div id="auth"><div class="box glass"><h2 style="margin-top:0">Could not load</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
 }
